@@ -1,0 +1,596 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDeepgram } from "./hooks/useDeepgram";
+import { useTopics } from "./hooks/useTopics";
+import type { Topic, Analysis } from "./types";
+
+function briefDesc(text: string, maxWords = 16): string {
+  const words = text.split(/\s+/);
+  if (words.length <= maxWords) return text;
+  const chunk = words.slice(0, maxWords).join(" ");
+  const lastBreak = Math.max(chunk.lastIndexOf(","), chunk.lastIndexOf("."), chunk.lastIndexOf(";"));
+  if (lastBreak > chunk.length * 0.4) return chunk.slice(0, lastBreak).trim();
+  const stopWords = ["và", "với", "được", "của", "trong", "để", "qua", "bằng", "từ", "tại", "cho"];
+  for (let i = maxWords - 1; i >= Math.floor(maxWords * 0.6); i--) {
+    if (stopWords.includes(words[i])) return words.slice(0, i).join(" ");
+  }
+  return chunk;
+}
+
+export default function App() {
+  const dg = useDeepgram();
+  const topics = useTopics();
+  const [tvMode, setTvMode] = useState(false);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [prevSlideIdx, setPrevSlideIdx] = useState(-1);
+  const [activeTopic, setActiveTopic] = useState<Topic | null>(null);
+  const [autoSlide, setAutoSlide] = useState(true);
+  const [slideInterval, setSlideInterval] = useState(5);
+  const [transitioning, setTransitioning] = useState(false);
+  const [topicKnowledge, setTopicKnowledge] = useState<{title: string; excerpt: string}[]>([]);
+  const timerRef = useRef<ReturnType<typeof setInterval>>();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const transcriptEndRef = useRef<HTMLDivElement>(null);
+
+  const latestAnalysis = dg.analyses[0] as Analysis | undefined;
+  const matchedTopic = useMemo(() => {
+    if (!latestAnalysis || !topics.data) return null;
+    if (latestAnalysis.answerOnly) return null; // Question with answer → don't switch images
+    return topics.data.topics.find(
+      (t) => t.name === latestAnalysis.topic || t.id === latestAnalysis.topic
+    ) || null;
+  }, [latestAnalysis, topics.data]);
+
+  // Default topic on first load
+  const defaultSetRef = useRef(false);
+  useEffect(() => {
+    if (defaultSetRef.current || !topics.data?.topics.length) return;
+    const def = topics.data.topics.find(t => t.path === "vi_tri");
+    if (def) {
+      setActiveTopic(def);
+      setSlideIdx(0);
+      defaultSetRef.current = true;
+    }
+  }, [topics.data]);
+
+  // Filter images when imageFilter is set (e.g. "dien-tich" → only show area map)
+  const displayTopic = useMemo(() => {
+    if (!activeTopic) return null;
+    const filter = latestAnalysis?.imageFilter;
+    if (!filter || activeTopic.name !== latestAnalysis?.topic) return activeTopic;
+    const filtered = activeTopic.images.filter(img => img.toLowerCase().includes(filter));
+    if (!filtered.length) return activeTopic;
+    return { ...activeTopic, images: filtered };
+  }, [activeTopic, latestAnalysis]);
+
+  // Auto-switch topic (blocked when slideshow paused = image locked)
+  useEffect(() => {
+    if (!autoSlide) return;
+    if (matchedTopic && matchedTopic.id !== activeTopic?.id) {
+      setActiveTopic(matchedTopic);
+      setPrevSlideIdx(-1);
+      setSlideIdx(0);
+    }
+  }, [matchedTopic]);
+
+  // Sync activeTopic to speech analysis context
+  useEffect(() => {
+    dg.setCurrentTopic(activeTopic?.name || null);
+  }, [activeTopic]);
+
+  // Fetch knowledge when topic has knowledge
+  useEffect(() => {
+    if (!activeTopic?.hasKnowledge || !activeTopic.path) { setTopicKnowledge([]); return; }
+    fetch(`/api/knowledge/${activeTopic.path.replace(/\//g, "__")}`)
+      .then(r => r.json())
+      .then((entries: any[]) => {
+        if (Array.isArray(entries) && entries.length) {
+          setTopicKnowledge(entries.map(e => ({ title: e.title, excerpt: e.content || e.excerpt || "" })));
+        } else setTopicKnowledge([]);
+      })
+      .catch(() => setTopicKnowledge([]));
+  }, [activeTopic]);
+
+  // Smooth slide transition
+  const goToSlide = useCallback((next: number) => {
+    if (transitioning) return;
+    setTransitioning(true);
+    setPrevSlideIdx(slideIdx);
+    setSlideIdx(next);
+    setTimeout(() => {
+      setTransitioning(false);
+      setPrevSlideIdx(-1);
+    }, 600);
+  }, [slideIdx, transitioning]);
+
+  // Auto slideshow
+  useEffect(() => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    if (!autoSlide || !displayTopic?.images.length || displayTopic.images.length < 2) return;
+    timerRef.current = setInterval(() => {
+      const len = displayTopic.images.length;
+      goToSlide((slideIdx + 1) % len);
+    }, slideInterval * 1000);
+    return () => clearInterval(timerRef.current);
+  }, [autoSlide, activeTopic, slideIdx, slideInterval, goToSlide]);
+
+  // Auto-scroll transcript
+  useEffect(() => {
+    transcriptEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [dg.transcript, dg.interim]);
+
+  // TV fullscreen
+  const toggleTV = useCallback(() => {
+    if (!tvMode) containerRef.current?.requestFullscreen?.();
+    else document.exitFullscreen?.();
+    setTvMode(!tvMode);
+  }, [tvMode]);
+
+  useEffect(() => {
+    const h = () => setTvMode(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange", h);
+    return () => document.removeEventListener("fullscreenchange", h);
+  }, []);
+
+  // Keyboard toast
+  const [keyToast, setKeyToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  const showToast = useCallback((msg: string) => {
+    setKeyToast(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setKeyToast(null), 1200);
+  }, []);
+
+  // Keyboard nav
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (tvMode) {
+          if (document.fullscreenElement) document.exitFullscreen?.();
+          else setTvMode(false);
+        }
+        return;
+      }
+      if (!displayTopic?.images.length) return;
+      const len = displayTopic.images.length;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        e.preventDefault();
+        goToSlide((slideIdx + 1) % len);
+        showToast(`${((slideIdx + 1) % len) + 1} / ${len}`);
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        e.preventDefault();
+        goToSlide((slideIdx - 1 + len) % len);
+        showToast(`${((slideIdx - 1 + len) % len) + 1} / ${len}`);
+      } else if (e.key === " " || e.key === "p" || e.key === "P" || e.key === "0" || e.key === "Insert") {
+        e.preventDefault();
+        setAutoSlide(prev => {
+          showToast(!prev ? "▶ Mở khóa ảnh" : "⏸ Khóa ảnh");
+          return !prev;
+        });
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        goToSlide(0);
+        showToast(`1 / ${len}`);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        goToSlide(len - 1);
+        showToast(`${len} / ${len}`);
+      }
+    };
+    window.addEventListener("keydown", h);
+    return () => window.removeEventListener("keydown", h);
+  }, [activeTopic, tvMode, slideIdx, goToSlide, showToast]);
+
+  const currentImage = displayTopic?.images[slideIdx];
+  const prevImage = prevSlideIdx >= 0 ? displayTopic?.images[prevSlideIdx] : null;
+
+  // TV layout: compute image position + margins based on actual image dimensions
+  const [tvLayout, setTvLayout] = useState({ top: 0, imgH: 0, bottom: 0 });
+
+  const computeTvLayout = useCallback((img: HTMLImageElement) => {
+    const root = containerRef.current;
+    if (!root) return;
+    const H = root.clientHeight;
+    const B = root.clientWidth;
+    const minH1 = H / 5;
+    const maxImgH = H - minH1;
+
+    const scale = Math.min(B / img.naturalWidth, maxImgH / img.naturalHeight);
+    const h2 = img.naturalHeight * scale;
+
+    const gap = H - h2;
+    const extra = gap - minH1;
+
+    let top: number, bottom: number;
+    if (extra <= H / 15) {
+      top = 0;
+      bottom = gap;
+    } else if (gap <= 4 * H / 15) {
+      top = H / 15;
+      bottom = gap - top;
+    } else {
+      top = gap / 4;
+      bottom = (gap * 3) / 4;
+    }
+
+    setTvLayout({ top, imgH: H - top - bottom, bottom });
+  }, []);
+
+  // Recalculate layout on resize
+  useEffect(() => {
+    if (!tvMode) return;
+    const onResize = () => {
+      const img = containerRef.current?.querySelector<HTMLImageElement>("img.tv-img:not(.tv-img-exit)");
+      if (img && img.naturalWidth) computeTvLayout(img);
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [tvMode, computeTvLayout]);
+
+  // ── TV Mode ──
+  if (tvMode) {
+    const cH = containerRef.current?.clientHeight || window.innerHeight;
+    const cssVars = {
+      "--tv-top": `${tvLayout.top}px`,
+      "--tv-img-h": `${tvLayout.imgH || cH * 0.8}px`,
+      "--tv-bottom": `${tvLayout.bottom || cH * 0.2}px`,
+    } as React.CSSProperties;
+
+    const imgSrc = currentImage ? `/images/${encodeURI(currentImage)}` : null;
+    const prevSrc = prevImage ? `/images/${encodeURI(prevImage)}` : null;
+
+    return (
+      <div ref={containerRef} className="tv-root" style={cssVars}>
+        {/* [OUT-OF-SCOPE] Ẩn ảnh/title trên TV khi ngoài phạm vi */}
+        {!latestAnalysis?.outOfScope && (
+        <>
+        {/* Blurred background — full-screen darkened version of the current image */}
+        {imgSrc && (
+          <div className="tv-bg" style={{ backgroundImage: `url(${imgSrc})` }} />
+        )}
+
+        {/* Previous image (fading out) */}
+        {prevSrc && (
+          <img
+            key={`prev-${prevSlideIdx}`}
+            src={prevSrc}
+            alt=""
+            className="tv-img tv-img-exit"
+          />
+        )}
+        {/* Current image (fading in) */}
+        {imgSrc ? (
+          <img
+            key={`curr-${slideIdx}`}
+            src={imgSrc}
+            alt=""
+            className={`tv-img ${prevSrc ? "tv-img-enter" : ""}`}
+            onLoad={(e) => computeTvLayout(e.currentTarget)}
+          />
+        ) : activeTopic ? (
+          <div className="tv-empty">
+            <div className="tv-no-images">
+              <h2 className="tv-no-images-title">{activeTopic.name}</h2>
+              {activeTopic.description && (
+                <p className="tv-no-images-desc">{activeTopic.description}</p>
+              )}
+              <p className="tv-no-images-hint">Chưa có hình ảnh</p>
+            </div>
+          </div>
+        ) : (
+          <div className="tv-empty">
+            <div className="tv-waiting">
+              <div className="tv-pulse-ring"></div>
+              <p>Đang chờ chủ đề...</p>
+            </div>
+          </div>
+        )}
+
+        {/* Tiêu đề — trong khoảng trống bên trên, gióng phải, canh giữa dọc */}
+        {tvLayout.top > 10 && activeTopic && (
+          <div className="tv-title-area">
+            <span className="tv-title-text">{activeTopic.name}</span>
+          </div>
+        )}
+        </>
+        )}
+        {/* [END OUT-OF-SCOPE] */}
+
+        {/* [OUT-OF-SCOPE] Thông báo ngoài phạm vi trên TV — xóa block này để tắt */}
+        {latestAnalysis?.outOfScope && (
+          <div className="tv-answer-area">
+            <p className="tv-answer-text">Nội dung này nằm ngoài phạm vi tư vấn dự án Ny'ah Phú Định. Quý khách vui lòng hỏi về dự án để được hỗ trợ.</p>
+          </div>
+        )}
+        {/* [END OUT-OF-SCOPE] */}
+
+        {/* Answer overlay — shows AI answer on TV */}
+        {latestAnalysis?.answer && !latestAnalysis?.outOfScope && (
+          <div className="tv-answer-area">
+            <p className="tv-answer-text">{latestAnalysis.answer}</p>
+          </div>
+        )}
+
+        {/* [OUT-OF-SCOPE] Ẩn bottom area trên TV khi ngoài phạm vi */}
+        {!latestAnalysis?.outOfScope && (
+        <div className="tv-bottom-area">
+          {activeTopic && (
+            <>
+              {/* [HIDDEN] caption tạm ẩn
+              {(activeTopic.caption || activeTopic.description) && !latestAnalysis?.answer && (
+                <p className="tv-bottom-desc">{activeTopic.caption || briefDesc(activeTopic.description)}</p>
+              )}
+              [END HIDDEN] */}
+              {displayTopic && displayTopic.images.length > 0 && (
+                <div className="tv-progress">
+                  <div className="tv-progress-bar">
+                    {displayTopic.images.map((_, i) => (
+                      <div key={i} className={`tv-progress-dot ${i === slideIdx ? "active" : i < slideIdx ? "past" : ""}`} />
+                    ))}
+                  </div>
+                  <span className="tv-slide-counter">{slideIdx + 1} / {displayTopic.images.length}</span>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        )}
+        {/* [END OUT-OF-SCOPE] */}
+
+
+        {/* Pause indicator */}
+        {!autoSlide && displayTopic?.images.length! > 1 && (
+          <div className="tv-pause-badge">⏸</div>
+        )}
+
+        {/* Keyboard toast */}
+        {keyToast && <div className="tv-key-toast">{keyToast}</div>}
+
+        {/* Listening indicator */}
+        {dg.listening && (
+          <div className="tv-mic-indicator">
+            <div className="tv-mic-wave"></div>
+            <div className="tv-mic-wave w2"></div>
+            <div className="tv-mic-wave w3"></div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // ── Dashboard ──
+  return (
+    <div ref={containerRef} className="dashboard">
+      <header className="header">
+        <div className="header-left">
+          <h1>Chatbot V3</h1>
+          <span className={`status-dot ${dg.connected ? "on" : ""}`} />
+        </div>
+        <div className="header-right">
+          <span className="header-stat">{topics.data?.total || 0} chủ đề</span>
+          <span className="header-stat">{topics.data?.totalImages || 0} ảnh</span>
+          {(topics.data as any)?.totalKnowledge > 0 && (
+            <span className="header-stat">{(topics.data as any).totalKnowledge} tài liệu</span>
+          )}
+          <button className="btn" onClick={toggleTV}>TV Mode</button>
+        </div>
+      </header>
+
+      <div className="main-grid">
+        {/* Left panel */}
+        <div className="panel left-panel">
+          <div className="controls">
+            <button
+              className={`btn mic-btn ${dg.listening ? "active" : ""}`}
+              onClick={dg.listening ? dg.stopListening : dg.startListening}
+            >
+              {dg.listening ? "Dừng" : "Lắng nghe"}
+            </button>
+            <select
+              className="engine-select"
+              value={dg.sttEngine || "webspeech"}
+              onChange={(e) => dg.switchEngine(e.target.value as "deepgram" | "webspeech")}
+              disabled={dg.listening}
+              title="Chọn engine nhận diện giọng nói"
+            >
+              <option value="webspeech">Google</option>
+              <option value="deepgram">Deepgram</option>
+            </select>
+            <button className="btn" onClick={dg.clearTranscript}>Xóa</button>
+            <button className="btn" onClick={topics.rescan}>Quét lại</button>
+            <button className="btn learn-btn" onClick={topics.learn}>AI Học</button>
+          </div>
+
+          {dg.error && <div className="error-bar">{dg.error}</div>}
+
+          <div className="transcript-area">
+            <h3>Nội dung hội thoại</h3>
+            <div className="transcript-scroll">
+              {dg.transcript.map((t, i) => (
+                <p key={i} className={`transcript-line${t.analyzed ? " analyzed" : ""}`}>
+                  <span className="transcript-conf" title={`${Math.round(t.confidence * 100)}%`}>
+                    {t.confidence >= 0.8 ? "●" : t.confidence >= 0.5 ? "◐" : "○"}
+                  </span>
+                  {t.text}
+                </p>
+              ))}
+              {dg.interim && <p className="transcript-interim">{dg.interim}</p>}
+              {!dg.transcript.length && !dg.interim && (
+                <p className="transcript-empty">Nhấn "Lắng nghe" để bắt đầu...</p>
+              )}
+              <div ref={transcriptEndRef} />
+            </div>
+          </div>
+
+          <div className="analysis-list">
+            <h3>Phân tích {dg.analyzing && <span className="pulse">...</span>}</h3>
+            {dg.analyses.map((a, i) => (
+              <div
+                key={i}
+                className={`analysis-card ${activeTopic && a.topic === activeTopic.name ? "active" : ""}`}
+                onClick={() => {
+                  const t = topics.data?.topics.find((t) => t.name === a.topic);
+                  if (t) { setActiveTopic(t); setSlideIdx(0); setPrevSlideIdx(-1); }
+                }}
+              >
+                <div className="analysis-header">
+                  <span className="analysis-topic">{a.topic}</span>
+                  <span className="analysis-engine">{a.engine}</span>
+                </div>
+                <div className="analysis-conf-bar">
+                  <div className="analysis-conf-fill" style={{ width: `${Math.round(a.confidence * 100)}%` }} />
+                </div>
+                {a.summary && <div className="analysis-summary">{a.summary}</div>}
+                {a.keywords?.length > 0 && (
+                  <div className="analysis-keywords">
+                    {a.keywords.slice(0, 6).map((k, j) => <span key={j} className="kw-tag">{k}</span>)}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Right panel */}
+        <div className="panel right-panel">
+          {activeTopic ? (
+            <>
+              {/* [OUT-OF-SCOPE] Ẩn topic header khi ngoài phạm vi */}
+              {!latestAnalysis?.outOfScope && (
+              <div className="topic-header">
+                <div>
+                  <h2>{activeTopic.name}</h2>
+                  {activeTopic.description && <p className="topic-desc">{activeTopic.description}</p>}
+                  {activeTopic.hasKnowledge && (
+                    <div className="topic-knowledge-badge">
+                      {activeTopic.knowledge.length} tài liệu kiến thức
+                    </div>
+                  )}
+                </div>
+                {displayTopic && displayTopic.images.length > 0 && (
+                  <div className="slide-nav">
+                    <button className="btn sm" onClick={() => goToSlide((slideIdx - 1 + displayTopic.images.length) % displayTopic.images.length)}>
+                      &larr;
+                    </button>
+                    <span className="slide-counter">{slideIdx + 1}/{displayTopic.images.length}</span>
+                    <button className="btn sm" onClick={() => goToSlide((slideIdx + 1) % displayTopic.images.length)}>
+                      &rarr;
+                    </button>
+                    <button className={`btn sm ${autoSlide ? "active" : ""}`} onClick={() => setAutoSlide(!autoSlide)}>
+                      {autoSlide ? "||" : ">"}
+                    </button>
+                    <select
+                      className="speed-select"
+                      value={slideInterval}
+                      onChange={(e) => setSlideInterval(Number(e.target.value))}
+                    >
+                      <option value={3}>3s</option>
+                      <option value={5}>5s</option>
+                      <option value={8}>8s</option>
+                      <option value={12}>12s</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+              )}
+              {/* [END OUT-OF-SCOPE] */}
+
+              {/* [OUT-OF-SCOPE] Thông báo ngoài phạm vi — xóa block này để tắt */}
+              {latestAnalysis?.outOfScope && (
+                <div className="answer-banner" style={{background:"#fff3cd",borderLeft:"4px solid #f0ad4e"}}>
+                  <p className="answer-text" style={{color:"#856404"}}>Nội dung này nằm ngoài phạm vi tư vấn dự án.</p>
+                </div>
+              )}
+              {/* [END OUT-OF-SCOPE] */}
+
+              {latestAnalysis?.answer && !latestAnalysis?.outOfScope && (
+                <div className="answer-banner">
+                  <p className="answer-text">{latestAnalysis.answer}</p>
+                </div>
+              )}
+
+              {/* [OUT-OF-SCOPE] Ẩn ảnh/knowledge khi ngoài phạm vi */}
+              {!latestAnalysis?.outOfScope && (
+              <div className="img-container">
+                {prevImage && (
+                  <img
+                    key={`dp-${prevSlideIdx}`}
+                    src={`/images/${encodeURI(prevImage)}`}
+                    alt=""
+                    className="main-img slide-exit"
+                  />
+                )}
+                {currentImage ? (
+                  <img
+                    key={`dc-${slideIdx}`}
+                    src={`/images/${encodeURI(currentImage)}`}
+                    alt={activeTopic.name}
+                    className={`main-img ${prevImage ? "slide-enter" : ""}`}
+                  />
+                ) : (latestAnalysis?.knowledge?.length || topicKnowledge.length) ? (
+                  <div className="knowledge-display">
+                    {(latestAnalysis?.knowledge?.length ? latestAnalysis.knowledge : topicKnowledge).map((k, i) => (
+                      <div key={i} className="knowledge-card">
+                        <h3 className="knowledge-title">{k.title}</h3>
+                        <p className="knowledge-excerpt">{k.excerpt}</p>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p style={{ opacity: 0.3 }}>Chưa có hình ảnh</p>
+                )}
+              </div>
+              )}
+              {/* [END OUT-OF-SCOPE] */}
+
+              {/* [OUT-OF-SCOPE] Ẩn thumbnail khi ngoài phạm vi */}
+              {!latestAnalysis?.outOfScope && (
+              <div className="thumb-strip">
+                {displayTopic!.images.map((img, i) => (
+                  <img
+                    key={i}
+                    src={`/images/${encodeURI(img)}`}
+                    alt=""
+                    className={`thumb ${i === slideIdx ? "active" : ""}`}
+                    onClick={() => goToSlide(i)}
+                    loading="lazy"
+                  />
+                ))}
+              </div>
+              )}
+              {/* [END OUT-OF-SCOPE] */}
+            </>
+          ) : (
+            <div className="empty-display">
+              <div className="empty-icon">
+                <div className="empty-pulse"></div>
+              </div>
+              <p className="empty-text">Chọn chủ đề hoặc bắt đầu lắng nghe</p>
+              {topics.data && (
+                <div className="topic-grid">
+                  {[...topics.data.topics].sort((a, b) => (b.images.length > 0 ? 1 : 0) - (a.images.length > 0 ? 1 : 0)).map((t) => (
+                    <button
+                      key={t.id}
+                      className="topic-card"
+                      onClick={() => { setActiveTopic(t); setSlideIdx(0); setPrevSlideIdx(-1); }}
+                    >
+                      {t.images[0] && (
+                        <img src={`/images/${encodeURI(t.images[0])}`} alt="" className="topic-card-thumb" loading="lazy" />
+                      )}
+                      <div className="topic-card-info">
+                        <div className="topic-card-name">{t.name}</div>
+                        <div className="topic-card-count">
+                          {t.images.length} ảnh
+                          {t.hasKnowledge && " + KB"}
+                        </div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "chatbot-v3",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "port": 3000,
+      "cwd": "C:\\Users\\Win\\OneDrive - Nha Dat Co Ltd\\chatbot\\chatbot-v3"
+    }
+  ]
+}
