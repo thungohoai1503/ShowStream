@@ -1361,7 +1361,7 @@ function parseNegation(text: string): { positive: string; negated: string[] } {
 }
 // ── [END NEGATION] ──
 
-function heuristicAnalyze(text: string, currentTopic?: string): { engine: string; result: any; mentionsOffTopic?: boolean } {
+function heuristicAnalyze(text: string, currentTopic?: string): { engine: string; result: any; mentionsOffTopic?: boolean; scored?: any[] } {
   if (!topicsData) rebuild();
   const topics = topicsData!.topics;
   // Strip lot numbers to prevent "lô số 5" from matching "Gen 5" / "Tầng 5"
@@ -1451,7 +1451,7 @@ function heuristicAnalyze(text: string, currentTopic?: string): { engine: string
 
   const BRANDS = ["cosmo", "fusion", "opus", "signature"];
   const lowerNd = removeDiacritics(lower);
-  const scored: { name: string; score: number; depth: number; ratio: number }[] = [];
+  const scored: { name: string; score: number; depth: number; ratio: number; hasImages?: boolean }[] = [];
   for (const t of topics) {
     let sc = 0;
     for (const kw of t.keywords) {
@@ -1810,48 +1810,49 @@ function searchKnowledge(query: string): { topic: string; title: string; excerpt
   return results.sort((a, b) => b.score - a.score).slice(0, 5).map(({ score, ...r }) => r);
 }
 
-// ─── Q&A: Generate answer from knowledge ───
-async function generateAnswer(question: string, topicName: string): Promise<string | null> {
-  // Collect all relevant knowledge content
-  const topic = topicsData?.topics.find(t => t.name === topicName);
-  let knowledgeContent = "";
-
-  // Get direct topic knowledge
-  if (topic) {
-    const entries = knowledgeBase[topic.path] || cache[topic.path]?.knowledge || [];
-    for (const e of entries) knowledgeContent += `\n## ${e.title}\n${e.content}\n`;
-  }
-
-  // Also search across all knowledge for relevant content
-  const searchResults = searchKnowledge(question);
-  for (const r of searchResults) {
-    const fullEntry = Object.values(knowledgeBase).flat().find(e => e.title === r.title);
-    if (fullEntry && !knowledgeContent.includes(fullEntry.title)) {
-      knowledgeContent += `\n## ${fullEntry.title}\n${fullEntry.content}\n`;
+// ─── Q&A: Full catalog cho AI (được cache qua prompt caching, giá đọc cache = 0.1×) ───
+function buildCatalog(): string {
+  const parts: string[] = [];
+  // 1. Danh sách chủ đề hình ảnh (tên chính xác để AI chọn)
+  if (topicsData) {
+    parts.push("# DANH SÁCH CHỦ ĐỀ HÌNH ẢNH (dùng CHÍNH XÁC tên này khi chọn topic)");
+    for (const t of topicsData.topics) {
+      if (t.images.length > 0) parts.push(`- ${t.name} (${t.images.length} ảnh)`);
     }
   }
-
-  // Inject lot data when question mentions lot/diện tích/mẫu nhà
-  const lotKeywords = /lô\s*(?:số\s*)?\d+|lô\s*số|lô\s*nào|lô\s*đất|bao\s*nhiêu\s*lô|mấy\s*lô|rổ\s*hàng|thuộc\s*mẫu|diện\s*tích\s*lô|(?:cosmo|fusion|opus|signature|cashmere|office)\s.*lô|lô\s.*(?:cosmo|fusion|opus|signature)/i;
-  if (lotKeywords.test(question)) {
-    knowledgeContent += `\n## Rổ hàng 50 lô đất Ny'ah Phú Định (RH v12)\n${getLotInfo()}\n`;
+  // 2. Rổ hàng 50 lô
+  parts.push(`\n# RỔ HÀNG 50 LÔ ĐẤT NY'AH PHÚ ĐỊNH (RH v12)\n${getLotInfo()}`);
+  // 3. Toàn bộ kiến thức dự án (.md + PDF đã OCR)
+  parts.push("\n# KIẾN THỨC DỰ ÁN");
+  for (const entries of Object.values(knowledgeBase)) {
+    for (const e of entries) parts.push(`\n## ${e.title}\n${e.content}`);
   }
+  return parts.join("\n");
+}
 
-  if (!knowledgeContent.trim()) return null;
+// ─── Q&A: Generate answer — Opus 5 với full catalog + structured output ───
+interface SmartAnswer { answer: string; topic: string | null; showImages: boolean }
+async function generateAnswer(question: string, topicName: string, conversation: string[] = []): Promise<SmartAnswer | null> {
+  const systemPrompt = `Bạn là trợ lý bán hàng bất động sản dự án Ny'ah Phú Định, hiển thị trên TV showroom. Khách nói chuyện với sales, hệ thống nghe và bạn trả lời + chọn hình ảnh minh họa.
 
-  const prompt = `Bạn là trợ lý bán hàng bất động sản dự án Ny'ah Phú Định. Dựa vào tài liệu kiến thức bên dưới, hãy trả lời câu hỏi của khách hàng một cách chính xác, ngắn gọn, thân thiện.
+QUY TẮC TRẢ LỜI:
+- Chỉ dựa trên dữ liệu bên dưới, không bịa đặt. Không tìm thấy thì nói "Xin lỗi, tôi chưa có thông tin về vấn đề này"
+- Tiếng Việt, ngắn gọn (2-4 câu), thân thiện, chuyên nghiệp
+- Giá tiền format dễ đọc (ví dụ: 11.47 tỷ)
+- Số phòng/tầng của mẫu nhà có thể suy ra từ danh sách chủ đề hình ảnh (mỗi topic = 1 phòng có ảnh)
 
-TÀI LIỆU KIẾN THỨC:
-${knowledgeContent}
+QUY TẮC CHỌN TOPIC HÌNH ẢNH:
+- "topic": tên CHÍNH XÁC từ danh sách nếu có hình minh họa phù hợp câu trả lời, ngược lại null
+- "showImages": true nếu nên chuyển ảnh TV sang topic đó, false nếu chỉ cần trả lời text
+- Ví dụ: hỏi "lô 12 mẫu gì" → topic = ngoại thất mẫu đó, showImages = true
 
-CÂU HỎI KHÁCH HÀNG: ${question}
+Trả về CHỈ MỘT khối JSON, không markdown:
+{"answer":"...","topic":"tên topic hoặc null","showImages":true|false}
 
-QUY TẮC:
-- Chỉ trả lời dựa trên thông tin có trong tài liệu, không bịa đặt
-- Nếu không tìm thấy thông tin, nói "Xin lỗi, tôi chưa có thông tin về vấn đề này"
-- Trả lời bằng tiếng Việt, ngắn gọn (2-4 câu)
-- Nếu hỏi về giá, format số tiền dễ đọc (ví dụ: 11.47 tỷ)
-- Thân thiện, chuyên nghiệp`;
+${buildCatalog()}`;
+
+  const convContext = conversation.length > 0 ? `Hội thoại gần đây: ${conversation.slice(-3).join(" / ")}\n` : "";
+  const userMsg = `${convContext}Chủ đề TV đang hiển thị: ${topicName}\nCÂU HỎI KHÁCH HÀNG: ${question}`;
 
   // Claude primary
   try {
@@ -1861,33 +1862,51 @@ QUY TẮC:
         model: CLAUDE_SMART,
         // Opus 5: thinking bật mặc định và tính vào max_tokens → cần headroom
         max_tokens: 2048,
-        messages: [{ role: "user", content: prompt }],
+        system: [{ type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } } as any],
+        messages: [{ role: "user", content: userMsg }],
       });
       // Opus 5: content[0] có thể là thinking block → tìm text block
       const textBlock = r.content.find((b: any) => b.type === "text");
       const text = textBlock?.type === "text" ? textBlock.text : "";
-      if (text.trim()) {
-        console.log(`[Q&A] "${question}" → ${text.slice(0, 80)}...`);
-        return text.trim();
+      const m = text.match(/\{[\s\S]*\}/);
+      if (m) {
+        const p = JSON.parse(m[0]);
+        if (p.answer) {
+          // Validate topic AI chọn có tồn tại thật (tránh bịa tên)
+          let validTopic: string | null = null;
+          if (p.topic && topicsData) {
+            const found = topicsData.topics.find(t => t.name.toLowerCase() === String(p.topic).toLowerCase());
+            if (found) validTopic = found.name;
+          }
+          const cacheInfo = (r.usage as any).cache_read_input_tokens ? `cache-read=${(r.usage as any).cache_read_input_tokens}` : `cache-write=${(r.usage as any).cache_creation_input_tokens || 0}`;
+          console.log(`[Q&A] "${question}" → "${p.answer.slice(0, 60)}..." topic=${validTopic} show=${!!p.showImages} (${cacheInfo})`);
+          return { answer: String(p.answer).trim(), topic: validTopic, showImages: !!p.showImages && !!validTopic };
+        }
       }
+      // JSON parse fail nhưng có text → dùng text làm answer
+      if (text.trim()) return { answer: text.trim(), topic: null, showImages: false };
     }
   } catch (e: any) {
-    console.error(`[Q&A] Claude error:`, e.message);
+    console.error(`[Q&A] Claude error:`, e.message?.slice(0, 150));
   }
-  // Gemini fallback
+  // Gemini fallback (chỉ trả lời text, không chọn topic)
   try {
     const ai = gemini();
     const r = await retryGemini(() =>
       ai.models.generateContent({
         model: "gemini-2.0-flash",
-        contents: prompt,
+        contents: `${systemPrompt}\n\n${userMsg}`,
       })
     );
-    const answer = (r.text || "").trim();
-    if (answer) {
-      console.log(`[Q&A/Gemini] "${question}" → ${answer.slice(0, 80)}...`);
-      return answer;
+    const raw = (r.text || "").trim();
+    const m = raw.match(/\{[\s\S]*\}/);
+    if (m) {
+      try {
+        const p = JSON.parse(m[0]);
+        if (p.answer) return { answer: String(p.answer).trim(), topic: null, showImages: false };
+      } catch {}
     }
+    if (raw) return { answer: raw, topic: null, showImages: false };
   } catch (e: any) {
     console.error(`[Q&A] Gemini fallback error:`, e.message?.slice(0, 100));
   }
@@ -2065,12 +2084,21 @@ async function startServer() {
     return combined;
   }
 
-  // ── API call throttle — max 1 Gemini call per 15s to stay within free tier ──
+  // ── API call throttle ──
+  // Phân loại topic (aiJudge/aiAnalyze): chặn 15s vì heuristic+RAG đã lo được
+  // Câu hỏi khách (Q&A): chỉ chặn 2s để lọc spam từ speech partial, khách hỏi là phải trả lời
   let lastAiCallAt = 0;
+  let lastQaCallAt = 0;
   function canCallAi(): boolean {
     const now = Date.now();
     if (now - lastAiCallAt < 15000) return false;
     lastAiCallAt = now;
+    return true;
+  }
+  function canCallQa(): boolean {
+    const now = Date.now();
+    if (now - lastQaCallAt < 2000) return false;
+    lastQaCallAt = now;
     return true;
   }
 
@@ -2201,7 +2229,9 @@ async function startServer() {
           const isSwitching = ctx && fast.result.topic !== ctx;
           const minConf = isSwitching ? 0.35 : 0.25;
           const tooWeak = fast.result.confidence < minConf && ctx;
-          if ((fast.result.topic === "Chủ đề khác" || tooWeak) && ctx && !earlyLotCheck) {
+          // Câu hỏi luôn đi tiếp để AI trả lời, dù không match topic nào
+          const isAskingQuestion = isQuestion(rawQuestion);
+          if ((fast.result.topic === "Chủ đề khác" || tooWeak) && ctx && !earlyLotCheck && !isAskingQuestion) {
             ws.send(JSON.stringify({ type: "analysis", engine: "skip", topic: ctx, summary: ctx, keywords: [], confidence: 0, relatedTopics: [], knowledge: [] }));
             addToMemory(ws, latest || cmd.text, ctx);
             skipAnalysis = true;
@@ -2275,15 +2305,23 @@ async function startServer() {
               answer = `Rổ hàng gồm ${LOT_DATA.length} lô: ${summary}.`;
             }
           }
-          if (!answer && isQuestion(questionText) && (knowledge.length > 0 || isLotQuestion) && canCallAi()) {
-            answer = await generateAnswer(questionText, finalTopic);
+          // AI trả lời với full catalog — có thể tự chọn topic ảnh minh họa
+          let aiTopic: string | null = null;
+          // Bỏ qua AI khi heuristic đã chắc chắn ngoài phạm vi (bitcoin, bóng đá...) — tiết kiệm API
+          if (!answer && isQuestion(questionText) && !fast.mentionsOffTopic && canCallQa()) {
+            const smart = await generateAnswer(questionText, finalTopic, mem.utterances.map(u => u.text));
+            if (smart) {
+              answer = smart.answer;
+              if (smart.showImages && smart.topic) aiTopic = smart.topic;
+            }
           }
 
           // ── [OUT-OF-SCOPE] Báo ngoài phạm vi khi heuristic không match keyword nào ──
           // Để tắt tính năng này: xóa block if/else bên dưới, giữ lại chỉ nội dung trong else
           const heuristicWeak = fast.result.confidence < 0.15;
           const ragOnly = finalResult.engine === "rag";
-          const isOutOfScope = !isLotQuestion && (fast.mentionsOffTopic || (!ctx && heuristicWeak && ragOnly));
+          // Đã có câu trả lời từ AI (dựa trên kiến thức dự án) → không phải out-of-scope
+          const isOutOfScope = !isLotQuestion && !answer && (fast.mentionsOffTopic || (!ctx && heuristicWeak && ragOnly));
           if (isOutOfScope) {
             ws.send(JSON.stringify({ type: "analysis", engine: "out-of-scope", topic: finalTopic, summary: "", keywords: [], confidence: 0, relatedTopics: [], knowledge: [], outOfScope: true }));
           } else {
@@ -2293,10 +2331,11 @@ async function startServer() {
             if (qLower.includes("diện tích") || qLower.includes("dien tich") || qLower.includes("m2") || qLower.includes("mét vuông")) {
               imageFilter = "dien-tich";
             }
-            // Câu hỏi lô có brand → chuyển ảnh ngoại thất mẫu nhà đó
-            // Câu hỏi khác có answer → chỉ trả lời, không chuyển ảnh
-            const answerOnly = !!answer && isQuestion(questionText) && !lotBrandTopic;
-            const topicOverride = lotBrandTopic || finalResult.result.topic;
+            // Ưu tiên topic: lô→brand (tra bảng) > AI tự chọn > heuristic/RAG
+            // Câu hỏi có answer mà không chọn được topic minh họa → chỉ trả lời, không chuyển ảnh
+            const imageTopic = lotBrandTopic || aiTopic;
+            const answerOnly = !!answer && isQuestion(questionText) && !imageTopic;
+            const topicOverride = imageTopic || finalResult.result.topic;
             ws.send(JSON.stringify({ type: "analysis", engine: finalResult.engine, ...finalResult.result, topic: topicOverride, knowledge, answer, imageFilter, answerOnly }));
           }
           // ── [END OUT-OF-SCOPE] ──
