@@ -1850,8 +1850,41 @@ function searchKnowledge(query: string): { topic: string; title: string; excerpt
 }
 
 // ─── Q&A: Full catalog cho AI (được cache qua prompt caching, giá đọc cache = 0.1×) ───
+/**
+ * Bảng thông số từng mẫu nhà, TÍNH TỪ cây thư mục thật.
+ * Trước đây Claude phải tự đếm phòng ngủ từ danh sách topic → cùng một câu hỏi
+ * lúc trả lời 4 phòng, lúc 3 phòng. Đếm sẵn bằng code thì số liệu luôn nhất quán.
+ */
+function buildModelSpecs(): string {
+  if (!topicsData) return "";
+  const models = new Map<string, { floors: Set<string>; bedrooms: Set<string>; bathrooms: Set<string>; rooms: Set<string> }>();
+  for (const t of topicsData.topics) {
+    const parts = t.name.split(" - ").map(s => s.trim());
+    if (parts.length < 3) continue; // cần dạng "Mẫu - Tầng X - Phòng"
+    const [model, floor, room] = parts;
+    if (!/^(cosmo|fusion|opus|signature|cashmere|office)/i.test(model)) continue;
+    if (!models.has(model)) models.set(model, { floors: new Set(), bedrooms: new Set(), bathrooms: new Set(), rooms: new Set() });
+    const m = models.get(model)!;
+    m.floors.add(floor);
+    const key = `${floor}/${room}`;
+    m.rooms.add(key);
+    if (/phòng ngủ/i.test(room)) m.bedrooms.add(key);
+    if (/phòng tắm|wc|nhà vệ sinh/i.test(room)) m.bathrooms.add(key);
+  }
+  if (models.size === 0) return "";
+  const lines = ["# THÔNG SỐ MẪU NHÀ (đếm từ thư viện ảnh — dùng CHÍNH XÁC số này, không tự đếm lại)"];
+  for (const [model, m] of models) {
+    const beds = [...m.bedrooms].map(k => k.split("/")[1]).join(", ");
+    const baths = [...m.bathrooms].map(k => k.split("/")[1]).join(", ");
+    lines.push(`- ${model}: ${m.bedrooms.size} phòng ngủ (${beds}); ${m.bathrooms.size} phòng tắm (${baths}); có ảnh ${m.floors.size} tầng, tổng ${m.rooms.size} phòng`);
+  }
+  return lines.join("\n");
+}
+
 function buildCatalog(): string {
   const parts: string[] = [];
+  const specs = buildModelSpecs();
+  if (specs) parts.push(specs + "\n");
   // 1. Danh sách chủ đề + TÊN FILE ẢNH (để AI chọn chính xác ảnh nào cần chiếu)
   // Topic tầng (cha) gom ảnh của các phòng (con) → liệt kê mỗi file MỘT LẦN duy nhất,
   // dưới topic cụ thể nhất, tránh Claude chọn trùng và tránh phình token.
