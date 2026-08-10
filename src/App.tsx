@@ -127,18 +127,7 @@ export default function App() {
     dg.setCurrentTopic(activeTopic?.name || null);
   }, [activeTopic]);
 
-  // Fetch knowledge when topic has knowledge
-  useEffect(() => {
-    if (!activeTopic?.hasKnowledge || !activeTopic.path) { setTopicKnowledge([]); return; }
-    fetch(`/api/knowledge/${activeTopic.path.replace(/\//g, "__")}`)
-      .then(r => r.json())
-      .then((entries: any[]) => {
-        if (Array.isArray(entries) && entries.length) {
-          setTopicKnowledge(entries.map(e => ({ title: e.title, excerpt: e.content || e.excerpt || "" })));
-        } else setTopicKnowledge([]);
-      })
-      .catch(() => setTopicKnowledge([]));
-  }, [activeTopic]);
+  // (Tải kiến thức đã chuyển xuống dưới, cạnh currentTopicInfo — xem chú thích ở đó)
 
   // Smooth slide transition
   // force = bỏ qua chốt chặn hiệu ứng 600ms. Dùng cho thao tác chủ động (phím số,
@@ -246,21 +235,38 @@ export default function App() {
 
   const currentImage = displayTopic?.images[slideIdx];
 
-  // Bảng tra "file ảnh → tên chủ đề", ưu tiên chủ đề cụ thể nhất chứa ảnh đó.
-  // Cần vì bộ ảnh so sánh trải nhiều mẫu: tiêu đề phải đổi theo ảnh đang chiếu,
-  // không thể dùng một tên chung cho cả bộ.
+  // Bảng tra "file ảnh → chủ đề", ưu tiên chủ đề cụ thể nhất chứa ảnh đó.
+  // Cần vì bộ ảnh so sánh trải nhiều mẫu: tiêu đề, mô tả và tài liệu đều phải
+  // đổi theo ảnh đang chiếu, không thể dùng một chủ đề chung cho cả bộ.
   const imageToTopic = useMemo(() => {
-    const m = new Map<string, string>();
+    const m = new Map<string, Topic>();
     if (!topics.data) return m;
     const deepestFirst = [...topics.data.topics].sort(
       (a, b) => b.name.split(" - ").length - a.name.split(" - ").length
     );
-    for (const t of deepestFirst) for (const img of t.images) if (!m.has(img)) m.set(img, t.name);
+    for (const t of deepestFirst) for (const img of t.images) if (!m.has(img)) m.set(img, t);
     return m;
   }, [topics.data]);
 
-  // Tên chủ đề của đúng tấm ảnh đang chiếu
-  const currentTopicName = (currentImage && imageToTopic.get(currentImage)) || activeTopic?.name || "";
+  // Chủ đề của đúng tấm ảnh đang chiếu
+  const currentTopicInfo = (currentImage && imageToTopic.get(currentImage)) || activeTopic;
+  const currentTopicName = currentTopicInfo?.name || "";
+
+  // Tải tài liệu kiến thức theo chủ đề của ẢNH ĐANG CHIẾU, không theo topic gốc —
+  // nếu không, huy hiệu "N tài liệu" và danh sách bên dưới sẽ nói khác nhau khi
+  // bộ ảnh trải nhiều chủ đề. Phụ thuộc vào path (chuỗi) để chỉ tải lại khi thật sự đổi.
+  const knowledgePath = currentTopicInfo?.hasKnowledge ? currentTopicInfo.path : "";
+  useEffect(() => {
+    if (!knowledgePath) { setTopicKnowledge([]); return; }
+    fetch(`/api/knowledge/${knowledgePath.replace(/\//g, "__")}`)
+      .then(r => r.json())
+      .then((entries: any[]) => {
+        if (Array.isArray(entries) && entries.length) {
+          setTopicKnowledge(entries.map(e => ({ title: e.title, excerpt: e.content || e.excerpt || "" })));
+        } else setTopicKnowledge([]);
+      })
+      .catch(() => setTopicKnowledge([]));
+  }, [knowledgePath]);
   const prevImage = prevSlideIdx >= 0 ? displayTopic?.images[prevSlideIdx] : null;
 
   // TV layout: compute image position + margins based on actual image dimensions
@@ -547,10 +553,10 @@ export default function App() {
                   {latestAnalysis?.compareOf && (
                     <p className="topic-compare">So sánh: {latestAnalysis.compareOf.join("  ↔  ")}</p>
                   )}
-                  {activeTopic.description && <p className="topic-desc">{activeTopic.description}</p>}
-                  {activeTopic.hasKnowledge && (
+                  {currentTopicInfo?.description && <p className="topic-desc">{currentTopicInfo.description}</p>}
+                  {currentTopicInfo?.hasKnowledge && (
                     <div className="topic-knowledge-badge">
-                      {activeTopic.knowledge.length} tài liệu kiến thức
+                      {currentTopicInfo.knowledge.length} tài liệu kiến thức
                     </div>
                   )}
                 </div>
