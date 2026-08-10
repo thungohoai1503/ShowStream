@@ -2511,19 +2511,13 @@ async function startServer() {
           const finalTopic = finalResult.result.topic;
           const knowledge = getTopicKnowledge(finalTopic);
 
-          // ── GIAI ĐOẠN 1: hiện ảnh NGAY (0.5s) khi heuristic/RAG đủ tự tin ──
-          // Chống giật: confidence thấp → giữ ảnh cũ, chờ Claude quyết định
+          // TV chỉ đổi ảnh MỘT LẦN, sau khi phân tích xong.
+          // Trước đây có giai đoạn "fast": hiện ngay ảnh heuristic đoán (0.5s) rồi Claude
+          // ghi đè sau — nhưng thực tế trên màn hình là ảnh nhảy hai lần, khó chịu hơn là chờ.
+          // Lệnh hiển thị đơn giản vẫn ~0.6s vì không gọi AI; chỉ câu cần suy nghĩ mới chờ lâu.
           const questionText = latest || analyzeText || cmd.text;
-          const FAST_DISPLAY_MIN_CONF = 0.5;
           // needsAnswer tính ở cổng SKIP phía trên (câu hỏi HOẶC yêu cầu thông tin)
           const willCallAi = needsAnswer && !fast.mentionsOffTopic;
-          if (finalResult.result.confidence >= FAST_DISPLAY_MIN_CONF) {
-            ws.send(JSON.stringify({
-              type: "analysis", engine: finalResult.engine, ...finalResult.result,
-              knowledge, answer: null, answerOnly: false,
-              phase: willCallAi ? "fast" : "final",
-            }));
-          }
 
           // Q&A: only call API if question + topic has knowledge + throttle OK
           let answer: string | null = null;
