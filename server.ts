@@ -1364,6 +1364,9 @@ const CLAUSE_BREAK = /(?:^|\s)(?:mà|chứ|nhưng|còn|thì|thay\s*vào\s*đó|�
 const PRONOUN_REF = /(?:^|\s)(?:này|đó|nó|đấy|ấy|kia|vậy|thế)(?=\s|$|[,.?!])/i;
 // Bản có nhóm bắt để thay thế mà vẫn giữ nguyên khoảng trắng phía trước
 const PRONOUN_SUBST = /(^|\s)(?:này|đó|nó|đấy|ấy)(?=\s|$|[,.?!])/i;
+// Động từ ra lệnh hiển thị — có nó nghĩa là khách muốn XEM (heuristic lo được,
+// không cần gọi AI); không có nó mà vẫn nhắc tới dự án thì là HỎI thông tin.
+const DISPLAY_VERB = /(?:^|\s)(?:xem|coi|chiếu|mở|hiện|show|quay\s*lại|trở\s*lại|chuyển\s*(?:sang|qua))(?=\s|$)/i;
 // Động từ ra lệnh xem → kết thúc phạm vi phủ định, TRỪ khi nó dính ngay sau cue
 // ("không muốn xem bếp" → "xem bếp" vẫn bị phủ định)
 const INTENT_BREAK = /(?:^|\s)(?:cho\s*(?:tôi|em|anh|chị)?\s*xem|xem|chiếu|hiện|mở|chuyển\s*sang|qua)(?=\s|$)/i;
@@ -1402,7 +1405,7 @@ function parseNegation(text: string): { positive: string; negated: string[] } {
 }
 // ── [END NEGATION] ──
 
-function heuristicAnalyze(text: string, currentTopic?: string): { engine: string; result: any; mentionsOffTopic?: boolean; scored?: any[] } {
+function heuristicAnalyze(text: string, currentTopic?: string): { engine: string; result: any; mentionsOffTopic?: boolean; hasProjectWord?: boolean; scored?: any[] } {
   if (!topicsData) rebuild();
   const topics = topicsData!.topics;
   // Strip lot numbers to prevent "lô số 5" from matching "Gen 5" / "Tầng 5"
@@ -1717,7 +1720,7 @@ function heuristicAnalyze(text: string, currentTopic?: string): { engine: string
   const best = scored[0]?.name || "Chủ đề khác";
   const bestScore = scored[0]?.score || 0;
   const related = scored.slice(1, 4).map(s => s.name);
-  return { engine: "heuristic", scored, mentionsOffTopic, result: { topic: best, summary: best, keywords: [], confidence: Math.min(bestScore / 15, 1), relatedTopics: related } };
+  return { engine: "heuristic", scored, mentionsOffTopic, hasProjectWord, result: { topic: best, summary: best, keywords: [], confidence: Math.min(bestScore / 15, 1), relatedTopics: related } };
 }
 
 async function aiAnalyze(text: string, currentTopic?: string): Promise<{ engine: string; result: any } | null> {
@@ -2414,7 +2417,12 @@ async function startServer() {
           // Chống giật: confidence thấp → giữ ảnh cũ, chờ Claude quyết định
           const questionText = latest || analyzeText || cmd.text;
           const FAST_DISPLAY_MIN_CONF = 0.5;
-          const willCallAi = isQuestion(questionText) && !fast.mentionsOffTopic;
+          // Yêu cầu thông tin dạng cụm danh từ ("tổng diện tích sàn cosmo gen 2",
+          // "thông tin mẫu opus") không chứa từ hỏi nào nên isQuestion() bỏ sót.
+          // Quy tắc: KHÔNG có động từ hiển thị + CÓ nhắc đến dự án → là yêu cầu thông tin.
+          const isDisplayCommand = DISPLAY_VERB.test(questionText);
+          const isInfoRequest = !isDisplayCommand && !!fast.hasProjectWord;
+          const willCallAi = (isQuestion(questionText) || isInfoRequest) && !fast.mentionsOffTopic;
           if (finalResult.result.confidence >= FAST_DISPLAY_MIN_CONF) {
             ws.send(JSON.stringify({
               type: "analysis", engine: finalResult.engine, ...finalResult.result,
