@@ -1928,6 +1928,49 @@ function buildCatalog(): string {
   return parts.join("\n");
 }
 
+/**
+ * Khách hỏi so sánh 2 mẫu nhà → ghép ảnh ngoại thất của TỪNG mẫu.
+ *
+ * Trước đây việc này giao cho Claude tự quyết trong prompt, nên lúc được lúc không:
+ * hỏi "so sánh mẫu nhà Fusion và mẫu nhà Cosmo" thì nó trả lời cả hai nhưng chỉ
+ * chiếu ảnh Fusion. Đếm được bằng code thì đừng để AI đoán.
+ *
+ * Trả về null nếu câu nói không phải so sánh nhiều mẫu.
+ */
+function buildComparisonImages(text: string): string[] | null {
+  if (!topicsData) return null;
+  const lower = text.toLowerCase();
+  // Mọi topic ngoại thất (tên 1 cấp = "Cosmo Gen 2", "Fusion Gen 5"...)
+  const exteriors = topicsData.topics.filter(t => t.name.split(" - ").length === 1 && t.images.length > 0);
+  const picked: typeof exteriors = [];
+  for (const t of exteriors) {
+    const name = t.name.toLowerCase();                    // "cosmo gen 2"
+    const brand = name.split(" gen ")[0];                 // "cosmo"
+    const genMatch = name.match(/gen\s*(\d+)/);
+    if (!lower.includes(brand)) continue;
+    if (genMatch) {
+      // Khách nói rõ gen ("fusion gen 5") → chỉ lấy đúng gen đó.
+      // Khách nói chung chung ("fusion") → lấy gen mới nhất của hãng.
+      const saysThisGen = new RegExp(`${brand}\\s*gen\\s*${genMatch[1]}`).test(lower);
+      const saysAnyGen = new RegExp(`${brand}\\s*gen\\s*\\d`).test(lower);
+      if (saysAnyGen && !saysThisGen) continue;
+      if (!saysAnyGen) {
+        const newest = exteriors
+          .filter(o => o.name.toLowerCase().startsWith(brand))
+          .sort((a, b) => (+(b.name.match(/\d+/)?.[0] || 0)) - (+(a.name.match(/\d+/)?.[0] || 0)))[0];
+        if (newest?.name !== t.name) continue;
+      }
+    }
+    picked.push(t);
+  }
+  if (picked.length < 2) return null;                     // không phải so sánh nhiều mẫu
+  const perModel = Math.max(1, Math.floor(MAX_DISPLAY_IMAGES / picked.length));
+  const out: string[] = [];
+  for (const t of picked) out.push(...t.images.slice(0, perModel));
+  console.log(`[So sánh] ${picked.map(t => t.name).join(" + ")} → ${out.length} ảnh`);
+  return out.slice(0, MAX_DISPLAY_IMAGES);
+}
+
 // Câu trả lời hiện trên TV 75 inch — khách chỉ liếc qua, sales nói chi tiết bằng miệng
 const ANSWER_MAX_WORDS = 20;
 // Tối đa 9 ảnh mỗi lần chiếu — khớp với phím tắt 1-9 để sales nhảy tới từng ảnh
@@ -2514,6 +2557,20 @@ async function startServer() {
           }
           // Lưới an toàn: Claude lỗi/bị chặn mà đã tra được lô → vẫn trả lời phần đó
           if (!answer && lotFact) answer = lotFact;
+
+          // Khách nhắc từ 2 mẫu nhà trở lên → luôn ghép ảnh của TỪNG mẫu, tính bằng code.
+          // Chỉ ghi đè khi ảnh Claude chọn chưa phủ hết các mẫu được nhắc tới —
+          // nếu Claude đã tự ghép đúng thì tôn trọng lựa chọn của nó.
+          const cmpImages = buildComparisonImages(questionText);
+          if (cmpImages) {
+            const brandsIn = (list: string[]) => new Set(
+              list.map(p => (p.match(/(cosmo|fusion|opus|signature|cashmere)/i)?.[1] || "").toLowerCase()).filter(Boolean)
+            );
+            if (brandsIn(aiImages).size < brandsIn(cmpImages).size) {
+              aiImages = cmpImages;
+              aiTopic = null; // ảnh trải nhiều mẫu, không quy về một topic nào
+            }
+          }
 
           // ── [OUT-OF-SCOPE] Báo ngoài phạm vi khi heuristic không match keyword nào ──
           // Để tắt tính năng này: xóa block if/else bên dưới, giữ lại chỉ nội dung trong else
