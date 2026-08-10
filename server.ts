@@ -1928,6 +1928,10 @@ function buildCatalog(): string {
   return parts.join("\n");
 }
 
+// Khách có nêu tên phòng/không gian cụ thể không — dùng để biết so sánh cả căn nhà
+// (chiếu ngoại thất) hay so sánh một phòng (để Claude chọn ảnh phòng đó).
+const ROOM_WORDS = /phòng khách|phòng ngủ|phòng tắm|phòng ăn|phòng thờ|phòng học|bếp|gara|garage|sân thượng|ban công|sảnh|terrace|nội thất|vệ sinh|wc|tầng/i;
+
 /**
  * Khách hỏi so sánh 2 mẫu nhà → ghép ảnh ngoại thất của TỪNG mẫu.
  *
@@ -2566,7 +2570,12 @@ async function startServer() {
             const brandsIn = (list: string[]) => new Set(
               list.map(p => (p.match(/(cosmo|fusion|opus|signature|cashmere)/i)?.[1] || "").toLowerCase()).filter(Boolean)
             );
-            if (brandsIn(aiImages).size < brandsIn(cmpImages).size) {
+            // Khách có nêu phòng cụ thể không? "so sánh BẾP cosmo với fusion" thì phải
+            // chiếu bếp; còn "so sánh cosmo với fusion" trần trụi là so cả căn nhà →
+            // chỉ chiếu ngoại thất, đừng trộn tủ quần áo với giường ngủ vì không đối chiếu được.
+            const namesARoom = ROOM_WORDS.test(questionText);
+            const claudeCoversLess = brandsIn(aiImages).size < brandsIn(cmpImages).size;
+            if (claudeCoversLess || !namesARoom) {
               aiImages = cmpImages;
               aiTopic = null; // ảnh trải nhiều mẫu, không quy về một topic nào
             }
