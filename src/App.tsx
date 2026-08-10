@@ -16,6 +16,38 @@ function briefDesc(text: string, maxWords = 16): string {
   return chunk;
 }
 
+// Phím tắt chỉ có 1-9, nên mỗi lần chiếu tối đa 9 ảnh
+const MAX_DISPLAY_IMAGES = 9;
+
+/**
+ * Rút danh sách ảnh xuống tối đa 9. KHÔNG lấy 9 ảnh đầu: topic "tầng" gom ảnh
+ * của nhiều phòng, lấy đầu danh sách sẽ dồn hết vào phòng đầu tiên và bỏ sót
+ * các phòng còn lại. Thay vào đó lấy luân phiên mỗi phòng một ảnh (round-robin)
+ * để 9 ảnh phủ được nhiều phòng nhất, giữ nguyên thứ tự gốc.
+ */
+function capImages<T extends { images: string[] }>(topic: T): T {
+  if (topic.images.length <= MAX_DISPLAY_IMAGES) return topic;
+  const groups = new Map<string, string[]>();
+  for (const img of topic.images) {
+    const room = img.slice(0, img.lastIndexOf("/")); // thư mục cha = phòng
+    if (!groups.has(room)) groups.set(room, []);
+    groups.get(room)!.push(img);
+  }
+  const picked: string[] = [];
+  const lists = [...groups.values()];
+  for (let round = 0; picked.length < MAX_DISPLAY_IMAGES; round++) {
+    let addedThisRound = false;
+    for (const list of lists) {
+      if (picked.length >= MAX_DISPLAY_IMAGES) break;
+      if (round < list.length) { picked.push(list[round]); addedThisRound = true; }
+    }
+    if (!addedThisRound) break; // hết ảnh ở mọi nhóm
+  }
+  const order = new Map(topic.images.map((img, i) => [img, i]));
+  picked.sort((a, b) => order.get(a)! - order.get(b)!);
+  return { ...topic, images: picked };
+}
+
 export default function App() {
   const dg = useDeepgram();
   const topics = useTopics();
@@ -72,10 +104,12 @@ export default function App() {
     const filter = latestAnalysis?.imageFilter;
     // Claude đã chọn ảnh cụ thể → tôn trọng lựa chọn đó, không lọc thêm
     if (latestAnalysis?.images?.length) return activeTopic;
-    if (!filter || activeTopic.name !== latestAnalysis?.topic) return activeTopic;
+    if (!filter || activeTopic.name !== latestAnalysis?.topic) {
+      return capImages(activeTopic);
+    }
     const filtered = activeTopic.images.filter(img => img.toLowerCase().includes(filter));
-    if (!filtered.length) return activeTopic;
-    return { ...activeTopic, images: filtered };
+    if (!filtered.length) return capImages(activeTopic);
+    return capImages({ ...activeTopic, images: filtered });
   }, [activeTopic, latestAnalysis]);
 
   // Auto-switch topic (blocked when slideshow paused = image locked)
@@ -350,28 +384,16 @@ export default function App() {
                 <p className="tv-bottom-desc">{activeTopic.caption || briefDesc(activeTopic.description)}</p>
               )}
               [END HIDDEN] */}
-              {displayTopic && displayTopic.images.length > 0 && (
-                displayTopic.images.length > 1 && displayTopic.images.length <= 9 ? (
-                  /* ≤9 ảnh → thumbnail đánh số, sales bấm phím 1-9 để nhảy tới đối chiếu */
-                  <div className="tv-thumbs">
-                    {displayTopic.images.map((img, i) => (
-                      <div key={i} className={`tv-thumb ${i === slideIdx ? "active" : ""}`}>
-                        <img src={`/images/${encodeURI(img)}`} alt="" loading="lazy" />
-                        <span className="tv-thumb-num">{i + 1}</span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  /* Quá 9 ảnh thì phím số không đủ → giữ dạng chấm tiến trình */
-                  <div className="tv-progress">
-                    <div className="tv-progress-bar">
-                      {displayTopic.images.map((_, i) => (
-                        <div key={i} className={`tv-progress-dot ${i === slideIdx ? "active" : i < slideIdx ? "past" : ""}`} />
-                      ))}
+              {/* capImages() đã giới hạn ≤9 ảnh nên luôn đánh số được theo phím 1-9 */}
+              {displayTopic && displayTopic.images.length > 1 && (
+                <div className="tv-thumbs">
+                  {displayTopic.images.map((img, i) => (
+                    <div key={i} className={`tv-thumb ${i === slideIdx ? "active" : ""}`}>
+                      <img src={`/images/${encodeURI(img)}`} alt="" loading="lazy" />
+                      <span className="tv-thumb-num">{i + 1}</span>
                     </div>
-                    <span className="tv-slide-counter">{slideIdx + 1} / {displayTopic.images.length}</span>
-                  </div>
-                )
+                  ))}
+                </div>
               )}
             </>
           )}

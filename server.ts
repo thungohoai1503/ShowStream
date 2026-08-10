@@ -1930,6 +1930,8 @@ function buildCatalog(): string {
 
 // Câu trả lời hiện trên TV 75 inch — khách chỉ liếc qua, sales nói chi tiết bằng miệng
 const ANSWER_MAX_WORDS = 20;
+// Tối đa 9 ảnh mỗi lần chiếu — khớp với phím tắt 1-9 để sales nhảy tới từng ảnh
+const MAX_DISPLAY_IMAGES = 9;
 
 // ─── Q&A: Generate answer — Opus 5 với full catalog + structured output ───
 interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[] }
@@ -1956,7 +1958,8 @@ QUY TẮC CHỌN HÌNH ẢNH CHIẾU LÊN TV:
 - "showImages": true nếu nên chuyển ảnh TV, false nếu chỉ cần trả lời text
 - "images": danh sách ĐƯỜNG DẪN FILE chính xác (copy nguyên văn từ thư viện) muốn chiếu.
   * Để trống [] nếu muốn chiếu cả topic
-  * Chọn 2-6 ảnh đẹp/liên quan nhất khi topic có quá nhiều ảnh
+  * TỐI ĐA 9 ẢNH (sales bấm phím 1-9 để nhảy tới từng ảnh). Nhiều hơn thì chọn 9 ảnh đẹp/liên quan nhất.
+  * Thường 2-6 ảnh là đủ; chỉ dùng tới 9 khi thật sự cần
   * KHI KHÁCH MUỐN SO SÁNH: lấy ảnh từ NHIỀU topic khác nhau để chiếu cạnh nhau
 - Ví dụ: "lô 12 mẫu gì" → topic = ngoại thất mẫu đó, showImages = true
 - Ví dụ: "so sánh 2 phòng tắm" → images = [ảnh phòng tắm master, ảnh phòng tắm 2]
@@ -1998,7 +2001,7 @@ ${buildCatalog()}`;
           // Validate từng file ảnh có thật trong thư viện (tránh bịa đường dẫn) + khử trùng
           const allImages = new Set(topicsData?.topics.flatMap(t => t.images) || []);
           const validImages: string[] = Array.isArray(p.images)
-            ? [...new Set<string>(p.images.map(String).filter((img: string) => allImages.has(img)))].slice(0, 8)
+            ? [...new Set<string>(p.images.map(String).filter((img: string) => allImages.has(img)))].slice(0, MAX_DISPLAY_IMAGES)
             : [];
           const dropped = Array.isArray(p.images) ? p.images.length - validImages.length : 0;
           if (dropped > 0) console.warn(`[Q&A] Bỏ ${dropped} đường dẫn ảnh không tồn tại`);
