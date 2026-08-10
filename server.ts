@@ -1358,6 +1358,12 @@ const NEG_CUE = /(?:không\s*(?:phải|muốn|thích|cần|xem|quan\s*tâm|có)|
 // Lưu ý: KHÔNG dùng \b với từ tiếng Việt có dấu — JS coi ký tự có dấu là non-word
 // nên \bmà\b không khớp. Dùng (?:^|\s) ... (?=\s|$) thay thế.
 const CLAUSE_BREAK = /(?:^|\s)(?:mà|chứ|nhưng|còn|thì|thay\s*vào\s*đó|đổi\s*sang)(?=\s|$)|[,.;?!]/i;
+// Đại từ chỉ định — dùng để biết khách đang nhắc tới thứ vừa xem.
+// Cũng KHÔNG dùng \b: "đó"/"nó"/"thế" kết thúc bằng nguyên âm có dấu, "đấy"/"ấy"
+// bắt đầu bằng ký tự có dấu → \b không khớp và tính năng hiểu ngữ cảnh câm lặng hỏng.
+const PRONOUN_REF = /(?:^|\s)(?:này|đó|nó|đấy|ấy|kia|vậy|thế)(?=\s|$|[,.?!])/i;
+// Bản có nhóm bắt để thay thế mà vẫn giữ nguyên khoảng trắng phía trước
+const PRONOUN_SUBST = /(^|\s)(?:này|đó|nó|đấy|ấy)(?=\s|$|[,.?!])/i;
 // Động từ ra lệnh xem → kết thúc phạm vi phủ định, TRỪ khi nó dính ngay sau cue
 // ("không muốn xem bếp" → "xem bếp" vẫn bị phủ định)
 const INTENT_BREAK = /(?:^|\s)(?:cho\s*(?:tôi|em|anh|chị)?\s*xem|xem|chiếu|hiện|mở|chuyển\s*sang|qua)(?=\s|$)/i;
@@ -2172,11 +2178,11 @@ async function startServer() {
     const recentTexts = mem.utterances.slice(-2).map(u => u.text);
     let combined = [...recentTexts, latest].join(". ");
     // Inject brand from recent topic when text has pronoun reference
-    if (/\b(này|đó|nó|đấy|ấy|kia|vậy|thế)\b/i.test(latest)) {
+    if (PRONOUN_REF.test(latest)) {
       const lastTopic = mem.utterances[mem.utterances.length - 1]?.topic || "";
       const brand = ["cosmo", "fusion", "opus", "signature"].find(b => lastTopic.toLowerCase().includes(b));
       if (brand && !combined.toLowerCase().includes(brand)) {
-        combined = combined.replace(/\b(này|đó|nó|đấy|ấy)\b/i, `${brand}`);
+        combined = combined.replace(PRONOUN_SUBST, (_m, pre) => `${pre}${brand}`);
       }
     }
     return combined;
@@ -2300,7 +2306,7 @@ async function startServer() {
           // Try latest alone first — if it matches a topic well, use it directly
           const latestWords = latest.split(/\s+/).filter(w => w.length > 1);
           let analyzeText = latest;
-          const hasPronounRef = /\b(này|đó|nó|đấy|ấy|kia|vậy|thế)\b/i.test(latest);
+          const hasPronounRef = PRONOUN_REF.test(latest);
           const needsContext = latestWords.length <= 3 || hasPronounRef;
           if (latest && needsContext && mem.utterances.length > 0) {
             const quickCheck = heuristicAnalyze(latest, ctx);
