@@ -430,6 +430,9 @@ const AUTOCORRECT: [RegExp, string][] = [
   // ("cốt mô J 2" → "cosmo J 2" → "cosmo gen 2")
   [/cốt\s*mô/gi, "cosmo"],
   [/cos\s*mo/gi, "cosmo"],
+  // Micro hay nghe "cosmo" thành "cotsmall" / "cot small" / "cốt smôl" / "cot smoll".
+  // Không đụng "cột" (ộ không nằm trong tập nguyên âm) nên "cột nhà" giữ nguyên.
+  [/c[oôố]t\s*s?m[aoăâôơ]+l+/gi, "cosmo"],
   [/phu\s*s[iơ]n/gi, "fusion"],
   [/fu\s*sion/gi, "fusion"],
   // Có tên hãng đứng trước thì chắc chắn là "gen": "cosmo Zen 2", "Fusion J5",
