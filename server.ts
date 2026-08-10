@@ -249,6 +249,34 @@ function claude(): Anthropic | null {
 const CLAUDE_SMART = "claude-opus-5";
 const CLAUDE_FAST = "claude-haiku-4-5";
 
+/**
+ * Trích khối JSON đầu tiên từ output của AI.
+ * Regex /\{[\s\S]*\}/ là GREEDY — lấy tới dấu } CUỐI CÙNG, nên hỏng khi AI viết
+ * thêm chữ (hoặc thêm một khối JSON nữa) phía sau. Hàm này đếm ngoặc và bỏ qua
+ * ngoặc nằm trong chuỗi, nên lấy đúng khối đầu tiên và cân bằng.
+ */
+function extractJson(text: string): any | null {
+  if (!text) return null;
+  const start = text.indexOf("{");
+  if (start === -1) return null;
+  let depth = 0, inStr = false, esc = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (esc) { esc = false; continue; }
+    if (ch === "\\") { esc = true; continue; }
+    if (ch === '"') { inStr = !inStr; continue; }
+    if (inStr) continue;
+    if (ch === "{") depth++;
+    else if (ch === "}") {
+      depth--;
+      if (depth === 0) {
+        try { return JSON.parse(text.slice(start, i + 1)); } catch { return null; }
+      }
+    }
+  }
+  return null;
+}
+
 // ─── RAG: Embeddings ───
 interface EmbeddingEntry {
   path: string;
@@ -689,7 +717,8 @@ async function visionGemini(paths: string[]): Promise<VisionData | null> {
       contents: [{ role: "user", parts }],
       config: { responseMimeType: "application/json", temperature: 0 },
     }));
-    const parsed = JSON.parse(r.text || "{}");
+    const parsed = extractJson(r.text || "");
+    if (!parsed) return null;
     return { keywords: parsed.keywords || [], description: parsed.description || "", samples: paths.map(p => path.basename(p)), at: new Date().toISOString() };
   } catch (e: any) { console.warn(`[Vision/Gemini] ${e.message?.slice(0, 120)}`); return null; }
 }
@@ -707,9 +736,8 @@ async function visionClaude(paths: string[]): Promise<VisionData | null> {
     const r = await c.messages.create({ model: CLAUDE_FAST, max_tokens: 1024, messages: [{ role: "user", content }] });
     const tb = r.content.find((b: any) => b.type === "text");
     if (!tb || tb.type !== "text") return null;
-    const m = tb.text.match(/\{[\s\S]*\}/);
-    if (!m) return null;
-    const parsed = JSON.parse(m[0]);
+    const parsed = extractJson(tb.text);
+    if (!parsed) return null;
     return { keywords: parsed.keywords || [], description: parsed.description || "", samples: paths.map(p => path.basename(p)), at: new Date().toISOString() };
   } catch (e: any) { console.warn(`[Vision/Claude] ${e.message?.slice(0, 120)}`); return null; }
 }
@@ -734,8 +762,8 @@ Giữ nguyên tên riêng tiếng Anh (Cosmo, Fusion, Opus, Signature). Dùng " 
       });
       const b = r.content[0];
       if (b.type === "text") {
-        const m = b.text.match(/\{[\s\S]*\}/);
-        if (m) { const p = JSON.parse(m[0]); if (p.name) { const cleaned = p.name.replace(/^SSOT\s*-\s*/i, ""); console.log(`[DisplayName] ${topicPath} → ${cleaned}`); return cleaned; } }
+        const p = extractJson(b.text);
+        if (p?.name) { const cleaned = p.name.replace(/^SSOT\s*-\s*/i, ""); console.log(`[DisplayName] ${topicPath} → ${cleaned}`); return cleaned; }
       }
     }
   } catch (e: any) {
@@ -749,8 +777,8 @@ Giữ nguyên tên riêng tiếng Anh (Cosmo, Fusion, Opus, Signature). Dùng " 
       contents: namePrompt,
       config: { responseMimeType: "application/json", temperature: 0 },
     }));
-    const parsed = JSON.parse(r.text || "{}");
-    if (parsed.name) {
+    const parsed = extractJson(r.text || "");
+    if (parsed?.name) {
       const cleaned = parsed.name.replace(/^SSOT\s*-\s*/i, "");
       console.log(`[DisplayName/Gemini] ${topicPath} → ${cleaned}`);
       return cleaned;
@@ -765,9 +793,16 @@ async function analyzeFolder(topicPath: string, dir: string): Promise<VisionData
   const samples = pickSamples(dir, 3);
   if (!samples.length) return null;
   const tc = cache[topicPath] || {};
-  if (tc.vision && samples.map(s => path.basename(s)).every(n => tc.vision!.samples.includes(n))) return tc.vision;
+  // Chỉ dùng lại cache khi phân tích trước đó THÀNH CÔNG — kết quả rỗng (do API lỗi)
+  // phải được thử lại, nếu không một lần thất bại sẽ bị cache vĩnh viễn
+  const cachedOk = !!tc.vision?.description?.trim() || !!tc.vision?.keywords?.length;
+  if (cachedOk && samples.map(s => path.basename(s)).every(n => tc.vision!.samples.includes(n))) return tc.vision!;
   console.log(`[Vision] Analyzing: ${topicPath || "root"} (${samples.length} samples)`);
-  const result = await visionClaude(samples) || await visionGemini(samples);
+  const raw = await visionClaude(samples) || await visionGemini(samples);
+  // Kết quả rỗng = thất bại → không ghi cache, để lần sau thử lại
+  const result = (raw?.description?.trim() || raw?.keywords?.length) ? raw : null;
+  if (!raw) console.warn(`[Vision] Không phân tích được: ${topicPath}`);
+  else if (!result) console.warn(`[Vision] Kết quả rỗng, sẽ thử lại lần sau: ${topicPath}`);
   if (result) {
     if (!cache[topicPath]) cache[topicPath] = {};
     cache[topicPath].vision = result;
@@ -1692,8 +1727,8 @@ async function aiAnalyze(text: string, currentTopic?: string): Promise<{ engine:
       });
       const b = r.content[0];
       if (b.type === "text") {
-        const m = b.text.match(/\{[\s\S]*\}/);
-        if (m) return { engine: "claude", result: JSON.parse(m[0]) };
+        const p = extractJson(b.text);
+        if (p) return { engine: "claude", result: p };
       }
     }
   } catch (e: any) { console.error("[Claude]", e?.status || e?.code || "", e?.message?.slice(0, 150) || e); }
@@ -1705,9 +1740,8 @@ async function aiAnalyze(text: string, currentTopic?: string): Promise<{ engine:
       contents: buildPrompt(text, topics, currentTopic),
       config: { responseMimeType: "application/json", temperature: 0 },
     }));
-    const raw = r.text || "{}";
-    const m = raw.match(/\{[\s\S]*\}/);
-    if (m) return { engine: "gemini", result: JSON.parse(m[0]) };
+    const p = extractJson(r.text || "");
+    if (p) return { engine: "gemini", result: p };
   } catch (e: any) { console.error("[Gemini fallback]", e?.message?.slice(0, 150) || e); }
   return null;
 }
@@ -1756,8 +1790,8 @@ Trả về JSON: {"topic":"tên chủ đề chính xác từ danh sách","summar
       });
       const b = r.content[0];
       if (b.type === "text") {
-        const m = b.text.match(/\{[\s\S]*\}/);
-        if (m) return { engine: "ai-judge", result: JSON.parse(m[0]) };
+        const p = extractJson(b.text);
+        if (p) return { engine: "ai-judge", result: p };
       }
     }
   } catch (e: any) {
@@ -1771,9 +1805,8 @@ Trả về JSON: {"topic":"tên chủ đề chính xác từ danh sách","summar
       contents: prompt,
       config: { responseMimeType: "application/json", temperature: 0 },
     }));
-    const raw = r.text || "{}";
-    const m = raw.match(/\{[\s\S]*\}/);
-    if (m) return { engine: "ai-judge-gemini", result: JSON.parse(m[0]) };
+    const p = extractJson(r.text || "");
+    if (p) return { engine: "ai-judge-gemini", result: p };
   } catch (e: any) {
     console.error("[AI Judge/Gemini fallback]", e?.message?.slice(0, 150) || e);
   }
@@ -1899,10 +1932,9 @@ ${buildCatalog()}`;
       // Opus 5: content[0] có thể là thinking block → tìm text block
       const textBlock = r.content.find((b: any) => b.type === "text");
       const text = textBlock?.type === "text" ? textBlock.text : "";
-      const m = text.match(/\{[\s\S]*\}/);
-      if (m) {
-        const p = JSON.parse(m[0]);
-        if (p.answer) {
+      const p = extractJson(text);
+      {
+        if (p?.answer) {
           // Validate topic AI chọn có tồn tại thật (tránh bịa tên)
           let validTopic: string | null = null;
           if (p.topic && topicsData) {
@@ -1942,13 +1974,8 @@ ${buildCatalog()}`;
       })
     );
     const raw = (r.text || "").trim();
-    const m = raw.match(/\{[\s\S]*\}/);
-    if (m) {
-      try {
-        const p = JSON.parse(m[0]);
-        if (p.answer) return { answer: String(p.answer).trim(), topic: null, showImages: false, images: [] };
-      } catch {}
-    }
+    const p = extractJson(raw);
+    if (p?.answer) return { answer: String(p.answer).trim(), topic: null, showImages: false, images: [] };
     if (raw) return { answer: raw, topic: null, showImages: false, images: [] };
   } catch (e: any) {
     console.error(`[Q&A] Gemini fallback error:`, e.message?.slice(0, 100));
@@ -2541,8 +2568,8 @@ Quy tắc:
             ]}],
           });
           const tb = r.content.find((b: any) => b.type === "text");
-          const m = tb && tb.type === "text" ? tb.text.match(/\{[\s\S]*\}/) : null;
-          classifyText = m ? m[0] : "{}";
+          const p = tb && tb.type === "text" ? extractJson(tb.text) : null;
+          classifyText = p ? JSON.stringify(p) : "{}";
         } else {
           throw new Error("No Claude API key");
         }
