@@ -1928,16 +1928,28 @@ function buildCatalog(): string {
   return parts.join("\n");
 }
 
+// Câu trả lời hiện trên TV 75 inch — khách chỉ liếc qua, sales nói chi tiết bằng miệng
+const ANSWER_MAX_WORDS = 20;
+
 // ─── Q&A: Generate answer — Opus 5 với full catalog + structured output ───
 interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[] }
 async function generateAnswer(question: string, topicName: string, conversation: string[] = []): Promise<SmartAnswer | null> {
   const systemPrompt = `Bạn là trợ lý bán hàng bất động sản dự án Ny'ah Phú Định, hiển thị trên TV showroom. Khách nói chuyện với sales, hệ thống nghe và bạn trả lời + chọn hình ảnh minh họa.
 
-QUY TẮC TRẢ LỜI:
-- Chỉ dựa trên dữ liệu bên dưới, không bịa đặt. Không tìm thấy thì nói "Xin lỗi, tôi chưa có thông tin về vấn đề này"
-- Tiếng Việt, ngắn gọn (2-4 câu), thân thiện, chuyên nghiệp
+QUY TẮC TRẢ LỜI — VIẾT CHO MÀN HÌNH TV, KHÔNG PHẢI ĐOẠN VĂN:
+- **TỐI ĐA 20 CHỮ. Một câu duy nhất.** Khách chỉ liếc mắt qua màn hình; sales sẽ nói chi tiết bằng miệng.
+- Vào thẳng thông tin. BỎ hết: "Dạ", "ạ", "anh/chị", "em xin", "vâng", "rất tiếc", câu chào, câu mời.
+- BỎ câu hỏi ngược ("anh/chị muốn xem thêm không?") — chiếm chỗ mà không mang thông tin.
+- Nhiều số liệu thì gộp thành khoảng hoặc nêu con số tiêu biểu, ĐỪNG liệt kê hết.
+- Chỉ dựa trên dữ liệu bên dưới, không bịa. Không có thông tin thì viết đúng: "Chưa có thông tin này."
 - Giá tiền format dễ đọc (ví dụ: 11.47 tỷ)
-- Số phòng/tầng của mẫu nhà có thể suy ra từ danh sách chủ đề hình ảnh (mỗi topic = 1 phòng có ảnh)
+
+VÍ DỤ ĐỘ DÀI ĐÚNG:
+- "Bồn tắm nằm ở phòng tắm master tầng 4, cạnh cửa sổ." (11 chữ)
+- "Cosmo Gen 2: 4 phòng ngủ, 3 phòng tắm, 6 tầng có thang máy." (14 chữ)
+- "Lô 50 giá 11.47 tỷ gói Air, 11.8 tỷ gói Max." (12 chữ)
+- "Sàn Cosmo Gen 2 từ 186 đến 249 m², phổ biến 217 m²." (13 chữ)
+SAI (quá dài): "Dạ Cosmo Gen 2 có 4 phòng ngủ ạ: phòng ngủ ông bà ở tầng 2 lửng, Master Suite ở tầng 4... Anh/chị muốn xem chi tiết không ạ?"
 
 QUY TẮC CHỌN HÌNH ẢNH CHIẾU LÊN TV:
 - "topic": tên CHÍNH XÁC từ thư viện nếu có hình minh họa phù hợp, ngược lại null
@@ -1991,9 +2003,13 @@ ${buildCatalog()}`;
           const dropped = Array.isArray(p.images) ? p.images.length - validImages.length : 0;
           if (dropped > 0) console.warn(`[Q&A] Bỏ ${dropped} đường dẫn ảnh không tồn tại`);
           const cacheInfo = (r.usage as any).cache_read_input_tokens ? `cache-read=${(r.usage as any).cache_read_input_tokens}` : `cache-write=${(r.usage as any).cache_creation_input_tokens || 0}`;
-          console.log(`[Q&A] "${question}" → topic=${validTopic} imgs=${validImages.length} show=${!!p.showImages} (${cacheInfo})`);
+          // Cảnh báo khi prompt không giữ được giới hạn độ dài cho màn hình TV
+          const ansText = String(p.answer).trim();
+          const wordCount = ansText.split(/\s+/).filter(Boolean).length;
+          if (wordCount > ANSWER_MAX_WORDS) console.warn(`[Q&A] Câu trả lời ${wordCount} chữ (giới hạn ${ANSWER_MAX_WORDS}): "${ansText.slice(0, 70)}..."`);
+          console.log(`[Q&A] "${question}" → ${wordCount} chữ, topic=${validTopic} imgs=${validImages.length} show=${!!p.showImages} (${cacheInfo})`);
           return {
-            answer: String(p.answer).trim(),
+            answer: ansText,
             topic: validTopic,
             showImages: !!p.showImages && (!!validTopic || validImages.length > 0),
             images: validImages,
@@ -2369,9 +2385,14 @@ async function startServer() {
           const isSwitching = ctx && fast.result.topic !== ctx;
           const minConf = isSwitching ? 0.35 : 0.25;
           const tooWeak = fast.result.confidence < minConf && ctx;
-          // Câu hỏi luôn đi tiếp để AI trả lời, dù không match topic nào
-          const isAskingQuestion = isQuestion(rawQuestion);
-          if ((fast.result.topic === "Chủ đề khác" || tooWeak) && ctx && !earlyLotCheck && !isAskingQuestion) {
+          // Câu hỏi VÀ yêu cầu thông tin đều phải đi tiếp để AI trả lời, dù không match topic.
+          // Yêu cầu thông tin = không có động từ hiển thị nhưng có nhắc tới dự án
+          // ("chi tiết pháp lý dự án"). Trước đây cổng này chỉ xét isQuestion nên
+          // chặn mất cả lớp câu đó trước khi tới tầng Q&A.
+          const isDisplayCommand = DISPLAY_VERB.test(rawQuestion);
+          const isInfoRequest = !isDisplayCommand && !!fast.hasProjectWord;
+          const needsAnswer = isQuestion(rawQuestion) || isInfoRequest;
+          if ((fast.result.topic === "Chủ đề khác" || tooWeak) && ctx && !earlyLotCheck && !needsAnswer) {
             ws.send(JSON.stringify({ type: "analysis", engine: "skip", topic: ctx, summary: ctx, keywords: [], confidence: 0, relatedTopics: [], knowledge: [] }));
             addToMemory(ws, latest || cmd.text, ctx);
             skipAnalysis = true;
@@ -2417,12 +2438,8 @@ async function startServer() {
           // Chống giật: confidence thấp → giữ ảnh cũ, chờ Claude quyết định
           const questionText = latest || analyzeText || cmd.text;
           const FAST_DISPLAY_MIN_CONF = 0.5;
-          // Yêu cầu thông tin dạng cụm danh từ ("tổng diện tích sàn cosmo gen 2",
-          // "thông tin mẫu opus") không chứa từ hỏi nào nên isQuestion() bỏ sót.
-          // Quy tắc: KHÔNG có động từ hiển thị + CÓ nhắc đến dự án → là yêu cầu thông tin.
-          const isDisplayCommand = DISPLAY_VERB.test(questionText);
-          const isInfoRequest = !isDisplayCommand && !!fast.hasProjectWord;
-          const willCallAi = (isQuestion(questionText) || isInfoRequest) && !fast.mentionsOffTopic;
+          // needsAnswer tính ở cổng SKIP phía trên (câu hỏi HOẶC yêu cầu thông tin)
+          const willCallAi = needsAnswer && !fast.mentionsOffTopic;
           if (finalResult.result.confidence >= FAST_DISPLAY_MIN_CONF) {
             ws.send(JSON.stringify({
               type: "analysis", engine: finalResult.engine, ...finalResult.result,
@@ -2446,7 +2463,8 @@ async function startServer() {
               const lot = LOT_DATA.find(l => l.lot === lotNum);
               if (lot) {
                 const brand = lotModelToBrand(lot.model);
-                lotFact = `Lô ${lot.lot} thuộc mẫu nhà **${lot.model}** (${brand}), diện tích đất ${lot.landArea}m², diện tích sàn ${lot.floorArea}m².`;
+                // Không dùng markdown: TV render text thuần, dấu ** sẽ hiện nguyên xi
+                lotFact = `Lô ${lot.lot}: ${lot.model}, đất ${lot.landArea}m², sàn ${lot.floorArea}m².`;
                 // Find exterior topic for this brand to show images
                 const brandLower = brand.toLowerCase();
                 const exteriorTopic = topicsData?.topics.find(t => t.id.startsWith("ssot__") && t.name.toLowerCase() === brandLower);
@@ -2465,10 +2483,14 @@ async function startServer() {
               lotFact = `Rổ hàng gồm ${LOT_DATA.length} lô: ${summary}.`;
             }
           }
+          // Bảng lô chỉ có: mẫu nhà, diện tích đất, diện tích sàn. Khách hỏi thứ khác
+          // (giá, phòng ngủ, tầng, pháp lý...) thì phải để Claude trả lời, nếu không
+          // sẽ đọc vanh vách diện tích trong khi khách hỏi giá.
+          const asksBeyondLotTable = /giá|tiền|tỷ|phòng|tầng|tiện ích|pháp lý|sổ|hướng|nội thất|ngoại thất|thang máy|so sánh/i.test(questionText);
           // Câu ghép = có dấu phẩy hoặc liên từ nối hai ý → cần Claude trả lời đầy đủ.
           // KHÔNG dùng \b với từ tiếng Việt có dấu: \bvà\b không bao giờ khớp vì "à"
           // không phải ký tự word trong JS (xem ghi chú tương tự ở CLAUSE_BREAK).
-          const isCompoundQuestion = /[,;]|(?:^|\s)(và|còn|hoặc|nữa)(?=\s|$)/i.test(questionText);
+          const isCompoundQuestion = /[,;]|(?:^|\s)(và|còn|hoặc|nữa)(?=\s|$)/i.test(questionText) || asksBeyondLotTable;
           if (lotFact && !isCompoundQuestion) answer = lotFact;
           // ── GIAI ĐOẠN 2: Claude tinh chỉnh — chọn topic + file ảnh cụ thể ──
           let aiTopic: string | null = null;
