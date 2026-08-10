@@ -1814,12 +1814,29 @@ function searchKnowledge(query: string): { topic: string; title: string; excerpt
 function buildCatalog(): string {
   const parts: string[] = [];
   // 1. Danh sách chủ đề + TÊN FILE ẢNH (để AI chọn chính xác ảnh nào cần chiếu)
+  // Topic tầng (cha) gom ảnh của các phòng (con) → liệt kê mỗi file MỘT LẦN duy nhất,
+  // dưới topic cụ thể nhất, tránh Claude chọn trùng và tránh phình token.
   if (topicsData) {
-    parts.push("# THƯ VIỆN HÌNH ẢNH (topic → các file ảnh bên trong)");
-    for (const t of topicsData.topics) {
-      if (t.images.length === 0) continue;
-      parts.push(`\n## ${t.name}`);
-      for (const img of t.images) parts.push(`  ${img}`);
+    parts.push("# THƯ VIỆN HÌNH ẢNH (topic → các file ảnh bên trong, mỗi ảnh chỉ liệt kê 1 lần)");
+    const withImages = topicsData.topics.filter(t => t.images.length > 0);
+    // Sâu nhất trước → topic phòng "giành" ảnh của mình, topic tầng chỉ còn ảnh riêng
+    const byDepth = [...withImages].sort((a, b) => b.name.split(" - ").length - a.name.split(" - ").length);
+    const claimed = new Set<string>();
+    const listing = new Map<string, string[]>();
+    for (const t of byDepth) {
+      const own = t.images.filter(img => !claimed.has(img));
+      own.forEach(img => claimed.add(img));
+      listing.set(t.name, own);
+    }
+    // In theo thứ tự gốc để giữ cấu trúc dễ đọc
+    for (const t of withImages) {
+      const own = listing.get(t.name) || [];
+      if (own.length > 0) {
+        parts.push(`\n## ${t.name}`);
+        for (const img of own) parts.push(`  ${img}`);
+      } else {
+        parts.push(`\n## ${t.name}  (gồm toàn bộ ảnh của các phòng bên dưới)`);
+      }
     }
   }
   // 2. Rổ hàng 50 lô
@@ -1885,10 +1902,10 @@ ${buildCatalog()}`;
             const found = topicsData.topics.find(t => t.name.toLowerCase() === String(p.topic).toLowerCase());
             if (found) validTopic = found.name;
           }
-          // Validate từng file ảnh có thật trong thư viện (tránh bịa đường dẫn)
+          // Validate từng file ảnh có thật trong thư viện (tránh bịa đường dẫn) + khử trùng
           const allImages = new Set(topicsData?.topics.flatMap(t => t.images) || []);
           const validImages: string[] = Array.isArray(p.images)
-            ? p.images.map(String).filter((img: string) => allImages.has(img)).slice(0, 8)
+            ? [...new Set<string>(p.images.map(String).filter((img: string) => allImages.has(img)))].slice(0, 8)
             : [];
           const dropped = Array.isArray(p.images) ? p.images.length - validImages.length : 0;
           if (dropped > 0) console.warn(`[Q&A] Bỏ ${dropped} đường dẫn ảnh không tồn tại`);
