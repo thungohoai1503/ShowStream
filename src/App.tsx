@@ -27,7 +27,7 @@ export default function App() {
   const [slideInterval, setSlideInterval] = useState(5);
   const [transitioning, setTransitioning] = useState(false);
   const [topicKnowledge, setTopicKnowledge] = useState<{title: string; excerpt: string}[]>([]);
-  const timerRef = useRef<ReturnType<typeof setInterval>>();
+  const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const containerRef = useRef<HTMLDivElement>(null);
   const transcriptEndRef = useRef<HTMLDivElement>(null);
 
@@ -149,7 +149,7 @@ export default function App() {
 
   // Keyboard toast
   const [keyToast, setKeyToast] = useState<string | null>(null);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const showToast = useCallback((msg: string) => {
     setKeyToast(msg);
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);

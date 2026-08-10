@@ -28,8 +28,8 @@ export function useDeepgram() {
 
   const recognitionRef = useRef<any>(null);
   const wsRef = useRef<WebSocket | null>(null);
-  const analyzeTimerRef = useRef<ReturnType<typeof setTimeout>>();
-  const silenceTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  const analyzeTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const lastSpeechRef = useRef(0);
   const lastInterimRef = useRef("");
   const currentTopicRef = useRef<string | null>(null);
@@ -41,7 +41,7 @@ export function useDeepgram() {
   const recorderRef = useRef<MediaRecorder | null>(null);
 
   const lastAnalysisSentRef = useRef<{ text: string; at: number }>({ text: "", at: 0 });
-  const maxSpeechTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  const maxSpeechTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const maxSpeechReadyRef = useRef(false);
   const lastFinalTextRef = useRef("");
 
