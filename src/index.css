@@ -101,9 +101,20 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
 @keyframes slideOut { from { opacity:1; transform:scale(1); } to { opacity:0; transform:scale(0.97); } }
 
 .thumb-strip { display:flex; gap:0.3rem; overflow-x:auto; padding:0.2rem 0; flex-shrink:0; }
-.thumb { width:52px; height:52px; object-fit:cover; border-radius:5px; border:2px solid transparent; cursor:pointer; opacity:0.5; transition:all 0.2s; flex-shrink:0; }
-.thumb:hover { opacity:0.85; }
-.thumb.active { border-color:#2563eb; opacity:1; }
+.thumb-wrap { position:relative; flex-shrink:0; cursor:pointer; line-height:0; }
+.thumb { width:52px; height:52px; object-fit:cover; border-radius:5px; border:2px solid transparent; opacity:0.5; transition:all 0.2s; }
+.thumb-wrap:hover .thumb { opacity:0.85; }
+.thumb-wrap.active .thumb { border-color:#2563eb; opacity:1; }
+/* Số trùng với phím tắt 1-9 */
+.thumb-num {
+  position:absolute; top:2px; left:2px;
+  min-width:14px; height:14px; padding:0 3px;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(0,0,0,0.65); color:#fff;
+  font-size:9px; font-weight:600; line-height:1;
+  border-radius:3px; font-variant-numeric:tabular-nums;
+}
+.thumb-wrap.active .thumb-num { background:#2563eb; }
 
 /* ── Empty state ── */
 .empty-display { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; gap:1.2rem; }
@@ -217,6 +228,26 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
   margin:0;
   line-height:1.5;
 }
+/* Thumbnail đánh số cho TV — sales bấm phím 1-9 để nhảy tới ảnh đối chiếu.
+   Dùng cqw để to nhỏ theo màn hình (75 inch dọc vẫn đọc được số từ xa). */
+.tv-thumbs { display:flex; gap:1cqw; align-items:center; }
+.tv-thumb { position:relative; width:9cqw; height:9cqw; flex-shrink:0; line-height:0; }
+.tv-thumb img {
+  width:100%; height:100%; object-fit:cover;
+  border-radius:0.8cqw; border:0.3cqw solid transparent;
+  opacity:0.45; transition:opacity 0.25s, border-color 0.25s;
+}
+.tv-thumb.active img { border-color:#2563eb; opacity:1; }
+.tv-thumb-num {
+  position:absolute; top:0.5cqw; left:0.5cqw;
+  min-width:2.6cqw; height:2.6cqw; padding:0 0.5cqw;
+  display:flex; align-items:center; justify-content:center;
+  background:rgba(0,0,0,0.7); color:#fff;
+  font-size:1.6cqw; font-weight:700; line-height:1;
+  border-radius:0.5cqw; font-variant-numeric:tabular-nums;
+}
+.tv-thumb.active .tv-thumb-num { background:#2563eb; }
+
 .tv-progress { display:flex; align-items:center; gap:1cqw; }
 .tv-progress-bar { display:flex; gap:0.4cqw; }
 .tv-progress-dot { width:0.8cqw; height:0.8cqw; border-radius:50%; background:#ffffff22; transition:all 0.3s; }

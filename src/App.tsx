@@ -107,8 +107,10 @@ export default function App() {
   }, [activeTopic]);
 
   // Smooth slide transition
-  const goToSlide = useCallback((next: number) => {
-    if (transitioning) return;
+  // force = bỏ qua chốt chặn hiệu ứng 600ms. Dùng cho thao tác chủ động (phím số,
+  // bấm thumbnail): sales đối chiếu nhanh 1→3→1 thì phím thứ hai không được rơi mất.
+  const goToSlide = useCallback((next: number, force = false) => {
+    if (transitioning && !force) return;
     setTransitioning(true);
     setPrevSlideIdx(slideIdx);
     setSlideIdx(next);
@@ -190,6 +192,18 @@ export default function App() {
         e.preventDefault();
         goToSlide(len - 1);
         showToast(`${len} / ${len}`);
+      } else if (/^[1-9]$/.test(e.key)) {
+        // Phím 1-9 → nhảy thẳng tới ảnh đó, dùng để đối chiếu qua lại khi so sánh.
+        // Tự khoá slideshow: đã chủ động chọn ảnh thì không muốn nó tự chạy tiếp.
+        const idx = parseInt(e.key) - 1;
+        if (idx >= len) { showToast(`Chỉ có ${len} ảnh`); return; }
+        e.preventDefault();
+        // Dừng timer NGAY, đừng đợi effect dọn theo autoSlide — nếu không, một nhịp
+        // slideshow đang chờ có thể chen vào và đẩy sang ảnh kế tiếp sau khi đã chọn
+        if (timerRef.current) clearInterval(timerRef.current);
+        goToSlide(idx, true);
+        setAutoSlide(false);
+        showToast(`⏸ ${idx + 1} / ${len}`);
       }
     };
     window.addEventListener("keydown", h);
@@ -337,14 +351,27 @@ export default function App() {
               )}
               [END HIDDEN] */}
               {displayTopic && displayTopic.images.length > 0 && (
-                <div className="tv-progress">
-                  <div className="tv-progress-bar">
-                    {displayTopic.images.map((_, i) => (
-                      <div key={i} className={`tv-progress-dot ${i === slideIdx ? "active" : i < slideIdx ? "past" : ""}`} />
+                displayTopic.images.length > 1 && displayTopic.images.length <= 9 ? (
+                  /* ≤9 ảnh → thumbnail đánh số, sales bấm phím 1-9 để nhảy tới đối chiếu */
+                  <div className="tv-thumbs">
+                    {displayTopic.images.map((img, i) => (
+                      <div key={i} className={`tv-thumb ${i === slideIdx ? "active" : ""}`}>
+                        <img src={`/images/${encodeURI(img)}`} alt="" loading="lazy" />
+                        <span className="tv-thumb-num">{i + 1}</span>
+                      </div>
                     ))}
                   </div>
-                  <span className="tv-slide-counter">{slideIdx + 1} / {displayTopic.images.length}</span>
-                </div>
+                ) : (
+                  /* Quá 9 ảnh thì phím số không đủ → giữ dạng chấm tiến trình */
+                  <div className="tv-progress">
+                    <div className="tv-progress-bar">
+                      {displayTopic.images.map((_, i) => (
+                        <div key={i} className={`tv-progress-dot ${i === slideIdx ? "active" : i < slideIdx ? "past" : ""}`} />
+                      ))}
+                    </div>
+                    <span className="tv-slide-counter">{slideIdx + 1} / {displayTopic.images.length}</span>
+                  </div>
+                )
               )}
             </>
           )}
@@ -562,14 +589,15 @@ export default function App() {
               {!latestAnalysis?.outOfScope && (
               <div className="thumb-strip">
                 {displayTopic!.images.map((img, i) => (
-                  <img
+                  <div
                     key={i}
-                    src={`/images/${encodeURI(img)}`}
-                    alt=""
-                    className={`thumb ${i === slideIdx ? "active" : ""}`}
-                    onClick={() => goToSlide(i)}
-                    loading="lazy"
-                  />
+                    className={`thumb-wrap ${i === slideIdx ? "active" : ""}`}
+                    onClick={() => { if (timerRef.current) clearInterval(timerRef.current); goToSlide(i, true); setAutoSlide(false); }}
+                    title={i < 9 ? `Bấm phím ${i + 1}` : undefined}
+                  >
+                    <img src={`/images/${encodeURI(img)}`} alt="" className="thumb" loading="lazy" />
+                    {i < 9 && <span className="thumb-num">{i + 1}</span>}
+                  </div>
                 ))}
               </div>
               )}
