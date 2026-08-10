@@ -136,7 +136,10 @@ export function useDeepgram() {
       setState((s) => {
         const markedTranscript = s.transcript.map(t => t.analyzed ? t : { ...t, analyzed: true });
         const prev = s.analyses[0];
-        if (prev && prev.topic === msg.topic && prev.engine === (msg.engine || "unknown") && Date.now() - prev.at < 5000) {
+        // Chống trùng — nhưng KHÔNG được nuốt kết quả cuối của Claude (phase="final"),
+        // vì nó mang câu trả lời và danh sách ảnh mà giai đoạn "fast" chưa có
+        const isRefinement = msg.phase === "final" && (msg.images?.length || msg.answer);
+        if (!isRefinement && prev && prev.topic === msg.topic && prev.engine === (msg.engine || "unknown") && Date.now() - prev.at < 5000) {
           return { ...s, analyzing: false, transcript: markedTranscript, interim: "" };
         }
         return {
@@ -156,6 +159,10 @@ export function useDeepgram() {
               answer: msg.answer || null,
               outOfScope: msg.outOfScope || false,
               imageFilter: msg.imageFilter || undefined,
+              answerOnly: msg.answerOnly || false,
+              // Ảnh Claude tự chọn + giai đoạn (fast = heuristic tạm, final = Claude chốt)
+              images: msg.images || undefined,
+              phase: msg.phase || undefined,
               at: Date.now(),
             },
             ...s.analyses,
