@@ -425,8 +425,18 @@ const AUTOCORRECT: [RegExp, string][] = [
   [/\bphòng ngủ chính\b/gi, "master suite"],
   [/\bban công\b/gi, "ban công"],
   [/\bmặt tiền\b/gi, "mặt tiền"],
-  // Gen → common misheard
-  [/\bsen\s*(\d)/gi, "gen $1"],
+  // ── "Gen" bị nghe nhầm ──
+  // Chuẩn hoá nốt tên hãng còn sót, để luật gen bên dưới bắt được
+  // ("cốt mô J 2" → "cosmo J 2" → "cosmo gen 2")
+  [/cốt\s*mô/gi, "cosmo"],
+  [/cos\s*mo/gi, "cosmo"],
+  [/phu\s*s[iơ]n/gi, "fusion"],
+  [/fu\s*sion/gi, "fusion"],
+  // Có tên hãng đứng trước thì chắc chắn là "gen": "cosmo Zen 2", "Fusion J5",
+  // "fusion ren 4". Bắt buộc có hãng để không đụng "vòi sen 2" trong phòng tắm.
+  [/(cosmo|fusion|opus|signature|cashmere)\s*(?:gen|j|zen|ren|sen|jen|gien|den)\s*(\d)/gi, "$1 gen $2"],
+  // Không có tên hãng thì chỉ sửa "sen N", và né trường hợp đang nói về vòi sen
+  [/(?<!vòi\s)(?<!sen\s)\bsen\s*(\d)/gi, "gen $1"],
 ];
 
 function autocorrectSpeech(text: string): string {
