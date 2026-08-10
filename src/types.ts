@@ -40,6 +40,8 @@ export interface Analysis {
   images?: string[];
   /** "fast" = kết quả heuristic hiện tạm, "final" = Claude đã chốt */
   phase?: "fast" | "final";
+  /** Bộ ảnh trải nhiều mẫu nhà → tên các mẫu đang được so sánh */
+  compareOf?: string[];
   at: number;
 }
 

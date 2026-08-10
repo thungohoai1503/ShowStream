@@ -245,6 +245,22 @@ export default function App() {
   }, [activeTopic, tvMode, slideIdx, goToSlide, showToast]);
 
   const currentImage = displayTopic?.images[slideIdx];
+
+  // Bảng tra "file ảnh → tên chủ đề", ưu tiên chủ đề cụ thể nhất chứa ảnh đó.
+  // Cần vì bộ ảnh so sánh trải nhiều mẫu: tiêu đề phải đổi theo ảnh đang chiếu,
+  // không thể dùng một tên chung cho cả bộ.
+  const imageToTopic = useMemo(() => {
+    const m = new Map<string, string>();
+    if (!topics.data) return m;
+    const deepestFirst = [...topics.data.topics].sort(
+      (a, b) => b.name.split(" - ").length - a.name.split(" - ").length
+    );
+    for (const t of deepestFirst) for (const img of t.images) if (!m.has(img)) m.set(img, t.name);
+    return m;
+  }, [topics.data]);
+
+  // Tên chủ đề của đúng tấm ảnh đang chiếu
+  const currentTopicName = (currentImage && imageToTopic.get(currentImage)) || activeTopic?.name || "";
   const prevImage = prevSlideIdx >= 0 ? displayTopic?.images[prevSlideIdx] : null;
 
   // TV layout: compute image position + margins based on actual image dimensions
@@ -352,7 +368,7 @@ export default function App() {
         {/* Tiêu đề — trong khoảng trống bên trên, gióng phải, canh giữa dọc */}
         {tvLayout.top > 10 && activeTopic && (
           <div className="tv-title-area">
-            <span className="tv-title-text">{activeTopic.name}</span>
+            <span className="tv-title-text">{currentTopicName}</span>
           </div>
         )}
         </>
@@ -498,8 +514,12 @@ export default function App() {
                 }}
               >
                 <div className="analysis-header">
-                  <span className="analysis-topic">{a.topic}</span>
-                  <span className="analysis-engine">{a.engine}</span>
+                  {/* So sánh nhiều mẫu → nêu tên cả hai, đừng hiện trơ trọi một mẫu
+                      khiến người xem tưởng máy hiểu sai câu hỏi */}
+                  <span className="analysis-topic">
+                    {a.compareOf ? a.compareOf.join(" ↔ ") : a.topic}
+                  </span>
+                  <span className="analysis-engine">{a.compareOf ? "SO SÁNH" : a.engine}</span>
                 </div>
                 <div className="analysis-conf-bar">
                   <div className="analysis-conf-fill" style={{ width: `${Math.round(a.confidence * 100)}%` }} />
@@ -523,7 +543,10 @@ export default function App() {
               {!latestAnalysis?.outOfScope && (
               <div className="topic-header">
                 <div>
-                  <h2>{activeTopic.name}</h2>
+                  <h2>{currentTopicName}</h2>
+                  {latestAnalysis?.compareOf && (
+                    <p className="topic-compare">So sánh: {latestAnalysis.compareOf.join("  ↔  ")}</p>
+                  )}
                   {activeTopic.description && <p className="topic-desc">{activeTopic.description}</p>}
                   {activeTopic.hasKnowledge && (
                     <div className="topic-knowledge-badge">

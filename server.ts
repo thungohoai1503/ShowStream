@@ -1945,6 +1945,20 @@ function buildCatalog(): string {
 // (chiếu ngoại thất) hay so sánh một phòng (để Claude chọn ảnh phòng đó).
 const ROOM_WORDS = /phòng khách|phòng ngủ|phòng tắm|phòng ăn|phòng thờ|phòng học|bếp|gara|garage|sân thượng|ban công|sảnh|terrace|nội thất|vệ sinh|wc|tầng/i;
 
+/** Danh sách mẫu nhà mà bộ ảnh đang trải qua — để UI nói rõ "đang so sánh A với B" */
+function modelNamesOf(images: string[]): string[] {
+  if (!topicsData || !images.length) return [];
+  const models = topicsData.topics.filter(t => t.name.split(" - ").length === 1);
+  const names: string[] = [];
+  for (const img of images) {
+    const owner = models.find(t => t.images.includes(img))
+      || topicsData.topics.find(t => t.images.includes(img));
+    const name = owner?.name.split(" - ")[0];
+    if (name && !names.includes(name)) names.push(name);
+  }
+  return names;
+}
+
 /**
  * Khách hỏi so sánh 2 mẫu nhà → ghép ảnh ngoại thất của TỪNG mẫu.
  *
@@ -2614,11 +2628,15 @@ async function startServer() {
             const imageTopic = lotBrandTopic || aiTopic;
             const answerOnly = !!answer && isQuestion(questionText) && !imageTopic && aiImages.length === 0;
             const topicOverride = imageTopic || finalResult.result.topic;
+            // Ảnh trải nhiều mẫu nhà → báo cho UI biết đang so sánh những mẫu nào,
+            // để cột Phân tích không hiện trơ trọi tên một mẫu gây hiểu nhầm
+            const models = modelNamesOf(aiImages);
             ws.send(JSON.stringify({
               type: "analysis", engine: finalResult.engine, ...finalResult.result,
               topic: topicOverride, knowledge, answer, imageFilter, answerOnly,
               // Danh sách file ảnh Claude chọn — ghi đè ảnh của topic (có thể ghép nhiều topic)
               images: aiImages.length > 0 ? aiImages : undefined,
+              compareOf: models.length > 1 ? models : undefined,
               phase: "final",
             }));
           }

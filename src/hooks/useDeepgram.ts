@@ -163,6 +163,7 @@ export function useDeepgram() {
               // Ảnh Claude tự chọn + giai đoạn (fast = heuristic tạm, final = Claude chốt)
               images: msg.images || undefined,
               phase: msg.phase || undefined,
+              compareOf: msg.compareOf || undefined,
               at: Date.now(),
             },
             ...s.analyses,
