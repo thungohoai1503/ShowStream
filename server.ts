@@ -2387,22 +2387,25 @@ async function startServer() {
           // Q&A: only call API if question + topic has knowledge + throttle OK
           let answer: string | null = null;
           const isLotQuestion = /lô\s*(?:số\s*)?\d+|bao\s*nhiêu\s*lô|mấy\s*lô|rổ\s*hàng|lô\s*đất|lô\s*nào|thuộc\s*mẫu|diện\s*tích\s*lô/i.test(questionText);
-          // Direct lot lookup (no AI needed)
+          // Tra bảng lô — nhanh (0.5s) và miễn phí, nhưng CHỈ dùng làm câu trả lời
+          // trọn vẹn khi khách hỏi thuần về lô. Câu ghép ("lô 12 mẫu gì, tổng sàn
+          // cosmo bao nhiêu") thì đưa kết quả này cho Claude trả lời nốt vế sau.
           let lotBrandTopic: string | null = null;
-          if (isLotQuestion && !answer) {
+          let lotFact: string | null = null;
+          if (isLotQuestion) {
             const lotMatch = questionText.match(/lô\s*(?:số\s*)?(\d+)/i);
             if (lotMatch) {
               const lotNum = parseInt(lotMatch[1]);
               const lot = LOT_DATA.find(l => l.lot === lotNum);
               if (lot) {
                 const brand = lotModelToBrand(lot.model);
-                answer = `Lô ${lot.lot} thuộc mẫu nhà **${lot.model}** (${brand}), diện tích đất ${lot.landArea}m², diện tích sàn ${lot.floorArea}m².`;
+                lotFact = `Lô ${lot.lot} thuộc mẫu nhà **${lot.model}** (${brand}), diện tích đất ${lot.landArea}m², diện tích sàn ${lot.floorArea}m².`;
                 // Find exterior topic for this brand to show images
                 const brandLower = brand.toLowerCase();
                 const exteriorTopic = topicsData?.topics.find(t => t.id.startsWith("ssot__") && t.name.toLowerCase() === brandLower);
                 if (exteriorTopic) lotBrandTopic = exteriorTopic.name;
               } else {
-                answer = `Không tìm thấy lô số ${lotNum} trong rổ hàng. Dự án có 50 lô (số 1-50).`;
+                lotFact = `Không tìm thấy lô số ${lotNum} trong rổ hàng. Dự án có 50 lô (số 1-50).`;
               }
             } else {
               // General lot question
@@ -2412,16 +2415,23 @@ async function startServer() {
                 brandCounts[b] = (brandCounts[b] || 0) + 1;
               }
               const summary = Object.entries(brandCounts).map(([b, c]) => `${b}: ${c} lô`).join(", ");
-              answer = `Rổ hàng gồm ${LOT_DATA.length} lô: ${summary}.`;
+              lotFact = `Rổ hàng gồm ${LOT_DATA.length} lô: ${summary}.`;
             }
           }
+          // Câu ghép = có dấu phẩy hoặc liên từ nối hai ý → cần Claude trả lời đầy đủ.
+          // KHÔNG dùng \b với từ tiếng Việt có dấu: \bvà\b không bao giờ khớp vì "à"
+          // không phải ký tự word trong JS (xem ghi chú tương tự ở CLAUSE_BREAK).
+          const isCompoundQuestion = /[,;]|(?:^|\s)(và|còn|hoặc|nữa)(?=\s|$)/i.test(questionText);
+          if (lotFact && !isCompoundQuestion) answer = lotFact;
           // ── GIAI ĐOẠN 2: Claude tinh chỉnh — chọn topic + file ảnh cụ thể ──
           let aiTopic: string | null = null;
           let aiImages: string[] = [];
           // Bỏ qua AI khi heuristic đã chắc chắn ngoài phạm vi (bitcoin, bóng đá...) — tiết kiệm API
           if (!answer && willCallAi && canCallQa()) {
             const history = mem.transcript.map(m => `${m.role}: ${m.text}`);
-            const smart = await generateAnswer(questionText, finalTopic, history);
+            // Đưa kết quả tra bảng lô làm dữ kiện đã biết để Claude không phải tra lại
+            const q = lotFact ? `${questionText}\n\n[Dữ kiện đã tra được từ rổ hàng: ${lotFact}]` : questionText;
+            const smart = await generateAnswer(q, finalTopic, history);
             if (smart) {
               answer = smart.answer;
               if (smart.showImages) {
@@ -2430,6 +2440,8 @@ async function startServer() {
               }
             }
           }
+          // Lưới an toàn: Claude lỗi/bị chặn mà đã tra được lô → vẫn trả lời phần đó
+          if (!answer && lotFact) answer = lotFact;
 
           // ── [OUT-OF-SCOPE] Báo ngoài phạm vi khi heuristic không match keyword nào ──
           // Để tắt tính năng này: xóa block if/else bên dưới, giữ lại chỉ nội dung trong else
