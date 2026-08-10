@@ -1833,6 +1833,10 @@ function buildCatalog(): string {
       const own = listing.get(t.name) || [];
       if (own.length > 0) {
         parts.push(`\n## ${t.name}`);
+        // Mô tả NỘI DUNG ẢNH do vision AI phân tích → Claude "nhìn" được ảnh
+        const v = cache[t.path]?.vision;
+        if (v?.description) parts.push(`  Nội dung: ${v.description}`);
+        if (v?.keywords?.length) parts.push(`  Chi tiết thấy trong ảnh: ${v.keywords.join(", ")}`);
         for (const img of own) parts.push(`  ${img}`);
       } else {
         parts.push(`\n## ${t.name}  (gồm toàn bộ ảnh của các phòng bên dưới)`);
@@ -1875,7 +1879,10 @@ Trả về CHỈ MỘT khối JSON, không markdown:
 
 ${buildCatalog()}`;
 
-  const convContext = conversation.length > 0 ? `Hội thoại gần đây: ${conversation.slice(-3).join(" / ")}\n` : "";
+  // Toàn bộ hội thoại (cả lời khách lẫn lời máy đã trả lời) → nhớ được cả phiên
+  const convContext = conversation.length > 0
+    ? `HỘI THOẠI TỪ ĐẦU PHIÊN:\n${conversation.join("\n")}\n\n`
+    : "";
   const userMsg = `${convContext}Chủ đề TV đang hiển thị: ${topicName}\nCÂU HỎI KHÁCH HÀNG: ${question}`;
 
   // Claude primary
@@ -1963,7 +1970,11 @@ function isQuestion(text: string): boolean {
     "chọn", "nhất", "lọc", "chỉ hiện", "chỉ xem", "ảnh nào", "cái nào", "hình nào",
   ];
   if (q.endsWith("?")) return true;
-  return questionWords.some(w => q.includes(w));
+  if (questionWords.some(w => q.includes(w))) return true;
+  // Câu hỏi lựa chọn "A hay B" / "A hoặc B" — phải có vế sau, và loại trừ
+  // "hay" nghĩa khen ngợi ("thiết kế rất hay", "nghe cũng hay")
+  if (/\s(hay|hoặc)\s+\S+/.test(q) && !/(rất|khá|thật|cũng|quá|thấy)\s+hay/.test(q)) return true;
+  return false;
 }
 
 function getTopicKnowledge(topicName: string): { topic: string; title: string; excerpt: string }[] {
@@ -2097,21 +2108,35 @@ async function startServer() {
   }
 
   // ── Conversation Memory ──
+  // utterances: dùng cho matching topic (ngắn, chỉ cần vài lượt gần nhất)
+  // transcript: dùng cho AI (dài, có cả câu trả lời của máy) → nhớ được cả phiên tư vấn
   interface ConversationMemory {
     utterances: { text: string; topic: string; at: number }[];
+    transcript: { role: "khách" | "máy"; text: string }[];
   }
   const memories = new WeakMap<WebSocket, ConversationMemory>();
+  const UTTERANCE_WINDOW = 5;   // cho heuristic/RAG
+  const TRANSCRIPT_WINDOW = 40; // cho AI — ~20 lượt hỏi đáp, đủ 1 phiên tư vấn
 
   function getMemory(ws: WebSocket): ConversationMemory {
     let mem = memories.get(ws);
-    if (!mem) { mem = { utterances: [] }; memories.set(ws, mem); }
+    if (!mem) { mem = { utterances: [], transcript: [] }; memories.set(ws, mem); }
     return mem;
   }
 
   function addToMemory(ws: WebSocket, text: string, topic: string) {
     const mem = getMemory(ws);
     mem.utterances.push({ text, topic, at: Date.now() });
-    if (mem.utterances.length > 5) mem.utterances.shift();
+    if (mem.utterances.length > UTTERANCE_WINDOW) mem.utterances.shift();
+    mem.transcript.push({ role: "khách", text });
+    if (mem.transcript.length > TRANSCRIPT_WINDOW) mem.transcript.shift();
+  }
+
+  // Lưu câu trả lời của máy để lượt sau nhớ "giá vừa báo", "mẫu vừa nói"
+  function addAnswerToMemory(ws: WebSocket, answer: string) {
+    const mem = getMemory(ws);
+    mem.transcript.push({ role: "máy", text: answer });
+    if (mem.transcript.length > TRANSCRIPT_WINDOW) mem.transcript.shift();
   }
 
   function buildContextFromMemory(ws: WebSocket, latest: string): string {
@@ -2368,7 +2393,8 @@ async function startServer() {
           let aiImages: string[] = [];
           // Bỏ qua AI khi heuristic đã chắc chắn ngoài phạm vi (bitcoin, bóng đá...) — tiết kiệm API
           if (!answer && willCallAi && canCallQa()) {
-            const smart = await generateAnswer(questionText, finalTopic, mem.utterances.map(u => u.text));
+            const history = mem.transcript.map(m => `${m.role}: ${m.text}`);
+            const smart = await generateAnswer(questionText, finalTopic, history);
             if (smart) {
               answer = smart.answer;
               if (smart.showImages) {
@@ -2408,8 +2434,9 @@ async function startServer() {
           }
           // ── [END OUT-OF-SCOPE] ──
 
-          // Save to conversation memory
+          // Save to conversation memory — cả lời khách lẫn câu trả lời của máy
           addToMemory(ws, latest || cmd.text, finalTopic);
+          if (answer) addAnswerToMemory(ws, answer);
           } // end if (!skipAnalysis)
         }
       } catch {}
