@@ -36,6 +36,10 @@ export interface Analysis {
   outOfScope?: boolean;
   imageFilter?: string;
   answerOnly?: boolean;
+  /** Danh sách file ảnh do Claude chọn — ghi đè ảnh của topic, có thể ghép nhiều topic */
+  images?: string[];
+  /** "fast" = kết quả heuristic hiện tạm, "final" = Claude đã chốt */
+  phase?: "fast" | "final";
   at: number;
 }
 

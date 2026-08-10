@@ -1813,11 +1813,13 @@ function searchKnowledge(query: string): { topic: string; title: string; excerpt
 // ─── Q&A: Full catalog cho AI (được cache qua prompt caching, giá đọc cache = 0.1×) ───
 function buildCatalog(): string {
   const parts: string[] = [];
-  // 1. Danh sách chủ đề hình ảnh (tên chính xác để AI chọn)
+  // 1. Danh sách chủ đề + TÊN FILE ẢNH (để AI chọn chính xác ảnh nào cần chiếu)
   if (topicsData) {
-    parts.push("# DANH SÁCH CHỦ ĐỀ HÌNH ẢNH (dùng CHÍNH XÁC tên này khi chọn topic)");
+    parts.push("# THƯ VIỆN HÌNH ẢNH (topic → các file ảnh bên trong)");
     for (const t of topicsData.topics) {
-      if (t.images.length > 0) parts.push(`- ${t.name} (${t.images.length} ảnh)`);
+      if (t.images.length === 0) continue;
+      parts.push(`\n## ${t.name}`);
+      for (const img of t.images) parts.push(`  ${img}`);
     }
   }
   // 2. Rổ hàng 50 lô
@@ -1831,7 +1833,7 @@ function buildCatalog(): string {
 }
 
 // ─── Q&A: Generate answer — Opus 5 với full catalog + structured output ───
-interface SmartAnswer { answer: string; topic: string | null; showImages: boolean }
+interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[] }
 async function generateAnswer(question: string, topicName: string, conversation: string[] = []): Promise<SmartAnswer | null> {
   const systemPrompt = `Bạn là trợ lý bán hàng bất động sản dự án Ny'ah Phú Định, hiển thị trên TV showroom. Khách nói chuyện với sales, hệ thống nghe và bạn trả lời + chọn hình ảnh minh họa.
 
@@ -1841,13 +1843,18 @@ QUY TẮC TRẢ LỜI:
 - Giá tiền format dễ đọc (ví dụ: 11.47 tỷ)
 - Số phòng/tầng của mẫu nhà có thể suy ra từ danh sách chủ đề hình ảnh (mỗi topic = 1 phòng có ảnh)
 
-QUY TẮC CHỌN TOPIC HÌNH ẢNH:
-- "topic": tên CHÍNH XÁC từ danh sách nếu có hình minh họa phù hợp câu trả lời, ngược lại null
-- "showImages": true nếu nên chuyển ảnh TV sang topic đó, false nếu chỉ cần trả lời text
-- Ví dụ: hỏi "lô 12 mẫu gì" → topic = ngoại thất mẫu đó, showImages = true
+QUY TẮC CHỌN HÌNH ẢNH CHIẾU LÊN TV:
+- "topic": tên CHÍNH XÁC từ thư viện nếu có hình minh họa phù hợp, ngược lại null
+- "showImages": true nếu nên chuyển ảnh TV, false nếu chỉ cần trả lời text
+- "images": danh sách ĐƯỜNG DẪN FILE chính xác (copy nguyên văn từ thư viện) muốn chiếu.
+  * Để trống [] nếu muốn chiếu cả topic
+  * Chọn 2-6 ảnh đẹp/liên quan nhất khi topic có quá nhiều ảnh
+  * KHI KHÁCH MUỐN SO SÁNH: lấy ảnh từ NHIỀU topic khác nhau để chiếu cạnh nhau
+- Ví dụ: "lô 12 mẫu gì" → topic = ngoại thất mẫu đó, showImages = true
+- Ví dụ: "so sánh 2 phòng tắm" → images = [ảnh phòng tắm master, ảnh phòng tắm 2]
 
 Trả về CHỈ MỘT khối JSON, không markdown:
-{"answer":"...","topic":"tên topic hoặc null","showImages":true|false}
+{"answer":"...","topic":"tên topic hoặc null","showImages":true|false,"images":["đường/dẫn/file.jpg"]}
 
 ${buildCatalog()}`;
 
@@ -1878,13 +1885,25 @@ ${buildCatalog()}`;
             const found = topicsData.topics.find(t => t.name.toLowerCase() === String(p.topic).toLowerCase());
             if (found) validTopic = found.name;
           }
+          // Validate từng file ảnh có thật trong thư viện (tránh bịa đường dẫn)
+          const allImages = new Set(topicsData?.topics.flatMap(t => t.images) || []);
+          const validImages: string[] = Array.isArray(p.images)
+            ? p.images.map(String).filter((img: string) => allImages.has(img)).slice(0, 8)
+            : [];
+          const dropped = Array.isArray(p.images) ? p.images.length - validImages.length : 0;
+          if (dropped > 0) console.warn(`[Q&A] Bỏ ${dropped} đường dẫn ảnh không tồn tại`);
           const cacheInfo = (r.usage as any).cache_read_input_tokens ? `cache-read=${(r.usage as any).cache_read_input_tokens}` : `cache-write=${(r.usage as any).cache_creation_input_tokens || 0}`;
-          console.log(`[Q&A] "${question}" → "${p.answer.slice(0, 60)}..." topic=${validTopic} show=${!!p.showImages} (${cacheInfo})`);
-          return { answer: String(p.answer).trim(), topic: validTopic, showImages: !!p.showImages && !!validTopic };
+          console.log(`[Q&A] "${question}" → topic=${validTopic} imgs=${validImages.length} show=${!!p.showImages} (${cacheInfo})`);
+          return {
+            answer: String(p.answer).trim(),
+            topic: validTopic,
+            showImages: !!p.showImages && (!!validTopic || validImages.length > 0),
+            images: validImages,
+          };
         }
       }
       // JSON parse fail nhưng có text → dùng text làm answer
-      if (text.trim()) return { answer: text.trim(), topic: null, showImages: false };
+      if (text.trim()) return { answer: text.trim(), topic: null, showImages: false, images: [] };
     }
   } catch (e: any) {
     console.error(`[Q&A] Claude error:`, e.message?.slice(0, 150));
@@ -1903,10 +1922,10 @@ ${buildCatalog()}`;
     if (m) {
       try {
         const p = JSON.parse(m[0]);
-        if (p.answer) return { answer: String(p.answer).trim(), topic: null, showImages: false };
+        if (p.answer) return { answer: String(p.answer).trim(), topic: null, showImages: false, images: [] };
       } catch {}
     }
-    if (raw) return { answer: raw, topic: null, showImages: false };
+    if (raw) return { answer: raw, topic: null, showImages: false, images: [] };
   } catch (e: any) {
     console.error(`[Q&A] Gemini fallback error:`, e.message?.slice(0, 100));
   }
@@ -1923,6 +1942,8 @@ function isQuestion(text: string): boolean {
     "so sánh", "khác nhau", "khác gì", "gì", "nên chọn", "nên mua", "tư vấn", "giải thích",
     "cho biết", "ưu điểm", "nhược điểm", "phù hợp",
     "tốt hơn", "lớn hơn", "rộng hơn", "đẹp hơn", "rẻ hơn", "đắt hơn", "nhiều hơn",
+    // Yêu cầu chọn lọc ảnh — cần AI quyết định chiếu ảnh nào
+    "chọn", "nhất", "lọc", "chỉ hiện", "chỉ xem", "ảnh nào", "cái nào", "hình nào",
   ];
   if (q.endsWith("?")) return true;
   return questionWords.some(w => q.includes(w));
@@ -2281,9 +2302,21 @@ async function startServer() {
           const finalTopic = finalResult.result.topic;
           const knowledge = getTopicKnowledge(finalTopic);
 
+          // ── GIAI ĐOẠN 1: hiện ảnh NGAY (0.5s) khi heuristic/RAG đủ tự tin ──
+          // Chống giật: confidence thấp → giữ ảnh cũ, chờ Claude quyết định
+          const questionText = latest || analyzeText || cmd.text;
+          const FAST_DISPLAY_MIN_CONF = 0.5;
+          const willCallAi = isQuestion(questionText) && !fast.mentionsOffTopic;
+          if (finalResult.result.confidence >= FAST_DISPLAY_MIN_CONF) {
+            ws.send(JSON.stringify({
+              type: "analysis", engine: finalResult.engine, ...finalResult.result,
+              knowledge, answer: null, answerOnly: false,
+              phase: willCallAi ? "fast" : "final",
+            }));
+          }
+
           // Q&A: only call API if question + topic has knowledge + throttle OK
           let answer: string | null = null;
-          const questionText = latest || analyzeText || cmd.text;
           const isLotQuestion = /lô\s*(?:số\s*)?\d+|bao\s*nhiêu\s*lô|mấy\s*lô|rổ\s*hàng|lô\s*đất|lô\s*nào|thuộc\s*mẫu|diện\s*tích\s*lô/i.test(questionText);
           // Direct lot lookup (no AI needed)
           let lotBrandTopic: string | null = null;
@@ -2313,14 +2346,18 @@ async function startServer() {
               answer = `Rổ hàng gồm ${LOT_DATA.length} lô: ${summary}.`;
             }
           }
-          // AI trả lời với full catalog — có thể tự chọn topic ảnh minh họa
+          // ── GIAI ĐOẠN 2: Claude tinh chỉnh — chọn topic + file ảnh cụ thể ──
           let aiTopic: string | null = null;
+          let aiImages: string[] = [];
           // Bỏ qua AI khi heuristic đã chắc chắn ngoài phạm vi (bitcoin, bóng đá...) — tiết kiệm API
-          if (!answer && isQuestion(questionText) && !fast.mentionsOffTopic && canCallQa()) {
+          if (!answer && willCallAi && canCallQa()) {
             const smart = await generateAnswer(questionText, finalTopic, mem.utterances.map(u => u.text));
             if (smart) {
               answer = smart.answer;
-              if (smart.showImages && smart.topic) aiTopic = smart.topic;
+              if (smart.showImages) {
+                if (smart.topic) aiTopic = smart.topic;
+                aiImages = smart.images;
+              }
             }
           }
 
@@ -2340,11 +2377,17 @@ async function startServer() {
               imageFilter = "dien-tich";
             }
             // Ưu tiên topic: lô→brand (tra bảng) > AI tự chọn > heuristic/RAG
-            // Câu hỏi có answer mà không chọn được topic minh họa → chỉ trả lời, không chuyển ảnh
+            // Câu hỏi có answer mà không chọn được ảnh minh họa → chỉ trả lời, giữ ảnh cũ
             const imageTopic = lotBrandTopic || aiTopic;
-            const answerOnly = !!answer && isQuestion(questionText) && !imageTopic;
+            const answerOnly = !!answer && isQuestion(questionText) && !imageTopic && aiImages.length === 0;
             const topicOverride = imageTopic || finalResult.result.topic;
-            ws.send(JSON.stringify({ type: "analysis", engine: finalResult.engine, ...finalResult.result, topic: topicOverride, knowledge, answer, imageFilter, answerOnly }));
+            ws.send(JSON.stringify({
+              type: "analysis", engine: finalResult.engine, ...finalResult.result,
+              topic: topicOverride, knowledge, answer, imageFilter, answerOnly,
+              // Danh sách file ảnh Claude chọn — ghi đè ảnh của topic (có thể ghép nhiều topic)
+              images: aiImages.length > 0 ? aiImages : undefined,
+              phase: "final",
+            }));
           }
           // ── [END OUT-OF-SCOPE] ──
 

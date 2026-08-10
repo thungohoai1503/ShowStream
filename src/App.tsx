@@ -35,9 +35,23 @@ export default function App() {
   const matchedTopic = useMemo(() => {
     if (!latestAnalysis || !topics.data) return null;
     if (latestAnalysis.answerOnly) return null; // Question with answer → don't switch images
-    return topics.data.topics.find(
+    const base = topics.data.topics.find(
       (t) => t.name === latestAnalysis.topic || t.id === latestAnalysis.topic
     ) || null;
+    // Claude chọn file ảnh cụ thể → dựng topic ảo (có thể ghép ảnh từ nhiều topic để so sánh)
+    const picked = latestAnalysis.images;
+    if (picked?.length) {
+      return {
+        id: `ai__${picked.join("|")}`,
+        name: base?.name || latestAnalysis.topic,
+        path: base?.path || "",
+        keywords: [], description: "", caption: "",
+        images: picked,
+        knowledge: base?.knowledge || [],
+        hasKnowledge: base?.hasKnowledge || false,
+      } as Topic;
+    }
+    return base;
   }, [latestAnalysis, topics.data]);
 
   // Default topic on first load
@@ -56,6 +70,8 @@ export default function App() {
   const displayTopic = useMemo(() => {
     if (!activeTopic) return null;
     const filter = latestAnalysis?.imageFilter;
+    // Claude đã chọn ảnh cụ thể → tôn trọng lựa chọn đó, không lọc thêm
+    if (latestAnalysis?.images?.length) return activeTopic;
     if (!filter || activeTopic.name !== latestAnalysis?.topic) return activeTopic;
     const filtered = activeTopic.images.filter(img => img.toLowerCase().includes(filter));
     if (!filtered.length) return activeTopic;
