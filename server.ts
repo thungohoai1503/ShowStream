@@ -1915,7 +1915,15 @@ ${buildCatalog()}`;
 
 function isQuestion(text: string): boolean {
   const q = text.trim().toLowerCase();
-  const questionWords = ["bao nhiêu", "mấy", "giá", "có không", "là gì", "ở đâu", "khi nào", "thế nào", "như thế nào", "sao", "tại sao", "vì sao", "ai là", "nào", "hả", "nhỉ", "không", "chưa", "rồi chưa", "được không", "phải không"];
+  const questionWords = [
+    "bao nhiêu", "mấy", "giá", "có không", "là gì", "ở đâu", "khi nào", "thế nào", "như thế nào",
+    "sao", "tại sao", "vì sao", "ai là", "nào", "hả", "nhỉ", "không", "chưa", "rồi chưa",
+    "được không", "phải không",
+    // Yêu cầu tư vấn — không có từ hỏi nhưng vẫn cần AI trả lời
+    "so sánh", "khác nhau", "khác gì", "gì", "nên chọn", "nên mua", "tư vấn", "giải thích",
+    "cho biết", "ưu điểm", "nhược điểm", "phù hợp",
+    "tốt hơn", "lớn hơn", "rộng hơn", "đẹp hơn", "rẻ hơn", "đắt hơn", "nhiều hơn",
+  ];
   if (q.endsWith("?")) return true;
   return questionWords.some(w => q.includes(w));
 }
