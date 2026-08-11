@@ -151,7 +151,6 @@ function getLotInfo(): string {
 
 const CACHE_FILE = path.join(import.meta.dirname, "topics-cache.json");
 const KNOWLEDGE_FILE = path.join(import.meta.dirname, "knowledge-base.json");
-const EMBEDDINGS_FILE = path.join(import.meta.dirname, "embeddings-cache.json");
 const IMG_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"]);
 const VISION_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 
@@ -278,79 +277,8 @@ function extractJson(text: string): any | null {
 }
 
 // ─── RAG: Embeddings ───
-interface EmbeddingEntry {
-  path: string;
-  text: string;
-  vector: number[];
-  at: string;
-}
-let embeddingsCache: EmbeddingEntry[] = [];
 
-function loadEmbeddings() {
-  try {
-    if (fs.existsSync(EMBEDDINGS_FILE))
-      embeddingsCache = JSON.parse(fs.readFileSync(EMBEDDINGS_FILE, "utf-8"));
-  } catch { embeddingsCache = []; }
-}
-function saveEmbeddings() {
-  try { fs.writeFileSync(EMBEDDINGS_FILE, JSON.stringify(embeddingsCache, null, 2), "utf-8"); } catch {}
-}
 
-const SYNONYM_MAP: Record<string, string> = {
-  "master suite": "phòng ngủ chính phòng ngủ master phòng ngủ lớn phòng ngủ vợ chồng",
-  "gara": "garage ô tô xe hơi chỗ đậu xe tầng trệt",
-  "phòng khách": "phòng sinh hoạt phòng tiếp khách",
-  "bếp": "nhà bếp phòng bếp nấu ăn",
-  "phòng ăn": "phòng ăn ăn uống bàn ăn",
-  "phòng ngủ": "phòng ngủ ngủ nghỉ giường ngủ",
-  "phòng ngủ trẻ em": "phòng ngủ con phòng trẻ em phòng bé",
-  "phòng ngủ ông bà": "phòng ngủ ông bà phòng ông bà phòng ba mẹ",
-  "ban công": "sân thượng ban công tầng thượng",
-  "wc": "nhà vệ sinh toilet phòng tắm phòng vệ sinh",
-  "văn phòng": "phòng làm việc văn phòng kinh doanh",
-  "thang xoắn": "cầu thang xoắn thang xoắn cầu thang",
-  "showroom": "phòng trưng bày cửa hàng kinh doanh thương mại",
-  "landmark coffee": "quán cà phê coffee cà phê",
-  "cổng vào": "cổng chính lối vào entrance",
-  "công viên": "công viên nội khu sân chơi khu vui chơi park",
-  "sân chơi trẻ em": "sân chơi trẻ em sân chơi bé khu vui chơi trẻ em",
-  "sân thể thao": "sân thể thao bóng rổ cầu lông thể dục gym",
-  "sơ đồ phân lô": "sơ đồ phân lô phân lô lô đất bản đồ phân lô diện tích lô sơ đồ mặt bằng plot plan",
-  "mặt bằng": "mặt bằng phân lô diện tích bố trí layout",
-  "vị trí": "vị trí địa điểm tọa lạc location ở đâu chỗ nào địa chỉ quận phường khu vực nằm ở",
-  "bản đồ": "bản đồ liên kết vùng kết nối giao thông map bản đồ vị trí",
-  "đường đi": "đường đi lộ trình di chuyển giao thông khoảng cách cách bao xa đi thế nào",
-  "tiến độ": "tiến độ thi công xây dựng cập nhật",
-  "xây dựng": "xây dựng thi công công trình",
-  "pháp lý": "pháp lý sổ hồng giấy tờ pháp luật",
-  "chủ đầu tư": "chủ đầu tư nhà phát triển developer công ty",
-  "chính sách": "chính sách ưu đãi khuyến mãi",
-  "giá bán": "giá bán bảng giá giá cả chi phí",
-  "chiết khấu": "chiết khấu giảm giá khuyến mãi ưu đãi",
-  "ngân hàng": "ngân hàng vay vốn trả góp ngân hàng hỗ trợ",
-  "sổ hồng": "sổ hồng sổ đỏ giấy chủ quyền giấy tờ nhà",
-  "thanh toán": "thanh toán trả tiền đóng tiền phương thức thanh toán",
-  "hồ bơi": "hồ bơi bể bơi swimming pool",
-  "camera giám sát": "camera giám sát an ninh bảo vệ",
-  "khóa thông minh": "khóa thông minh smart lock khóa vân tay",
-  "cosmo": "cosmo ngang 5m nhà 5m mẫu nhà 5 mét",
-  "cosmo gen 1": "cosmo gen 1 cosmo thế hệ đầu tiên cosmo thế hệ thứ nhất",
-  "cosmo gen 2": "cosmo gen 2 cosmo thế hệ thứ hai cosmo thế hệ thứ 2",
-  "fusion": "fusion ngang 4m nhà 4m mẫu nhà 4 mét",
-  "fusion gen 4": "fusion gen 4 fusion thế hệ thứ tư fusion thế hệ 4",
-  "fusion gen 5": "fusion gen 5 fusion thế hệ thứ năm fusion thế hệ 5",
-  "opus": "opus khởi nghiệp nhà khởi nghiệp mẫu khởi nghiệp văn phòng kết hợp nhà ở",
-  "ngoại thất": "ngoại thất mặt ngoài kiến trúc bên ngoài",
-  "sân vườn": "sân vườn vườn cây xanh",
-  "sân thượng": "sân thượng tầng thượng rooftop",
-  "phối cảnh": "phối cảnh render hình ảnh dự án",
-  "mặt tiền": "mặt tiền mặt trước kiến trúc mặt đứng",
-  "khuôn viên": "khuôn viên cảnh quan cây xanh landscape",
-  "tổng quan": "tổng quan giới thiệu overview dự án",
-  "giấy phép": "giấy phép xây dựng cấp phép",
-  "an ninh": "an ninh bảo vệ camera",
-  "cảnh quan": "cảnh quan thiết kế cảnh quan cây xanh landscape",
-};
 
 // Auto-correct: fix common speech recognition errors for product names
 const AUTOCORRECT: [RegExp, string][] = [
@@ -450,229 +378,11 @@ function autocorrectSpeech(text: string): string {
   return result;
 }
 
-// Intent detection: question patterns → topic path prefix
-// When speech matches these phrases, boost matching topics heavily
-const INTENT_MAP: { phrases: string[]; topicPrefix: string; boost: number; exact?: boolean }[] = [
-  {
-    phrases: [
-      "ở đâu", "chỗ nào", "nằm ở", "tọa lạc", "địa chỉ", "địa điểm",
-      "đường nào", "quận mấy", "phường nào", "khu vực nào",
-      "vị trí", "bản đồ", "map", "location",
-      "đường đi", "cách bao xa", "bao xa", "đi như thế nào", "đi thế nào",
-      "gần đây", "gần chỗ nào", "gần chợ", "gần trường", "gần bệnh viện", "gần công viên",
-      "gần ga", "gần sân bay", "gần chợ mới", "kết nối", "liên kết vùng",
-      "dự án ở", "nằm ở đâu", "ở chỗ nào", "ở khu nào", "gần cái gì", "gần lắm không",
-      "tiện ích xung quanh", "xung quanh dự án", "xung quanh có gì",
-      "tiện ích ngoại khu", "ngoại khu", "xung quanh có gần",
-    ],
-    topicPrefix: "vi_tri",
-    boost: 25,
-  },
-  {
-    phrases: [
-      "tổng quan", "giới thiệu", "chung chung", "toàn cảnh",
-      "nhìn chung", "overview", "hình chung", "ảnh chung",
-      "hình ảnh dự án", "hình dự án", "ảnh dự án",
-      "giới thiệu dự án", "tổng thể",
-    ],
-    topicPrefix: "",
-    boost: 25,
-    exact: true,
-  },
-  {
-    phrases: [
-      "giá bán", "bảng giá", "giá bao nhiêu", "giá căn",
-      "giá nhà", "bao nhiêu tiền", "chi phí",
-    ],
-    topicPrefix: "gia_ban",
-    boost: 25,
-  },
-  {
-    phrases: [
-      "tiến độ", "xây dựng", "thi công", "đang xây",
-      "xây tới đâu", "hoàn thiện",
-    ],
-    topicPrefix: "tien_do",
-    boost: 20,
-  },
-  {
-    phrases: [
-      "pháp lý", "sổ hồng", "giấy phép", "giấy tờ",
-      "pháp luật", "hợp pháp",
-    ],
-    topicPrefix: "phap_ly",
-    boost: 25,
-  },
-  {
-    phrases: [
-      "chính sách", "chiết khấu", "thanh toán", "ngân hàng",
-      "trả góp", "vay", "ưu đãi", "khuyến mãi",
-    ],
-    topicPrefix: "chinh_sach",
-    boost: 20,
-  },
-];
 
-function topicToEmbedText(t: Topic): string {
-  const parts = [t.name];
-  if (t.description) parts.push(t.description);
-  if (t.keywords.length) parts.push(t.keywords.join(", "));
-  // Add Vietnamese synonyms for terms in the topic name
-  const nameLower = t.name.toLowerCase();
-  for (const [term, synonyms] of Object.entries(SYNONYM_MAP)) {
-    if (nameLower.includes(term)) parts.push(synonyms);
-  }
-  return parts.join(". ");
-}
 
-async function embedTexts(texts: string[]): Promise<number[][]> {
-  const ai = gemini();
-  const results: number[][] = [];
-  // Gemini embedding API supports batch, but limit to 20 per call
-  for (let i = 0; i < texts.length; i += 20) {
-    const batch = texts.slice(i, i + 20);
-    const r = await ai.models.embedContent({
-      model: "gemini-embedding-001",
-      contents: batch,
-    });
-    if (r.embeddings) {
-      for (const e of r.embeddings) {
-        results.push(e.values || []);
-      }
-    }
-  }
-  return results;
-}
 
-async function buildEmbeddings(): Promise<void> {
-  if (!topicsData) rebuild();
-  const topics = topicsData!.topics;
-  loadEmbeddings();
 
-  const existingMap = new Map(embeddingsCache.map(e => [e.path, e]));
-  const toEmbed: { topic: Topic; text: string }[] = [];
 
-  for (const t of topics) {
-    const text = topicToEmbedText(t);
-    const existing = existingMap.get(t.path);
-    if (existing && existing.text === text && existing.vector.length > 0) continue;
-    toEmbed.push({ topic: t, text });
-  }
-
-  if (toEmbed.length === 0) {
-    console.log(`[RAG] ${embeddingsCache.length} embeddings up to date`);
-    return;
-  }
-
-  console.log(`[RAG] Embedding ${toEmbed.length} topics...`);
-  try {
-    const vectors = await embedTexts(toEmbed.map(e => e.text));
-    const now = new Date().toISOString();
-    for (let i = 0; i < toEmbed.length; i++) {
-      const entry: EmbeddingEntry = {
-        path: toEmbed[i].topic.path,
-        text: toEmbed[i].text,
-        vector: vectors[i],
-        at: now,
-      };
-      existingMap.set(entry.path, entry);
-    }
-    // Keep only topics that still exist
-    const validPaths = new Set(topics.map(t => t.path));
-    embeddingsCache = [...existingMap.values()].filter(e => validPaths.has(e.path));
-    saveEmbeddings();
-    console.log(`[RAG] ${embeddingsCache.length} embeddings saved`);
-  } catch (e: any) {
-    console.error("[RAG] Embedding failed:", e?.message?.slice(0, 150) || e);
-  }
-}
-
-function cosineSim(a: number[], b: number[]): number {
-  if (a.length !== b.length || a.length === 0) return 0;
-  let dot = 0, na = 0, nb = 0;
-  for (let i = 0; i < a.length; i++) {
-    dot += a[i] * b[i];
-    na += a[i] * a[i];
-    nb += b[i] * b[i];
-  }
-  const denom = Math.sqrt(na) * Math.sqrt(nb);
-  return denom === 0 ? 0 : dot / denom;
-}
-
-async function ragAnalyze(text: string, currentTopic?: string): Promise<{ engine: string; result: any } | null> {
-  if (embeddingsCache.length === 0) return null;
-  if (!topicsData) rebuild();
-  const topics = topicsData!.topics;
-  const topicMap = new Map(topics.map(t => [t.path, t]));
-
-  try {
-    // Strip lot/street numbers to prevent "lô số 5" from matching "Gen 5"
-    const numStripped = text.replace(/lô\s*(?:số\s*)?\d+/gi, "lô").replace(/đường\s*(?:số\s*)?\d+/gi, "đường");
-    // Bỏ phần bị phủ định — embedding không hiểu "không phải X"
-    const negRag = parseNegation(numStripped);
-    const cleanedText = negRag.positive || numStripped;
-    const [queryVec] = await embedTexts([cleanedText]);
-    if (!queryVec || queryVec.length === 0) return null;
-
-    // Score all topics by cosine similarity
-    const scored = embeddingsCache
-      .map(e => ({ path: e.path, sim: cosineSim(queryVec, e.vector) }))
-      .sort((a, b) => b.sim - a.sim);
-
-    // Context boost: if currentTopic is set, boost same-branch topics
-    if (currentTopic) {
-      const ctxTopic = topics.find(t => t.name === currentTopic);
-      if (ctxTopic) {
-        const ctxPrefix = ctxTopic.path.split("/").slice(0, 2).join("/");
-        // Check if text explicitly mentions a different brand
-        const lower = cleanedText.toLowerCase();
-        const ctxBrand = ["cosmo", "fusion", "opus", "signature"].find(b => ctxTopic.name.toLowerCase().includes(b));
-        const switchesBrand = ctxBrand && ["cosmo", "fusion", "opus", "signature"].some(b => b !== ctxBrand && lower.includes(b));
-
-        if (!switchesBrand) {
-          for (const s of scored) {
-            if (s.path.startsWith(ctxPrefix) || ctxPrefix.startsWith(s.path)) {
-              s.sim += 0.15;
-            }
-          }
-          scored.sort((a, b) => b.sim - a.sim);
-        }
-      }
-    }
-
-    // Dập topic khớp phần bị phủ định
-    if (negRag.negated.length > 0) {
-      const negBlob = removeDiacritics(negRag.negated.join(" "));
-      for (const s of scored) {
-        const name = removeDiacritics((topicMap.get(s.path)?.name || s.path).toLowerCase());
-        if (name.split(" - ").some(np => np.length > 2 && ndIncludes(negBlob, np))) s.sim -= 0.4;
-      }
-      scored.sort((a, b) => b.sim - a.sim);
-    }
-
-    const best = scored[0];
-    if (!best) return null;
-
-    const bestTopic = topicMap.get(best.path);
-    const relatedTopics = scored.slice(1, 4)
-      .filter(s => s.sim > 0.3)
-      .map(s => topicMap.get(s.path)?.name || s.path);
-
-    return {
-      engine: "rag",
-      result: {
-        topic: bestTopic?.name || best.path,
-        summary: bestTopic?.name || best.path,
-        keywords: bestTopic?.keywords || [],
-        confidence: Math.min(best.sim, 1),
-        relatedTopics,
-      },
-    };
-  } catch (e: any) {
-    console.error("[RAG] Query failed:", e?.message?.slice(0, 150) || e);
-    return null;
-  }
-}
 
 // ─── Vision ───
 function img2b64(p: string) {
@@ -1008,17 +718,6 @@ const NAMES: Record<string, string> = {
 function dn(f: string): string {
   return NAMES[f] || f.replace(/[_-]/g, " ").replace(/\b\w/g, c => c.toUpperCase());
 }
-function removeDiacritics(s: string): string {
-  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
-}
-function ndIncludes(haystack: string, needle: string): boolean {
-  if (needle.length < 5) return false;
-  const idx = haystack.indexOf(needle);
-  if (idx === -1) return false;
-  const before = idx === 0 || /\s/.test(haystack[idx - 1]);
-  const after = idx + needle.length >= haystack.length || /\s/.test(haystack[idx + needle.length]);
-  return before && after;
-}
 
 function collectImgs(dir: string, base: string): string[] {
   if (!fs.existsSync(dir)) return [];
@@ -1306,534 +1005,7 @@ async function autoAnalyzeTopic(topicPath: string, sourceDir?: string) {
 }
 
 // ─── Conversation analysis ───
-function buildPrompt(text: string, topics: Topic[], currentTopic?: string): string {
-  const list = topics.map((t, i) => {
-    const kw = t.keywords.slice(0, 15).join(", ");
-    const kb = t.hasKnowledge ? ` [KB: ${t.knowledge.join(", ")}]` : "";
-    return `${i + 1}. "${t.name}" [${kw}]${kb}`;
-  }).join("\n");
 
-  const ctx = currentTopic ? `\nChủ đề ĐANG hiển thị: "${currentTopic}"
-- Nếu người nói đề cập chi tiết (bếp, phòng ngủ, phòng khách, gara...) mà KHÔNG nói rõ mẫu nhà khác → ưu tiên chủ đề con/cùng nhánh với chủ đề đang hiển thị.
-- Ví dụ: đang xem "Cosmo Gen 2", nói "bếp" → chọn "Nội thất - Cosmo Gen 2 - Bếp" hoặc "Nội thất - Cosmo Gen 2 - Tầng 3 - Bếp & Phòng ăn".
-- Chỉ chuyển sang nhánh khác nếu người nói NÓI RÕ tên mẫu nhà mới hoặc chủ đề hoàn toàn khác.` : "";
-
-  return `Bạn là AI phân tích hội thoại bất động sản tiếng Việt.
-Lưu ý: hội thoại có thể xen lẫn tiếng Anh (tên sản phẩm: Cosmo, Fusion, Opus, Signature...).
-
-Nhiệm vụ: xác định chủ đề CHÍNH đang được thảo luận.
-- Ưu tiên nội dung MỚI NHẤT (cuối đoạn).
-- So khớp từ khóa đã học từ hình ảnh và kiến thức.
-- Nếu nhắc tên dòng sản phẩm (Cosmo Gen 2, Fusion Gen 5, Opus, Signature), ưu tiên chủ đề chứa tên đó.
-- Nếu nhắc phòng cụ thể (phòng khách, bếp, phòng ngủ...) + dòng sản phẩm → chọn chủ đề chi tiết nhất.
-${ctx}
-
-Chủ đề có sẵn:
-${list}
-
-Hội thoại gần đây: "${text}"
-
-Trả về JSON duy nhất:
-{"topic":"tên chủ đề chính xác từ danh sách","summary":"tóm tắt nội dung 1-2 câu","keywords":["5-8 từ khóa nhận diện được"],"confidence":0.0-1.0,"relatedTopics":["tên chủ đề liên quan nếu có"]}`;
-}
-
-const ROOM_SYNONYMS: [string[], string][] = [
-  // Nội thất - phòng
-  [["nhà bếp", "phòng bếp", "nấu ăn", "nấu nướng", "bếp núc", "tủ lạnh", "lò vi sóng", "máy rửa chén", "máy rửa bát", "bếp gas", "bếp từ", "bếp điện", "máy hút mùi", "lò nướng", "máy xay", "nồi cơm", "nồi chiên", "nồi chiên không dầu", "bồn rửa", "chậu rửa", "kệ bếp", "tủ bếp", "bàn bếp", "quầy bar", "quầy bếp", "máy lọc nước", "máy pha cà phê", "máy pha cafe", "ấm đun nước", "bình nước nóng", "máy nướng bánh", "máy sấy bát", "kệ chén", "giá chén", "máy hấp", "nồi hấp", "chảo", "xoong", "nồi"], "bếp"],
-  [["phòng khách", "tiếp khách", "sinh hoạt chung", "phòng sinh hoạt"], "phòng khách"],
-  [["phòng ngủ chính", "phòng ngủ master", "phòng vợ chồng", "phòng ngủ lớn", "phòng master"], "master suite"],
-  [["phòng ngủ con", "phòng trẻ em", "phòng bé", "phòng con", "phòng ngủ bé"], "phòng ngủ trẻ em"],
-  [["phòng ông bà", "phòng ba mẹ", "phòng ngủ ông bà", "phòng người lớn tuổi"], "phòng ngủ ông bà"],
-  [["nhà vệ sinh", "toilet", "phòng tắm", "phòng vệ sinh", "toa lét", "toa let"], "wc"],
-  [["sân thượng", "tầng thượng", "ban công trên", "tầng mái"], "ban công"],
-  [["phòng làm việc", "office", "văn phòng làm việc", "phòng văn phòng"], "văn phòng"],
-  [["cầu thang", "thang bộ", "cầu thang bộ"], "thang xoắn"],
-  [["để xe", "đậu xe", "chỗ đậu xe", "ga ra", "nhà xe"], "gara"],
-  [["phòng ăn", "chỗ ăn", "khu ăn uống", "bàn ăn"], "phòng ăn"],
-  // Tiện ích
-  [["sân thể dục", "sân tập thể dục", "khu thể thao", "khu thể dục", "sân tập", "thể dục thể thao", "gym", "tập gym"], "sân thể thao"],
-  [["công viên cây xanh", "vườn cây", "khu cây xanh", "mảng xanh", "khu vườn"], "công viên"],
-  [["sân chơi", "khu vui chơi", "khu chơi", "chỗ chơi", "sân chơi bé", "khu trẻ em"], "sân chơi trẻ em"],
-  [["cổng chính", "cổng dự án", "lối vào", "cổng ra vào", "cổng vào"], "cổng vào"],
-  [["quán cà phê", "quán cafe", "coffee shop", "cà phê", "cafe", "coffee"], "landmark coffee"],
-  // Ngoại thất
-  [["mặt trước", "mặt tiền nhà", "mặt đứng", "facade"], "mặt tiện"],
-  [["phối cảnh tổng thể", "nhìn tổng quan", "toàn cảnh", "tổng thể"], "phối cảnh"],
-  // Chính sách
-  [["trả góp", "ngân hàng hỗ trợ", "vay ngân hàng", "vay mua nhà"], "ngân hàng"],
-  [["giảm giá", "ưu đãi", "khuyến mãi", "chiết khấu đặc biệt"], "chiết khấu"],
-  [["hình thức thanh toán", "trả tiền", "đóng tiền", "phương thức thanh toán"], "thanh toán"],
-  // An ninh
-  [["camera an ninh", "hệ thống camera", "giám sát an ninh", "camera quan sát"], "camera giám sát"],
-  [["khóa vân tay", "khóa điện tử", "smart lock", "khóa cửa thông minh"], "khóa thông minh"],
-  // Pháp lý
-  [["giấy tờ pháp lý", "pháp lý dự án", "giấy phép xây dựng", "giấy phép"], "pháp lý"],
-  [["sổ đỏ", "sổ hồng riêng", "giấy chủ quyền"], "sổ hồng"],
-  // Khác
-  [["bảng giá", "giá bán", "giá nhà", "giá cả", "báo giá", "bao nhiêu tiền", "bán thế nào", "bán bao nhiêu", "mua bao nhiêu", "thanh toán", "trả góp", "giá từng", "giá mỗi", "tầm giá", "khoảng giá", "mức giá", "chi phí", "tổng giá", "giá gốc"], "giá bán"],
-  [["vị trí dự án", "ở đâu", "địa chỉ", "nằm ở đâu", "chỗ nào"], "vị trí"],
-  [["mặt bằng", "phân lô", "sơ đồ lô", "bản đồ phân lô", "diện tích lô", "diện tích từng lô", "diện tích", "lô số", "lô nào", "bao nhiêu m2", "mét vuông", "rổ hàng", "bao nhiêu lô", "mấy lô", "lô đất", "50 lô"], "sơ đồ phân lô"],
-  [["tiến độ xây", "tiến độ thi công", "xây đến đâu", "xây dựng đến đâu"], "tiến độ"],
-  [["cảnh quan dự án", "thiết kế cảnh quan", "cây xanh dự án"], "cảnh quan"],
-  [["mẫu nhà", "kiểu nhà", "loại nhà", "dòng sản phẩm", "sản phẩm", "xem nhà", "căn nhà", "ngôi nhà", "mấy nhà", "mấy mẫu", "mấy căn"], "mẫu nhà"],
-];
-
-function expandWithSynonyms(text: string): string {
-  let expanded = text;
-  for (const [synonyms, canonical] of ROOM_SYNONYMS) {
-    for (const syn of synonyms) {
-      if (text.includes(syn)) {
-        expanded += " " + canonical;
-        break;
-      }
-    }
-  }
-  return expanded;
-}
-
-// ── [NEGATION] Tách phần bị phủ định khỏi phần khách thực sự muốn xem ──
-// "không phải cosmo mà fusion" → positive="mà fusion", negated=["cosmo"]
-// Lưu ý: "có bếp không?" — "không" cuối câu là từ hỏi, KHÔNG phải phủ định,
-// nên mọi cue đều bắt buộc có từ đi sau (phải/muốn/cần/...).
-const NEG_CUE = /(?:không\s*(?:phải|muốn|thích|cần|xem|quan\s*tâm|có)|đừng|chưa\s*muốn|bỏ\s*qua|thôi\s*(?:không|đừng)|khỏi\s*(?:cần|xem))\s+/gi;
-// Lưu ý: KHÔNG dùng \b với từ tiếng Việt có dấu — JS coi ký tự có dấu là non-word
-// nên \bmà\b không khớp. Dùng (?:^|\s) ... (?=\s|$) thay thế.
-const CLAUSE_BREAK = /(?:^|\s)(?:mà|chứ|nhưng|còn|thì|thay\s*vào\s*đó|đổi\s*sang)(?=\s|$)|[,.;?!]/i;
-// Đại từ chỉ định — dùng để biết khách đang nhắc tới thứ vừa xem.
-// Cũng KHÔNG dùng \b: "đó"/"nó"/"thế" kết thúc bằng nguyên âm có dấu, "đấy"/"ấy"
-// bắt đầu bằng ký tự có dấu → \b không khớp và tính năng hiểu ngữ cảnh câm lặng hỏng.
-const PRONOUN_REF = /(?:^|\s)(?:này|đó|nó|đấy|ấy|kia|vậy|thế)(?=\s|$|[,.?!])/i;
-// Bản có nhóm bắt để thay thế mà vẫn giữ nguyên khoảng trắng phía trước
-const PRONOUN_SUBST = /(^|\s)(?:này|đó|nó|đấy|ấy)(?=\s|$|[,.?!])/i;
-// Động từ ra lệnh hiển thị — có nó nghĩa là khách muốn XEM (heuristic lo được,
-// không cần gọi AI); không có nó mà vẫn nhắc tới dự án thì là HỎI thông tin.
-const DISPLAY_VERB = /(?:^|\s)(?:xem|coi|chiếu|mở|hiện|show|quay\s*lại|trở\s*lại|chuyển\s*(?:sang|qua))(?=\s|$)/i;
-// Động từ ra lệnh xem → kết thúc phạm vi phủ định, TRỪ khi nó dính ngay sau cue
-// ("không muốn xem bếp" → "xem bếp" vẫn bị phủ định)
-const INTENT_BREAK = /(?:^|\s)(?:cho\s*(?:tôi|em|anh|chị)?\s*xem|xem|chiếu|hiện|mở|chuyển\s*sang|qua)(?=\s|$)/i;
-const NEG_SCOPE_MAX_WORDS = 4;
-
-function parseNegation(text: string): { positive: string; negated: string[] } {
-  const negated: string[] = [];
-  const spans: [number, number][] = [];
-  NEG_CUE.lastIndex = 0;
-  let m: RegExpExecArray | null;
-  while ((m = NEG_CUE.exec(text)) !== null) {
-    const cueEnd = m.index + m[0].length;
-    const rest = text.slice(cueEnd);
-    let end = rest.length;
-    const cb = rest.search(CLAUSE_BREAK);
-    if (cb >= 0) end = Math.min(end, cb);
-    const ib = rest.search(INTENT_BREAK);
-    if (ib > 0) end = Math.min(end, ib);
-    let scope = rest.slice(0, end);
-    const words = scope.trim().split(/\s+/).filter(Boolean);
-    if (words.length > NEG_SCOPE_MAX_WORDS) scope = words.slice(0, NEG_SCOPE_MAX_WORDS).join(" ");
-    const trimmed = scope.trim();
-    if (trimmed) negated.push(trimmed.toLowerCase());
-    spans.push([m.index, cueEnd + scope.length]);
-    NEG_CUE.lastIndex = cueEnd + scope.length;
-  }
-  if (spans.length === 0) return { positive: text, negated: [] };
-  let positive = "";
-  let cursor = 0;
-  for (const [s, e] of spans) {
-    positive += text.slice(cursor, s) + " ";
-    cursor = e;
-  }
-  positive += text.slice(cursor);
-  return { positive: positive.replace(/\s+/g, " ").trim(), negated };
-}
-// ── [END NEGATION] ──
-
-function heuristicAnalyze(text: string, currentTopic?: string): { engine: string; result: any; mentionsOffTopic?: boolean; hasProjectWord?: boolean; scored?: any[] } {
-  if (!topicsData) rebuild();
-  const topics = topicsData!.topics;
-  // Strip lot numbers to prevent "lô số 5" from matching "Gen 5" / "Tầng 5"
-  const rawCleaned = text.replace(/lô\s*(?:số\s*)?\d+/gi, "lô").replace(/đường\s*(?:số\s*)?\d+/gi, "đường");
-  // Bỏ phần bị phủ định ("không phải cosmo") khỏi text dùng để match
-  const neg = parseNegation(rawCleaned);
-  const cleaned = neg.positive || rawCleaned;
-  const negatedTerms = neg.negated;
-  const lower = expandWithSynonyms(cleaned.toLowerCase().normalize("NFC"));
-
-  // Extract the "branch" from currentTopic for context-aware matching
-  // e.g. "Nội thất - Cosmo Gen 2 - Bếp" → branch prefix = "nội thất - cosmo gen 2"
-  let ctxBranch = "";
-  let ctxBrand = "";
-  let ctxBrandFull = ""; // e.g. "cosmo gen 2", "fusion gen 5"
-  if (currentTopic) {
-    const parts = currentTopic.split(" - ").map(p => p.trim().toLowerCase());
-    ctxBranch = parts.slice(0, Math.min(parts.length, 2)).join(" - ");
-    for (const brand of ["cosmo", "fusion", "opus", "signature"]) {
-      if (currentTopic.toLowerCase().includes(brand)) {
-        ctxBrand = brand;
-        const genMatch = currentTopic.toLowerCase().match(new RegExp(`${brand}\\s+gen\\s+\\d+`));
-        ctxBrandFull = genMatch ? genMatch[0] : brand;
-        break;
-      }
-    }
-  }
-
-  // Check if the NEW text (last part) explicitly mentions a different brand
-  const recentWords = cleaned.split(/\s+/).slice(-30).join(" ").toLowerCase();
-  let explicitBrandSwitch = false;
-  if (ctxBrand) {
-    for (const brand of ["cosmo", "fusion", "opus", "signature"]) {
-      if (brand !== ctxBrand && recentWords.includes(brand)) {
-        explicitBrandSwitch = true;
-        break;
-      }
-    }
-  }
-
-  // ── [OUT-OF-SCOPE] Phát hiện câu hỏi ngoài phạm vi dự án ──
-  // Để tắt: xóa toàn bộ block này và điều kiện !mentionsOffTopic bên dưới
-  const OFF_TOPIC_WORDS = [
-    "bitcoin", "crypto", "tiền ảo", "tiền điện tử", "ethereum", "coin",
-    "bóng đá", "world cup", "ngoại hạng", "champions league", "sea games",
-    "thời tiết", "trời mưa", "trời nắng", "nhiệt độ", "dự báo",
-    "phim", "netflix", "youtube", "tiktok", "facebook", "instagram",
-    "game", "liên quân", "pubg", "free fire",
-    "ăn phở", "ăn cơm", "nhà hàng", "quán ăn", "đồ ăn", "món ăn",
-    "bệnh viện", "bác sĩ", "thuốc", "covid", "sức khỏe",
-    "chứng khoán", "cổ phiếu", "forex", "vàng sjc",
-    "xe máy", "ô tô", "toyota", "honda", "vinfast",
-    "du lịch", "khách sạn", "resort", "vé máy bay",
-    "tuyển dụng", "xin việc", "lương", "công việc",
-  ];
-  const PRICE_WORDS = ["giá", "bao nhiêu", "giá bán", "giá bao", "bảng giá", "chi phí"];
-  const PROJECT_WORDS = [
-    "dự án", "ny'ah", "nyah", "phú định", "cosmo", "fusion", "opus", "signature",
-    "mẫu nhà", "căn nhà", "căn hộ", "nhà phố", "nhà mẫu", "mẫu",
-    "nội thất", "ngoại thất", "tiện ích", "pháp lý", "tiến độ",
-    "phòng ngủ", "phòng khách", "bếp", "ban công", "sân thượng",
-    "chủ đầu tư", "nhã đạt", "sổ hồng", "giấy phép",
-    "căn", "lô", "thửa", "diện tích", "m2",
-  ];
-  const hasOffTopic = OFF_TOPIC_WORDS.some(w => lower.includes(w));
-  const hasProjectWord = PROJECT_WORDS.some(w => lower.includes(w));
-  const hasPriceWord = PRICE_WORDS.some(w => lower.includes(w));
-  // Chatbot chuyên dự án → câu hỏi giá luôn thuộc phạm vi
-  const mentionsOffTopic = hasOffTopic && !hasProjectWord && !hasPriceWord;
-  // ── [END OUT-OF-SCOPE] ──
-
-  // Intent detection: check if text matches any intent phrases
-  const intentBoosts = new Map<string, { boost: number; exact?: boolean }>();
-  if (!mentionsOffTopic) {
-    for (const intent of INTENT_MAP) {
-      for (const phrase of intent.phrases) {
-        if (lower.includes(phrase)) {
-          const current = intentBoosts.get(intent.topicPrefix);
-          if (!current || intent.boost > current.boost) {
-            intentBoosts.set(intent.topicPrefix, { boost: intent.boost, exact: intent.exact });
-          }
-          break;
-        }
-      }
-    }
-  }
-
-  const BRANDS = ["cosmo", "fusion", "opus", "signature"];
-  const lowerNd = removeDiacritics(lower);
-  const scored: { name: string; score: number; depth: number; ratio: number; hasImages?: boolean }[] = [];
-  for (const t of topics) {
-    let sc = 0;
-    for (const kw of t.keywords) {
-      const kwLower = kw.toLowerCase().normalize("NFC");
-      if (BRANDS.some(b => kwLower === b)) continue;
-      if (lower.includes(kwLower) || ndIncludes(lowerNd, removeDiacritics(kwLower))) sc += 2;
-    }
-    const nameParts = t.name.split(" - ").map(p => p.trim().toLowerCase().normalize("NFC"));
-    let namePartsMatched = 0;
-    for (const np of nameParts) {
-      const npNd = removeDiacritics(np);
-      const exactMatch = lower.includes(np);
-      const ndMatch = !exactMatch && ndIncludes(lowerNd, npNd);
-      if (exactMatch || ndMatch) {
-        sc += exactMatch ? 5 : 2; namePartsMatched++;
-      } else {
-        const words = np.split(/\s+/).filter(w => w.length > 1 || /\d/.test(w));
-        const wordMatch = (w: string) => {
-          if (w.length <= 3) {
-            // Short words: require word boundary to prevent "an" matching inside "anh"/"quang"
-            const idx = lower.indexOf(w);
-            if (idx === -1) return false;
-            const before = idx === 0 || /\s/.test(lower[idx - 1]);
-            const after = idx + w.length >= lower.length || /\s/.test(lower[idx + w.length]);
-            return before && after;
-          }
-          if (lower.includes(w)) return true;
-          return ndIncludes(lowerNd, removeDiacritics(w));
-        };
-        const matchedWords = words.filter(wordMatch);
-        const firstWordMatch = words.length > 0 && wordMatch(words[0]);
-        const isCompound = np.includes("&") || np.includes(",");
-        const minRatio = words.length <= 2 ? 1.0 : 0.6;
-        // If name part has a number (tầng 1, tầng 2...), the number MUST match
-        const hasDigit = words.some(w => /^\d+$/.test(w));
-        const digitMatched = !hasDigit || words.filter(w => /^\d+$/.test(w)).every(wordMatch);
-        const effectiveFirstWord = firstWordMatch && digitMatched;
-        if (matchedWords.length > 0 && digitMatched && (matchedWords.length >= words.length * minRatio || effectiveFirstWord)) {
-          if (isCompound && firstWordMatch) {
-            sc += 3;
-            namePartsMatched += 0.8;
-          } else {
-            sc += Math.round(3 * matchedWords.length / words.length);
-            if (matchedWords.length === words.length) namePartsMatched++;
-            else namePartsMatched += 0.5;
-          }
-        }
-      }
-    }
-    const matchRatio = nameParts.length > 0 ? namePartsMatched / nameParts.length : 0;
-    const leafPart = nameParts[nameParts.length - 1];
-    const leafWords = leafPart.split(/\s+/).filter(w => w.length > 1 && w !== "&" && w !== ",");
-    const leafMatched = lower.includes(leafPart) || ndIncludes(lowerNd, removeDiacritics(leafPart))
-      || (leafWords.length > 0 && leafWords.some(w => lower.includes(w) || ndIncludes(lowerNd, removeDiacritics(w))));
-    if (leafMatched && nameParts.length >= 3) {
-      sc += 5;
-    }
-    const tNameLower = t.name.toLowerCase();
-    let textMentionsBrand = false;
-    let topicHasBrand = false;
-    for (const brand of BRANDS) {
-      if (lower.includes(brand)) textMentionsBrand = true;
-      if (lower.includes(brand) && tNameLower.includes(brand)) { sc += 4; topicHasBrand = true; }
-    }
-    const depth = t.path.split("/").length;
-    if (matchRatio >= 0.6) sc += Math.round(matchRatio * depth * 3);
-
-    // Context-aware boost: apply BEFORE penalties so context doesn't get zeroed out
-    if (ctxBranch && !explicitBrandSwitch && namePartsMatched > 0) {
-      // Same branch (parent/sibling/child)
-      if (tNameLower.startsWith(ctxBranch) || ctxBranch.startsWith(tNameLower.split(" - ").slice(0, 2).join(" - "))) {
-        sc += 10;
-      }
-      // Same brand+gen across categories (nội thất → ngoại thất, etc.)
-      else if (ctxBrandFull && tNameLower.includes(ctxBrandFull) && !textMentionsBrand) {
-        sc += 14;
-      }
-      // Same brand but different gen — smaller boost
-      else if (ctxBrand && tNameLower.includes(ctxBrand) && !textMentionsBrand) {
-        sc += 4;
-      }
-    }
-    // Penalize parent topics when context has a brand — prefer brand-specific child
-    // e.g. ctx="Fusion", text="nội thất" → penalize parent "Nội thất", keep "Nội thất - Fusion Gen 5"
-    if (ctxBrand && !explicitBrandSwitch && !textMentionsBrand && !tNameLower.includes(ctxBrand)) {
-      const isParentOfBrandChild = nameParts.length === 1 && topics.some(other =>
-        other.name.toLowerCase().includes(ctxBrand) && other.name.toLowerCase().startsWith(tNameLower)
-      );
-      if (isParentOfBrandChild) {
-        sc = Math.max(1, Math.floor(sc * 0.4));
-      }
-    }
-    // Penalize other brands when context has a brand and user didn't explicitly switch
-    if (ctxBrand && !explicitBrandSwitch && !textMentionsBrand) {
-      const otherBrand = BRANDS.find(b => b !== ctxBrand && tNameLower.includes(b));
-      if (otherBrand) {
-        sc = Math.max(1, Math.floor(sc * 0.3));
-      }
-      // Same brand but different generation (e.g. ctx="fusion gen 5", topic="fusion gen 4")
-      if (!otherBrand && ctxBrandFull.includes("gen") && tNameLower.includes(ctxBrand)) {
-        const topicGenMatch = tNameLower.match(new RegExp(`${ctxBrand}\\s+gen\\s+\\d+`));
-        if (topicGenMatch && topicGenMatch[0] !== ctxBrandFull) {
-          sc = Math.max(1, Math.floor(sc * 0.25));
-        }
-      }
-    }
-
-    // Low-ratio penalty: only for topics without context boost
-    if (nameParts.length > 1 && namePartsMatched > 0 && matchRatio < 0.5 && !leafMatched) {
-      const hasCtxBoost = ctxBranch && !explicitBrandSwitch && (tNameLower.startsWith(ctxBranch) || (ctxBrand && tNameLower.includes(ctxBrand)));
-      if (!hasCtxBoost) {
-        sc = Math.floor(sc * 0.5);
-      }
-    }
-    // Penalize generic topics when text mentions a brand but topic doesn't contain it
-    if (textMentionsBrand && !topicHasBrand && sc > 0) {
-      sc = Math.max(1, Math.floor(sc * 0.15));
-    }
-    // Boost brand-matching topics when brand is explicitly mentioned
-    if (textMentionsBrand && topicHasBrand) {
-      sc += 6;
-    }
-    // ── [NEGATION] Dập topic mà khách vừa nói là KHÔNG muốn xem ──
-    if (negatedTerms.length > 0 && sc > 0) {
-      const negBlob = negatedTerms.join(" ");
-      const negBlobNd = removeDiacritics(negBlob);
-      const hitNegated = nameParts.some(np => {
-        if (negBlob.includes(np) || ndIncludes(negBlobNd, removeDiacritics(np))) return true;
-        const npWords = np.split(/\s+/).filter(w => w.length > 2);
-        return npWords.length > 0 && npWords.every(w => negBlob.includes(w) || ndIncludes(negBlobNd, removeDiacritics(w)));
-      });
-      if (hitNegated) sc = Math.max(0, Math.floor(sc * 0.1));
-    }
-
-    // Intent-based boost: if text matches intent phrases, boost matching topics
-    for (const [prefix, { boost, exact }] of intentBoosts) {
-      if (exact ? t.path === prefix : (t.path.startsWith(prefix + "/") || t.path === prefix)) {
-        sc += boost;
-      }
-    }
-
-    if (sc > 0) scored.push({ name: t.name, score: sc, depth, ratio: matchRatio, hasImages: t.images.length > 0 });
-  }
-
-  // When text doesn't mention a specific room/floor, penalize deep subfolders
-  // so parent topics win (e.g. "nội thất Cosmo" → Cosmo Gen 2, not Cosmo Gen 2 - WC)
-  const ROOM_WORDS = ["bếp", "phòng ngủ", "phòng khách", "wc", "toilet", "nhà vệ sinh", "ban công", "gara", "garage", "sân thượng", "phòng ăn", "phòng tắm", "tầng", "lửng", "master", "trẻ em", "sân thể thao", "sân thể dục", "sân tập", "công viên", "sân chơi", "cổng vào", "coffee", "cà phê", "cafe", "văn phòng", "thang xoắn", "mặt tiền", "phối cảnh", "showroom", "camera", "khóa", "sổ hồng", "giấy phép", "tủ lạnh", "lò vi sóng", "máy rửa chén", "bếp gas", "bếp từ", "máy hút mùi", "lò nướng", "tủ bếp"];
-  const mentionsRoom = ROOM_WORDS.some(w => lower.includes(w));
-  if (!mentionsRoom) {
-    for (const s of scored) {
-      if (s.depth > 2) {
-        s.score = Math.max(1, Math.floor(s.score * 0.5));
-      }
-    }
-  }
-
-  // Ghi chú: trước đây có khối "Vị trí penalty" (~60 dòng) hạ điểm chủ đề "Vị trí"
-  // và "Ngoại thất" tùy theo khách hỏi nội thất/tiện ích/vị trí. Cả hai chủ đề đó
-  // biến mất khi chuyển sang dùng riêng SSOT, nên khối này không chạy từ lúc đó.
-  // Đã xoá; warnDeadTopicRefs() sẽ báo nếu lại xuất hiện tên chủ đề không tồn tại.
-
-  scored.sort((a, b) => b.score - a.score || (b.hasImages ? 1 : 0) - (a.hasImages ? 1 : 0) || b.ratio - a.ratio || a.depth - b.depth);
-
-  const best = scored[0]?.name || "Chủ đề khác";
-  const bestScore = scored[0]?.score || 0;
-  const related = scored.slice(1, 4).map(s => s.name);
-  return { engine: "heuristic", scored, mentionsOffTopic, hasProjectWord, result: { topic: best, summary: best, keywords: [], confidence: Math.min(bestScore / 15, 1), relatedTopics: related } };
-}
-
-async function aiAnalyze(text: string, currentTopic?: string): Promise<{ engine: string; result: any } | null> {
-  if (!topicsData) rebuild();
-  const topics = topicsData!.topics;
-  // Claude primary
-  try {
-    const c = claude();
-    if (c) {
-      const r = await c.messages.create({
-        model: CLAUDE_FAST, max_tokens: 512,
-        messages: [{ role: "user", content: buildPrompt(text, topics, currentTopic) }],
-      });
-      const b = r.content[0];
-      if (b.type === "text") {
-        const p = extractJson(b.text);
-        if (p) return { engine: "claude", result: p };
-      }
-    }
-  } catch (e: any) { console.error("[Claude]", e?.status || e?.code || "", e?.message?.slice(0, 150) || e); }
-  // Gemini fallback
-  try {
-    const ai = gemini();
-    const r = await retryGemini(() => ai.models.generateContent({
-      model: "gemini-3.5-flash",
-      contents: buildPrompt(text, topics, currentTopic),
-      config: { responseMimeType: "application/json", temperature: 0 },
-    }));
-    const p = extractJson(r.text || "");
-    if (p) return { engine: "gemini", result: p };
-  } catch (e: any) { console.error("[Gemini fallback]", e?.message?.slice(0, 150) || e); }
-  return null;
-}
-
-async function aiJudge(
-  text: string,
-  heuristicTopic: string,
-  ragTopic: string,
-  currentTopic?: string,
-): Promise<{ engine: string; result: any } | null> {
-  if (!topicsData) rebuild();
-  const topics = topicsData!.topics;
-  const ctx = currentTopic ? `\nChủ đề đang hiển thị: "${currentTopic}".` : "";
-  const bothSame = heuristicTopic === ragTopic;
-  const candidateInfo = bothSame
-    ? `Hai hệ thống gợi ý: "${heuristicTopic}" — nhưng ĐỪNG tin mù quáng, hãy tự đánh giá lại.`
-    : `Hai hệ thống đưa ra kết quả khác nhau:\n- Hệ thống A (keyword): "${heuristicTopic}"\n- Hệ thống B (semantic): "${ragTopic}"`;
-
-  const prompt = `Bạn là AI phân tích ý định khách hàng bất động sản.
-
-Khách hàng vừa nói: "${text}"
-${ctx}
-
-${candidateInfo}
-
-Danh sách chủ đề hợp lệ:
-${topics.map((t, i) => `${i + 1}. "${t.name}"`).join("\n")}
-
-Nhiệm vụ: Xác định chủ đề PHÙ HỢP NHẤT với ý định thực sự của khách.
-Quy tắc:
-- Nếu khách nói "nội thất" → chọn chủ đề thuộc nhóm "Nội thất", KHÔNG chọn "Ngoại thất".
-- Nếu khách nói "tầng X" → chọn chủ đề chứa đúng tầng đó.
-- Nếu khách nói tên phòng cụ thể (bếp, phòng ngủ, master...) → chọn chủ đề chi tiết nhất.
-- Phân biệt rõ: "Nội thất" (bên trong nhà) ≠ "Ngoại thất" (bên ngoài nhà).
-- Có thể chọn gợi ý của hệ thống, hoặc chọn chủ đề khác nếu cả hai đều sai.
-
-Trả về JSON: {"topic":"tên chủ đề chính xác từ danh sách","summary":"giải thích ngắn","confidence":0.0-1.0,"keywords":[]}`;
-
-  // Claude primary
-  try {
-    const c = claude();
-    if (c) {
-      const r = await c.messages.create({
-        model: CLAUDE_FAST, max_tokens: 512,
-        messages: [{ role: "user", content: prompt }],
-      });
-      const b = r.content[0];
-      if (b.type === "text") {
-        const p = extractJson(b.text);
-        if (p) return { engine: "ai-judge", result: p };
-      }
-    }
-  } catch (e: any) {
-    console.error("[AI Judge/Claude]", e?.message?.slice(0, 150) || e);
-  }
-  // Gemini fallback
-  try {
-    const ai = gemini();
-    const r = await retryGemini(() => ai.models.generateContent({
-      model: "gemini-3.5-flash",
-      contents: prompt,
-      config: { responseMimeType: "application/json", temperature: 0 },
-    }));
-    const p = extractJson(r.text || "");
-    if (p) return { engine: "ai-judge-gemini", result: p };
-  } catch (e: any) {
-    console.error("[AI Judge/Gemini fallback]", e?.message?.slice(0, 150) || e);
-  }
-  return null;
-}
-
-async function analyzeText(text: string): Promise<{ engine: string; result: any }> {
-  const ai = await aiAnalyze(text);
-  if (ai) return ai;
-  return heuristicAnalyze(text);
-}
-
-// ─── Knowledge search ───
-function searchKnowledge(query: string): { topic: string; title: string; excerpt: string }[] {
-  const lower = query.toLowerCase();
-  const results: { topic: string; title: string; excerpt: string; score: number }[] = [];
-  for (const [tp, entries] of Object.entries(knowledgeBase)) {
-    for (const entry of entries) {
-      let score = 0;
-      const cl = entry.content.toLowerCase();
-      const words = lower.split(/\s+/).filter(w => w.length > 1);
-      for (const w of words) {
-        if (cl.includes(w)) score += 2;
-        if (entry.title.toLowerCase().includes(w)) score += 5;
-      }
-      if (score > 0) {
-        const idx = Math.max(0, cl.indexOf(words[0] || "") - 50);
-        const excerpt = entry.content.slice(idx, idx + 200).replace(/\n/g, " ").trim();
-        const topicName = tp.split("/").map(dn).join(" - ");
-        results.push({ topic: topicName, title: entry.title, excerpt, score });
-      }
-    }
-  }
-  return results.sort((a, b) => b.score - a.score).slice(0, 5).map(({ score, ...r }) => r);
-}
 
 // ─── Q&A: Full catalog cho AI (được cache qua prompt caching, giá đọc cache = 0.1×) ───
 /**
@@ -1972,18 +1144,42 @@ function buildComparisonImages(text: string): string[] | null {
   return out.slice(0, MAX_DISPLAY_IMAGES);
 }
 
+/**
+ * Tra bảng 50 lô, trả về dữ kiện dạng chữ để đưa cho Claude.
+ * Claude vẫn là bên viết câu trả lời — hàm này chỉ giúp nó khỏi phải tự dò
+ * trong danh sách 50 dòng, chỗ dễ đọc nhầm số nhất.
+ */
+function lookupLotFact(text: string): string | null {
+  const isLotQuestion = /lô\s*(?:số\s*)?\d+|bao\s*nhiêu\s*lô|mấy\s*lô|rổ\s*hàng|lô\s*đất|lô\s*nào|thuộc\s*mẫu|diện\s*tích\s*lô/i.test(text);
+  if (!isLotQuestion) return null;
+  const m = text.match(/lô\s*(?:số\s*)?(\d+)/i);
+  if (m) {
+    const lot = LOT_DATA.find(l => l.lot === parseInt(m[1]));
+    if (!lot) return `Không có lô số ${m[1]} trong rổ hàng (dự án chỉ có lô 1-50).`;
+    return `Lô ${lot.lot}: ${lot.model}, đất ${lot.landArea}m², sàn ${lot.floorArea}m².`;
+  }
+  const counts: Record<string, number> = {};
+  for (const l of LOT_DATA) {
+    const b = lotModelToBrand(l.model);
+    counts[b] = (counts[b] || 0) + 1;
+  }
+  return `Rổ hàng ${LOT_DATA.length} lô: ${Object.entries(counts).map(([b, c]) => `${b} ${c} lô`).join(", ")}.`;
+}
+
 // Câu trả lời hiện trên TV 75 inch — khách chỉ liếc qua, sales nói chi tiết bằng miệng
 const ANSWER_MAX_WORDS = 20;
 // Tối đa 9 ảnh mỗi lần chiếu — khớp với phím tắt 1-9 để sales nhảy tới từng ảnh
 const MAX_DISPLAY_IMAGES = 9;
 
 // ─── Q&A: Generate answer — Opus 5 với full catalog + structured output ───
-interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[] }
+interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[]; outOfScope: boolean }
 async function generateAnswer(question: string, topicName: string, conversation: string[] = []): Promise<SmartAnswer | null> {
   const systemPrompt = `Bạn là trợ lý bán hàng bất động sản dự án Ny'ah Phú Định, hiển thị trên TV showroom. Khách nói chuyện với sales, hệ thống nghe và bạn trả lời + chọn hình ảnh minh họa.
 
 QUY TẮC TRẢ LỜI — VIẾT CHO MÀN HÌNH TV, KHÔNG PHẢI ĐOẠN VĂN:
 - **TỐI ĐA 20 CHỮ. Một câu duy nhất.** Khách chỉ liếc mắt qua màn hình; sales sẽ nói chi tiết bằng miệng.
+  ĐẾM SỐ CHỮ TRƯỚC KHI TRẢ VỀ. Quá 20 thì bỏ bớt chi tiết ít quan trọng nhất rồi đếm lại.
+  Chi tiết nào bỏ được: số phòng tắm, số tầng, "có thang máy" — sales nói miệng được.
 - Vào thẳng thông tin. BỎ hết: "Dạ", "ạ", "anh/chị", "em xin", "vâng", "rất tiếc", câu chào, câu mời.
 - BỎ câu hỏi ngược ("anh/chị muốn xem thêm không?") — chiếm chỗ mà không mang thông tin.
 - Nhiều số liệu thì gộp thành khoảng hoặc nêu con số tiêu biểu, ĐỪNG liệt kê hết.
@@ -2010,8 +1206,13 @@ QUY TẮC CHỌN HÌNH ẢNH CHIẾU LÊN TV:
 - Ví dụ: "lô 12 mẫu gì" → topic = ngoại thất mẫu đó, showImages = true
 - Ví dụ: "so sánh 2 phòng tắm" → images = [ảnh phòng tắm master, ảnh phòng tắm 2]
 
+NGOÀI PHẠM VI:
+- "outOfScope": true khi câu nói KHÔNG liên quan gì tới dự án (bitcoin, bóng đá, thời tiết...).
+  Lúc đó answer viết ngắn kiểu "Em chỉ có thông tin về dự án Ny'ah Phú Định.", topic = null.
+- Khách nói chuyện phiếm nhưng vẫn về nhà cửa/dự án thì KHÔNG phải ngoài phạm vi.
+
 Trả về CHỈ MỘT khối JSON, không markdown:
-{"answer":"...","topic":"tên topic hoặc null","showImages":true|false,"images":["đường/dẫn/file.jpg"]}
+{"answer":"...","topic":"tên topic hoặc null","showImages":true|false,"images":["đường/dẫn/file.jpg"],"outOfScope":false}
 
 ${buildCatalog()}`;
 
@@ -2061,12 +1262,13 @@ ${buildCatalog()}`;
             answer: ansText,
             topic: validTopic,
             showImages: !!p.showImages && (!!validTopic || validImages.length > 0),
+            outOfScope: !!p.outOfScope,
             images: validImages,
           };
         }
       }
       // JSON parse fail nhưng có text → dùng text làm answer
-      if (text.trim()) return { answer: text.trim(), topic: null, showImages: false, images: [] };
+      if (text.trim()) return { answer: text.trim(), topic: null, showImages: false, images: [], outOfScope: false };
     }
   } catch (e: any) {
     console.error(`[Q&A] Claude error:`, e.message?.slice(0, 150));
@@ -2082,33 +1284,37 @@ ${buildCatalog()}`;
     );
     const raw = (r.text || "").trim();
     const p = extractJson(raw);
-    if (p?.answer) return { answer: String(p.answer).trim(), topic: null, showImages: false, images: [] };
-    if (raw) return { answer: raw, topic: null, showImages: false, images: [] };
+    if (p?.answer) return { answer: String(p.answer).trim(), topic: null, showImages: false, images: [], outOfScope: !!p.outOfScope };
+    if (raw) return { answer: raw, topic: null, showImages: false, images: [], outOfScope: false };
   } catch (e: any) {
     console.error(`[Q&A] Gemini fallback error:`, e.message?.slice(0, 100));
   }
   return null;
 }
 
-function isQuestion(text: string): boolean {
-  const q = text.trim().toLowerCase();
-  const questionWords = [
-    "bao nhiêu", "mấy", "giá", "có không", "là gì", "ở đâu", "khi nào", "thế nào", "như thế nào",
-    "sao", "tại sao", "vì sao", "ai là", "nào", "hả", "nhỉ", "không", "chưa", "rồi chưa",
-    "được không", "phải không",
-    // Yêu cầu tư vấn — không có từ hỏi nhưng vẫn cần AI trả lời
-    "so sánh", "khác nhau", "khác gì", "gì", "nên chọn", "nên mua", "tư vấn", "giải thích",
-    "cho biết", "ưu điểm", "nhược điểm", "phù hợp",
-    "tốt hơn", "lớn hơn", "rộng hơn", "đẹp hơn", "rẻ hơn", "đắt hơn", "nhiều hơn",
-    // Yêu cầu chọn lọc ảnh — cần AI quyết định chiếu ảnh nào
-    "chọn", "nhất", "lọc", "chỉ hiện", "chỉ xem", "ảnh nào", "cái nào", "hình nào",
-  ];
-  if (q.endsWith("?")) return true;
-  if (questionWords.some(w => q.includes(w))) return true;
-  // Câu hỏi lựa chọn "A hay B" / "A hoặc B" — phải có vế sau, và loại trừ
-  // "hay" nghĩa khen ngợi ("thiết kế rất hay", "nghe cũng hay")
-  if (/\s(hay|hoặc)\s+\S+/.test(q) && !/(rất|khá|thật|cũng|quá|thấy)\s+hay/.test(q)) return true;
-  return false;
+
+// ─── Knowledge search ───
+function searchKnowledge(query: string): { topic: string; title: string; excerpt: string }[] {
+  const lower = query.toLowerCase();
+  const results: { topic: string; title: string; excerpt: string; score: number }[] = [];
+  for (const [tp, entries] of Object.entries(knowledgeBase)) {
+    for (const entry of entries) {
+      let score = 0;
+      const cl = entry.content.toLowerCase();
+      const words = lower.split(/\s+/).filter(w => w.length > 1);
+      for (const w of words) {
+        if (cl.includes(w)) score += 2;
+        if (entry.title.toLowerCase().includes(w)) score += 5;
+      }
+      if (score > 0) {
+        const idx = Math.max(0, cl.indexOf(words[0] || "") - 50);
+        const excerpt = entry.content.slice(idx, idx + 200).replace(/\n/g, " ").trim();
+        const topicName = tp.split("/").map(dn).join(" - ");
+        results.push({ topic: topicName, title: entry.title, excerpt, score });
+      }
+    }
+  }
+  return results.sort((a, b) => b.score - a.score).slice(0, 5).map(({ score, ...r }) => r);
 }
 
 function getTopicKnowledge(topicName: string): { topic: string; title: string; excerpt: string }[] {
@@ -2140,7 +1346,6 @@ async function startServer() {
   app.use(express.json({ limit: "10mb" }));
   loadCache();
   loadKnowledgeBase();
-  loadEmbeddings();
   rebuild();
   // Convert any existing PDFs to .md, then rebuild
   Promise.all(SOURCE_DIRS.map(d => convertAllPdfs(d))).then(counts => {
@@ -2148,7 +1353,6 @@ async function startServer() {
     if (n > 0) { console.log(`[PDF] Converted ${n} PDF(s) to .md`); rebuild(); }
   }).catch(() => {});
   // Build embeddings in background (non-blocking)
-  buildEmbeddings().catch(e => console.error("[RAG] Init failed:", e?.message || e));
 
   // ── Auto-learn on startup: analyze topics missing vision keywords ──
   (async () => {
@@ -2182,7 +1386,6 @@ async function startServer() {
       if (done < needLearn.length) await new Promise(r => setTimeout(r, 13000));
     }
     rebuild();
-    buildEmbeddings().catch(() => {});
     broadcast({ type: "topics-updated", data: topicsData });
     console.log(`[Auto-Learn] Done! ${done}/${needLearn.length} topics learned`);
   })();
@@ -2220,14 +1423,12 @@ async function startServer() {
             rebuild();
             broadcast({ type: "topics-updated", data: topicsData });
             broadcast({ type: "knowledge-updated", topicPath, count: (cache[topicPath]?.knowledge || []).length });
-            buildEmbeddings().catch(e => console.error("[RAG] Rebuild failed:", e?.message || e));
           }
         } else if (isMd) {
           readKnowledge(topicPath, path.join(sourceDir, topicPath));
           rebuild();
           broadcast({ type: "topics-updated", data: topicsData });
           broadcast({ type: "knowledge-updated", topicPath, count: (cache[topicPath]?.knowledge || []).length });
-          buildEmbeddings().catch(e => console.error("[RAG] Rebuild failed:", e?.message || e));
         }
       }, 2000));
     };
@@ -2273,33 +1474,12 @@ async function startServer() {
     if (mem.transcript.length > TRANSCRIPT_WINDOW) mem.transcript.shift();
   }
 
-  function buildContextFromMemory(ws: WebSocket, latest: string): string {
-    const mem = getMemory(ws);
-    if (mem.utterances.length === 0) return latest;
-    const recentTexts = mem.utterances.slice(-2).map(u => u.text);
-    let combined = [...recentTexts, latest].join(". ");
-    // Inject brand from recent topic when text has pronoun reference
-    if (PRONOUN_REF.test(latest)) {
-      const lastTopic = mem.utterances[mem.utterances.length - 1]?.topic || "";
-      const brand = ["cosmo", "fusion", "opus", "signature"].find(b => lastTopic.toLowerCase().includes(b));
-      if (brand && !combined.toLowerCase().includes(brand)) {
-        combined = combined.replace(PRONOUN_SUBST, (_m, pre) => `${pre}${brand}`);
-      }
-    }
-    return combined;
-  }
 
   // ── API call throttle ──
   // Phân loại topic (aiJudge/aiAnalyze): chặn 15s vì heuristic+RAG đã lo được
   // Câu hỏi khách (Q&A): chỉ chặn 2s để lọc spam từ speech partial, khách hỏi là phải trả lời
   let lastAiCallAt = 0;
   let lastQaCallAt = 0;
-  function canCallAi(): boolean {
-    const now = Date.now();
-    if (now - lastAiCallAt < 15000) return false;
-    lastAiCallAt = now;
-    return true;
-  }
   function canCallQa(): boolean {
     const now = Date.now();
     if (now - lastQaCallAt < 2000) return false;
@@ -2399,219 +1579,81 @@ async function startServer() {
           return;
         }
         if (cmd.type === "analyze" && cmd.text?.trim()) {
+          // ── Một tầng duy nhất: Claude đọc câu nói, trả về câu trả lời + ảnh ──
+          // Trước đây có heuristic + RAG + aiJudge + aiAnalyze chấm điểm trước.
+          // Đã bỏ: Claude hiểu ngữ nghĩa tốt hơn hẳn, và nhiều tầng chồng nhau
+          // sinh ra mâu thuẫn (heuristic chọn một đằng, Claude chọn một nẻo).
           const ctx = cmd.currentTopic || undefined;
           const latest = autocorrectSpeech((cmd.latest || "").trim());
           cmd.text = autocorrectSpeech(cmd.text);
           const mem = getMemory(ws);
+          const questionText = latest || cmd.text;
 
-          // Try latest alone first — if it matches a topic well, use it directly
-          const latestWords = latest.split(/\s+/).filter(w => w.length > 1);
-          let analyzeText = latest;
-          const hasPronounRef = PRONOUN_REF.test(latest);
-          const needsContext = latestWords.length <= 3 || hasPronounRef;
-          if (latest && needsContext && mem.utterances.length > 0) {
-            const quickCheck = heuristicAnalyze(latest, ctx);
-            if (quickCheck.result.confidence < 0.4 || hasPronounRef) {
-              analyzeText = buildContextFromMemory(ws, latest);
-            }
-          }
-
-          // Step 1: Show loading
           ws.send(JSON.stringify({ type: "analyzing" }));
 
-          // Step 2: Run heuristic + RAG in parallel (no API calls)
-          const fast = analyzeText
-            ? heuristicAnalyze(analyzeText, ctx)
-            : heuristicAnalyze(cmd.text, ctx);
-          const ragText = analyzeText || cmd.text.trim().split(/\s+/).slice(-15).join(" ");
-          const rag = await ragAnalyze(ragText, ctx);
-
-          // Step 3: Minimum confidence gate — if no clear match, keep current topic
-          let skipAnalysis = false;
-          const rawQuestion = latest || analyzeText || cmd.text;
-          const earlyLotCheck = /lô\s*(?:số\s*)?\d+|bao\s*nhiêu\s*lô|mấy\s*lô|rổ\s*hàng|lô\s*đất|lô\s*nào|thuộc\s*mẫu|diện\s*tích\s*lô/i.test(rawQuestion);
-          // Higher threshold when switching away from current topic
-          const isSwitching = ctx && fast.result.topic !== ctx;
-          const minConf = isSwitching ? 0.35 : 0.25;
-          const tooWeak = fast.result.confidence < minConf && ctx;
-          // Câu hỏi VÀ yêu cầu thông tin đều phải đi tiếp để AI trả lời, dù không match topic.
-          // Yêu cầu thông tin = không có động từ hiển thị nhưng có nhắc tới dự án
-          // ("chi tiết pháp lý dự án"). Trước đây cổng này chỉ xét isQuestion nên
-          // chặn mất cả lớp câu đó trước khi tới tầng Q&A.
-          const isDisplayCommand = DISPLAY_VERB.test(rawQuestion);
-          const isInfoRequest = !isDisplayCommand && !!fast.hasProjectWord;
-          const needsAnswer = isQuestion(rawQuestion) || isInfoRequest;
-          if ((fast.result.topic === "Chủ đề khác" || tooWeak) && ctx && !earlyLotCheck && !needsAnswer) {
-            ws.send(JSON.stringify({ type: "analysis", engine: "skip", topic: ctx, summary: ctx, keywords: [], confidence: 0, relatedTopics: [], knowledge: [] }));
-            addToMemory(ws, latest || cmd.text, ctx);
-            skipAnalysis = true;
+          // Chặn spam từ bản ghi tạm của nhận dạng giọng nói
+          if (!canCallQa()) {
+            ws.send(JSON.stringify({ type: "analysis", engine: "throttled", topic: ctx || "", summary: "", keywords: [], confidence: 0, relatedTopics: [], knowledge: [], answerOnly: true, phase: "final" }));
+            return;
           }
 
-          // (out-of-scope check moved to after finalResult)
+          // Tra bảng lô đưa vào làm dữ kiện — Claude vẫn là bên quyết định câu trả lời,
+          // nhưng khỏi phải tự dò trong danh sách 50 lô (dễ đọc nhầm số)
+          const lotFact = lookupLotFact(questionText);
+          const history = mem.transcript.map(m => `${m.role}: ${m.text}`);
+          const q = lotFact ? `${questionText}\n\n[Dữ kiện tra được từ rổ hàng: ${lotFact}]` : questionText;
+          const smart = await generateAnswer(q, ctx || "(chưa hiển thị gì)", history);
 
-          if (!skipAnalysis) {
-          // Step 4: Decide final result — minimize API calls
-          let finalResult: { engine: string; result: any } | null = null;
-          const ragTopic = rag?.result?.topic || fast.result.topic;
-
-          if (fast.result.topic === ragTopic) {
-            // Both agree → trust, no API call
-            finalResult = { engine: "rag+heuristic", result: { ...fast.result, confidence: Math.max(fast.result.confidence, rag?.result?.confidence || 0) } };
-          } else if (fast.result.confidence >= 0.4) {
-            // Heuristic reasonably confident → trust it (lowered from 0.5)
-            finalResult = { engine: fast.engine, result: fast.result };
-          } else if (rag && rag.result.confidence > fast.result.confidence + 0.2) {
-            // RAG is significantly more confident → trust RAG
-            finalResult = { engine: "rag", result: rag.result };
-          } else if (rag && canCallAi()) {
-            // Disagree, both uncertain → AI judge (throttled)
-            const judge = await aiJudge(analyzeText || cmd.text, fast.result.topic, ragTopic, ctx);
-            finalResult = judge || { engine: fast.engine, result: fast.result };
-          } else if (!rag && fast.result.confidence < 0.2 && canCallAi()) {
-            // RAG failed, heuristic very weak → AI analyze (throttled, lowered from 0.3)
-            const ai = await aiAnalyze(cmd.text, ctx);
-            finalResult = ai || { engine: fast.engine, result: fast.result };
-          } else {
-            // Fallback: use whichever is more confident between heuristic and RAG
-            if (rag && rag.result.confidence > fast.result.confidence) {
-              finalResult = { engine: "rag", result: rag.result };
-            } else {
-              finalResult = { engine: fast.engine, result: fast.result };
-            }
+          if (!smart) {
+            // Claude lỗi/hết quota → giữ nguyên màn hình, đừng để TV trống
+            console.warn(`[Phân tích] Claude không trả kết quả cho: "${questionText.slice(0, 60)}"`);
+            ws.send(JSON.stringify({ type: "analysis", engine: "error", topic: ctx || "", summary: "", keywords: [], confidence: 0, relatedTopics: [], knowledge: [], answer: lotFact, answerOnly: true, phase: "final" }));
+            addToMemory(ws, questionText, ctx || "");
+            return;
           }
 
-          const finalTopic = finalResult.result.topic;
-          const knowledge = getTopicKnowledge(finalTopic);
+          let aiTopic = smart.showImages ? smart.topic : null;
+          let aiImages = smart.showImages ? smart.images : [];
 
-          // TV chỉ đổi ảnh MỘT LẦN, sau khi phân tích xong.
-          // Trước đây có giai đoạn "fast": hiện ngay ảnh heuristic đoán (0.5s) rồi Claude
-          // ghi đè sau — nhưng thực tế trên màn hình là ảnh nhảy hai lần, khó chịu hơn là chờ.
-          // Lệnh hiển thị đơn giản vẫn ~0.6s vì không gọi AI; chỉ câu cần suy nghĩ mới chờ lâu.
-          const questionText = latest || analyzeText || cmd.text;
-          // needsAnswer tính ở cổng SKIP phía trên (câu hỏi HOẶC yêu cầu thông tin)
-          const willCallAi = needsAnswer && !fast.mentionsOffTopic;
-
-          // Q&A: only call API if question + topic has knowledge + throttle OK
-          let answer: string | null = null;
-          const isLotQuestion = /lô\s*(?:số\s*)?\d+|bao\s*nhiêu\s*lô|mấy\s*lô|rổ\s*hàng|lô\s*đất|lô\s*nào|thuộc\s*mẫu|diện\s*tích\s*lô/i.test(questionText);
-          // Tra bảng lô — nhanh (0.5s) và miễn phí, nhưng CHỈ dùng làm câu trả lời
-          // trọn vẹn khi khách hỏi thuần về lô. Câu ghép ("lô 12 mẫu gì, tổng sàn
-          // cosmo bao nhiêu") thì đưa kết quả này cho Claude trả lời nốt vế sau.
-          let lotBrandTopic: string | null = null;
-          let lotFact: string | null = null;
-          if (isLotQuestion) {
-            const lotMatch = questionText.match(/lô\s*(?:số\s*)?(\d+)/i);
-            if (lotMatch) {
-              const lotNum = parseInt(lotMatch[1]);
-              const lot = LOT_DATA.find(l => l.lot === lotNum);
-              if (lot) {
-                const brand = lotModelToBrand(lot.model);
-                // Không dùng markdown: TV render text thuần, dấu ** sẽ hiện nguyên xi
-                lotFact = `Lô ${lot.lot}: ${lot.model}, đất ${lot.landArea}m², sàn ${lot.floorArea}m².`;
-                // Find exterior topic for this brand to show images
-                const brandLower = brand.toLowerCase();
-                const exteriorTopic = topicsData?.topics.find(t => t.id.startsWith("ssot__") && t.name.toLowerCase() === brandLower);
-                if (exteriorTopic) lotBrandTopic = exteriorTopic.name;
-              } else {
-                lotFact = `Không tìm thấy lô số ${lotNum} trong rổ hàng. Dự án có 50 lô (số 1-50).`;
-              }
-            } else {
-              // General lot question
-              const brandCounts: Record<string, number> = {};
-              for (const l of LOT_DATA) {
-                const b = lotModelToBrand(l.model);
-                brandCounts[b] = (brandCounts[b] || 0) + 1;
-              }
-              const summary = Object.entries(brandCounts).map(([b, c]) => `${b}: ${c} lô`).join(", ");
-              lotFact = `Rổ hàng gồm ${LOT_DATA.length} lô: ${summary}.`;
-            }
-          }
-          // Bảng lô chỉ có: mẫu nhà, diện tích đất, diện tích sàn. Khách hỏi thứ khác
-          // (giá, phòng ngủ, tầng, pháp lý...) thì phải để Claude trả lời, nếu không
-          // sẽ đọc vanh vách diện tích trong khi khách hỏi giá.
-          const asksBeyondLotTable = /giá|tiền|tỷ|phòng|tầng|tiện ích|pháp lý|sổ|hướng|nội thất|ngoại thất|thang máy|so sánh/i.test(questionText);
-          // Câu ghép = có dấu phẩy hoặc liên từ nối hai ý → cần Claude trả lời đầy đủ.
-          // KHÔNG dùng \b với từ tiếng Việt có dấu: \bvà\b không bao giờ khớp vì "à"
-          // không phải ký tự word trong JS (xem ghi chú tương tự ở CLAUSE_BREAK).
-          const isCompoundQuestion = /[,;]|(?:^|\s)(và|còn|hoặc|nữa)(?=\s|$)/i.test(questionText) || asksBeyondLotTable;
-          if (lotFact && !isCompoundQuestion) answer = lotFact;
-          // ── GIAI ĐOẠN 2: Claude tinh chỉnh — chọn topic + file ảnh cụ thể ──
-          let aiTopic: string | null = null;
-          let aiImages: string[] = [];
-          // Bỏ qua AI khi heuristic đã chắc chắn ngoài phạm vi (bitcoin, bóng đá...) — tiết kiệm API
-          if (!answer && willCallAi && canCallQa()) {
-            const history = mem.transcript.map(m => `${m.role}: ${m.text}`);
-            // Đưa kết quả tra bảng lô làm dữ kiện đã biết để Claude không phải tra lại
-            const q = lotFact ? `${questionText}\n\n[Dữ kiện đã tra được từ rổ hàng: ${lotFact}]` : questionText;
-            const smart = await generateAnswer(q, finalTopic, history);
-            if (smart) {
-              answer = smart.answer;
-              if (smart.showImages) {
-                if (smart.topic) aiTopic = smart.topic;
-                aiImages = smart.images;
-              }
-            }
-          }
-          // Lưới an toàn: Claude lỗi/bị chặn mà đã tra được lô → vẫn trả lời phần đó
-          if (!answer && lotFact) answer = lotFact;
-
-          // Khách nhắc từ 2 mẫu nhà trở lên → luôn ghép ảnh của TỪNG mẫu, tính bằng code.
-          // Chỉ ghi đè khi ảnh Claude chọn chưa phủ hết các mẫu được nhắc tới —
-          // nếu Claude đã tự ghép đúng thì tôn trọng lựa chọn của nó.
+          // Nhắc ≥2 mẫu nhà → ghép ảnh từng mẫu bằng code (Claude làm việc này
+          // không ổn định: lúc ghép đủ, lúc chỉ ra một mẫu)
           const cmpImages = buildComparisonImages(questionText);
           if (cmpImages) {
             const brandsIn = (list: string[]) => new Set(
               list.map(p => (p.match(/(cosmo|fusion|opus|signature|cashmere)/i)?.[1] || "").toLowerCase()).filter(Boolean)
             );
-            // Khách có nêu phòng cụ thể không? "so sánh BẾP cosmo với fusion" thì phải
-            // chiếu bếp; còn "so sánh cosmo với fusion" trần trụi là so cả căn nhà →
-            // chỉ chiếu ngoại thất, đừng trộn tủ quần áo với giường ngủ vì không đối chiếu được.
             const namesARoom = ROOM_WORDS.test(questionText);
-            const claudeCoversLess = brandsIn(aiImages).size < brandsIn(cmpImages).size;
-            if (claudeCoversLess || !namesARoom) {
+            if (brandsIn(aiImages).size < brandsIn(cmpImages).size || !namesARoom) {
               aiImages = cmpImages;
-              aiTopic = null; // ảnh trải nhiều mẫu, không quy về một topic nào
+              aiTopic = null;
             }
           }
 
-          // ── [OUT-OF-SCOPE] Báo ngoài phạm vi khi heuristic không match keyword nào ──
-          // Để tắt tính năng này: xóa block if/else bên dưới, giữ lại chỉ nội dung trong else
-          const heuristicWeak = fast.result.confidence < 0.15;
-          const ragOnly = finalResult.engine === "rag";
-          // Đã có câu trả lời từ AI (dựa trên kiến thức dự án) → không phải out-of-scope
-          const isOutOfScope = !isLotQuestion && !answer && (fast.mentionsOffTopic || (!ctx && heuristicWeak && ragOnly));
-          if (isOutOfScope) {
-            ws.send(JSON.stringify({ type: "analysis", engine: "out-of-scope", topic: finalTopic, summary: "", keywords: [], confidence: 0, relatedTopics: [], knowledge: [], outOfScope: true }));
-          } else {
-            // Lọc ảnh theo từ khóa: "diện tích" → chỉ hiện ảnh sơ đồ diện tích
-            let imageFilter: string | undefined;
-            const qLower = (latest || analyzeText || cmd.text).toLowerCase();
-            if (qLower.includes("diện tích") || qLower.includes("dien tich") || qLower.includes("m2") || qLower.includes("mét vuông")) {
-              imageFilter = "dien-tich";
-            }
-            // Ưu tiên topic: lô→brand (tra bảng) > AI tự chọn > heuristic/RAG
-            // Câu hỏi có answer mà không chọn được ảnh minh họa → chỉ trả lời, giữ ảnh cũ
-            const imageTopic = lotBrandTopic || aiTopic;
-            const answerOnly = !!answer && isQuestion(questionText) && !imageTopic && aiImages.length === 0;
-            const topicOverride = imageTopic || finalResult.result.topic;
-            // Ảnh trải nhiều mẫu nhà → báo cho UI biết đang so sánh những mẫu nào,
-            // để cột Phân tích không hiện trơ trọi tên một mẫu gây hiểu nhầm
-            const models = modelNamesOf(aiImages);
-            ws.send(JSON.stringify({
-              type: "analysis", engine: finalResult.engine, ...finalResult.result,
-              topic: topicOverride, knowledge, answer, imageFilter, answerOnly,
-              // Danh sách file ảnh Claude chọn — ghi đè ảnh của topic (có thể ghép nhiều topic)
-              images: aiImages.length > 0 ? aiImages : undefined,
-              compareOf: models.length > 1 ? models : undefined,
-              phase: "final",
-            }));
-          }
-          // ── [END OUT-OF-SCOPE] ──
+          const finalTopic = aiTopic || ctx || "";
+          const knowledge = getTopicKnowledge(finalTopic);
+          // Không chọn được ảnh nào → chỉ trả lời, giữ nguyên ảnh đang chiếu
+          const answerOnly = !aiTopic && aiImages.length === 0;
+          const models = modelNamesOf(aiImages);
 
-          // Save to conversation memory — cả lời khách lẫn câu trả lời của máy
-          addToMemory(ws, latest || cmd.text, finalTopic);
-          if (answer) addAnswerToMemory(ws, answer);
-          } // end if (!skipAnalysis)
+          ws.send(JSON.stringify({
+            type: "analysis",
+            engine: "claude",
+            topic: finalTopic,
+            summary: finalTopic,
+            keywords: [],
+            confidence: 1,
+            relatedTopics: [],
+            knowledge,
+            answer: smart.answer,
+            answerOnly,
+            outOfScope: smart.outOfScope,
+            images: aiImages.length > 0 ? aiImages : undefined,
+            compareOf: models.length > 1 ? models : undefined,
+            phase: "final",
+          }));
+
+          addToMemory(ws, questionText, finalTopic);
+          if (smart.answer) addAnswerToMemory(ws, smart.answer);
         }
       } catch {}
     });
@@ -2653,12 +1695,17 @@ async function startServer() {
 
   app.get("/api/learn-status", (_req, res) => res.json({ analyzing, progress, cached: Object.keys(cache).length }));
 
+  // Dùng để thử nhanh bằng curl; giao diện đi qua WebSocket chứ không gọi đây
   app.post("/api/analyze", async (req, res) => {
     const { text } = req.body;
     if (!text?.trim()) return res.status(400).json({ error: "empty" });
-    const { engine, result } = await analyzeText(text);
-    const knowledge = searchKnowledge(text);
-    res.json({ ok: true, engine, knowledge, ...result });
+    const smart = await generateAnswer(text, "(chưa hiển thị gì)", []);
+    if (!smart) return res.status(503).json({ error: "AI không trả kết quả" });
+    res.json({
+      ok: true, engine: "claude", topic: smart.topic, summary: smart.topic,
+      answer: smart.answer, images: smart.images, outOfScope: smart.outOfScope,
+      knowledge: searchKnowledge(text),
+    });
   });
 
   app.get("/api/knowledge", (_req, res) => {
@@ -2811,7 +1858,6 @@ Quy tắc:
     console.log(`🧠  Claude: ${process.env.ANTHROPIC_API_KEY ? "✓ (primary)" : "✗"}`);
     console.log(`🧠  Gemini: ${process.env.GEMINI_API_KEY ? "✓ (fallback + embedding)" : "✗"}`);
     console.log(`📊  ${Object.keys(cache).length} topics cached`);
-    console.log(`🔍  ${embeddingsCache.length} RAG embeddings`);
     console.log(`📚  ${Object.keys(knowledgeBase).length} topics with knowledge`);
     console.log(`\n💡  POST /api/learn → AI tự học keywords + đọc kiến thức`);
     console.log(`💡  Thêm file .md vào folder chủ đề → tự nhận diện kiến thức`);
