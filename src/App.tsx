@@ -86,11 +86,17 @@ export default function App() {
     return base;
   }, [latestAnalysis, topics.data]);
 
-  // Default topic on first load
+  // Ảnh mở đầu: ngoại thất Cosmo Gen 2.
+  // (Trước đây trỏ vào "vi_tri" — chủ đề cũ đã bị bỏ khi chuyển sang SSOT, nên
+  //  màn hình mở lên trống trơn chứ không phải hiện sai chủ đề.)
   const defaultSetRef = useRef(false);
   useEffect(() => {
     if (defaultSetRef.current || !topics.data?.topics.length) return;
-    const def = topics.data.topics.find(t => t.path === "vi_tri");
+    const list = topics.data.topics;
+    const def =
+      list.find(t => t.name === "Cosmo Gen 2" && t.images.length > 0) ||
+      // Dự phòng nếu mẫu này bị đổi tên: lấy chủ đề ngoại thất (tên 1 cấp) đầu tiên có ảnh
+      list.find(t => t.name.split(" - ").length === 1 && t.images.length > 0);
     if (def) {
       setActiveTopic(def);
       setSlideIdx(0);
