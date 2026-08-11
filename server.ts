@@ -1229,8 +1229,9 @@ function warnDeadTopicRefs() {
   const names = topicsData.topics.map(t => t.name);
   const refs: { ten: string; kieu: "exact" | "prefix"; dungO: string }[] = [
     { ten: "Cosmo Gen 2", kieu: "exact", dungO: "ảnh mở đầu trên TV (App.tsx)" },
-    { ten: "Vị trí", kieu: "exact", dungO: "heuristicAnalyze — ưu tiên/hạ điểm câu hỏi vị trí" },
-    { ten: "Ngoại thất", kieu: "prefix", dungO: "heuristicAnalyze — hạ điểm khi khách hỏi nội thất" },
+    // "Vị trí" và "Ngoại thất" đã bỏ khỏi danh sách này: khối code dùng chúng
+    // đã được xoá, nên không còn gì để cảnh báo. Thêm mục mới vào đây mỗi khi
+    // viết cứng một tên chủ đề, để nó không âm thầm chết như lần trước.
   ];
   const chet = refs.filter(r =>
     r.kieu === "exact" ? !names.includes(r.ten) : !names.some(n => n.startsWith(r.ten))
@@ -1692,68 +1693,10 @@ function heuristicAnalyze(text: string, currentTopic?: string): { engine: string
     }
   }
 
-  // ── Vị trí penalty: penalize when user asks about a specific topic, not project location ──
-  const INTERIOR_WORDS = [
-    // Thiết bị bếp
-    "tủ lạnh", "tủ bếp", "bếp gas", "bếp từ", "bếp điện", "lò vi sóng", "lò nướng",
-    "máy hút mùi", "máy rửa chén", "máy rửa bát", "máy xay", "máy lọc nước",
-    "máy pha cà phê", "máy pha cafe", "máy nướng bánh", "máy sấy bát", "máy hấp",
-    "nồi cơm", "nồi chiên", "nồi chiên không dầu", "nồi hấp", "chảo", "xoong", "nồi",
-    "bồn rửa", "chậu rửa", "kệ bếp", "kệ chén", "giá chén", "bàn bếp", "quầy bar", "quầy bếp",
-    "ấm đun nước", "bình nước nóng", "bếp", "nhà bếp", "nấu ăn", "nấu nướng", "bếp núc",
-    // Nội thất khác
-    "bàn ăn", "ghế", "sofa", "giường", "tủ quần áo", "kệ", "đèn", "quạt",
-    "máy giặt", "máy lạnh", "điều hòa", "bồn tắm", "lavabo",
-    "nội thất", "thiết bị", "đồ dùng",
-    // Phòng & cấu trúc
-    "phòng ngủ", "phòng khách", "phòng tắm", "ban công", "wc", "toilet", "cầu thang",
-    // Bổ sung: vật dụng & cấu trúc nhà
-    "vòi sen", "bồn cầu", "máy nước nóng", "bình nóng lạnh", "máy sấy tóc",
-    "rèm cửa", "rèm", "màn cửa", "sàn gỗ", "sàn nhà", "gạch lát", "trần nhà",
-    "cửa kính", "cửa sổ", "cửa chính", "lan can", "tay vịn", "hành lang",
-    "gương", "thảm", "ổ cắm", "công tắc", "ổ điện",
-    "tivi", "tủ giày", "kệ sách", "kệ trang trí", "đèn chùm", "đèn led",
-  ];
-  const AMENITY_WORDS = [
-    "hồ bơi", "bể bơi", "sân thể thao", "sân bóng", "cầu lông", "bóng rổ",
-    "sân chơi", "khu vui chơi", "cổng vào", "cổng chính", "lối vào",
-    "công viên", "sân chơi trẻ em", "phòng gym", "gym",
-    "quán cà phê", "quán cafe", "coffee", "landmark",
-    "camera giám sát", "khóa thông minh", "an ninh",
-  ];
-  const EXTERIOR_WORDS = [
-    "mặt tiền", "phối cảnh", "kiến trúc", "ngoại thất", "mái nhà",
-    "sân vườn", "hàng rào", "tường rào", "facade",
-  ];
-  const PROXIMITY_WORDS = ["gần", "xung quanh", "khoảng cách", "bao xa", "cách bao", "xa không", "gần không", "gần đây", "ngoại khu", "liên kết vùng", "kết nối"];
-
-  const mentionsInterior = INTERIOR_WORDS.some(w => lower.includes(w));
-  const mentionsProximity = PROXIMITY_WORDS.some(w => lower.includes(w));
-  const mentionsAmenity = !mentionsProximity && AMENITY_WORDS.some(w => lower.includes(w));
-  const mentionsExterior = !mentionsProximity && EXTERIOR_WORDS.some(w => lower.includes(w));
-
-  const penalizeViTri = () => { for (const s of scored) if (s.name === "Vị trí") s.score = Math.max(1, Math.floor(s.score * 0.1)); };
-
-  if (mentionsInterior) {
-    penalizeViTri();
-    for (const s of scored) if (s.name.startsWith("Ngoại thất")) s.score = Math.max(1, Math.floor(s.score * 0.2));
-  } else if (mentionsAmenity || mentionsExterior) {
-    penalizeViTri();
-  } else {
-    const STRONG_LOCATION = ["quận", "đường", "bản đồ", "ban do", "địa chỉ", "dia chi", "ở đâu", "o dau", "nằm ở", "phường", "khu vực", "gần đây", "xung quanh", "phú định", "quận 8", "quận 7", "bệnh viện", "benh vien", "chợ", "trường học", "truong hoc", "siêu thị", "sieu thi", "gần không", "gan khong", "khoảng cách", "khoang cach", "xa không", "xa khong", "bao xa", "công viên", "cong vien", "nhà thờ", "nha tho", "ngân hàng", "ngan hang", "trạm xe buýt", "bến xe", "sân bay", "tiện ích"];
-    const WEAK_LOCATION = ["dự án", "du an", "hướng", "gần"];
-    const hasStrongLocation = STRONG_LOCATION.some(w => lower.includes(w));
-    const hasWeakLocation = WEAK_LOCATION.some(w => lower.includes(w));
-    const viTriTopic = scored.find(s => s.name === "Vị trí");
-    const bestNonViTri = scored.filter(s => s.name !== "Vị trí").sort((a, b) => b.score - a.score)[0];
-    if (hasStrongLocation) {
-      // Strong location words → keep Vị trí score
-    } else if (hasWeakLocation && (!bestNonViTri || (viTriTopic && viTriTopic.score > bestNonViTri.score))) {
-      // Weak location word + Vị trí already winning → keep it
-    } else {
-      penalizeViTri();
-    }
-  }
+  // Ghi chú: trước đây có khối "Vị trí penalty" (~60 dòng) hạ điểm chủ đề "Vị trí"
+  // và "Ngoại thất" tùy theo khách hỏi nội thất/tiện ích/vị trí. Cả hai chủ đề đó
+  // biến mất khi chuyển sang dùng riêng SSOT, nên khối này không chạy từ lúc đó.
+  // Đã xoá; warnDeadTopicRefs() sẽ báo nếu lại xuất hiện tên chủ đề không tồn tại.
 
   scored.sort((a, b) => b.score - a.score || (b.hasImages ? 1 : 0) - (a.hasImages ? 1 : 0) || b.ratio - a.ratio || a.depth - b.depth);
 
