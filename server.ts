@@ -1995,6 +1995,8 @@ VÍ DỤ ĐỘ DÀI ĐÚNG:
 - "Cosmo Gen 2: 4 phòng ngủ, 3 phòng tắm, 6 tầng có thang máy." (14 chữ)
 - "Lô 50 giá 11.47 tỷ gói Air, 11.8 tỷ gói Max." (12 chữ)
 - "Sàn Cosmo Gen 2 từ 186 đến 249 m², phổ biến 217 m²." (13 chữ)
+- So sánh 2 mẫu: bỏ chữ "Gen" nếu vẫn rõ, dùng dấu ; ngăn hai vế —
+  "Cosmo 5m, 4 phòng ngủ; Fusion 4m, 3 phòng ngủ; đều 6 tầng có thang máy." (15 chữ)
 SAI (quá dài): "Dạ Cosmo Gen 2 có 4 phòng ngủ ạ: phòng ngủ ông bà ở tầng 2 lửng, Master Suite ở tầng 4... Anh/chị muốn xem chi tiết không ạ?"
 
 QUY TẮC CHỌN HÌNH ẢNH CHIẾU LÊN TV:
