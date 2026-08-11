@@ -93,14 +93,22 @@ export default function App() {
   useEffect(() => {
     if (defaultSetRef.current || !topics.data?.topics.length) return;
     const list = topics.data.topics;
+    // Ba tầng dự phòng — mỗi tầng chỉ dùng khi tầng trên không còn tồn tại,
+    // để không bao giờ lặp lại cảnh màn hình mở lên trống trơn
+    const withImages = (t: Topic) => t.images.length > 0;
     const def =
-      list.find(t => t.name === "Cosmo Gen 2" && t.images.length > 0) ||
-      // Dự phòng nếu mẫu này bị đổi tên: lấy chủ đề ngoại thất (tên 1 cấp) đầu tiên có ảnh
-      list.find(t => t.name.split(" - ").length === 1 && t.images.length > 0);
+      list.find(t => t.name === "Cosmo Gen 2" && withImages(t))                    // 1. đúng mẫu mong muốn
+      || list.find(t => t.name.split(" - ").length === 1 && withImages(t))         // 2. ngoại thất bất kỳ
+      || list.find(withImages);                                                    // 3. bất kỳ chủ đề nào có ảnh
     if (def) {
+      if (def.name !== "Cosmo Gen 2") {
+        console.warn(`[Ảnh mở đầu] Không tìm thấy "Cosmo Gen 2", dùng tạm "${def.name}". Kiểm tra lại tên chủ đề trong SSOT.`);
+      }
       setActiveTopic(def);
       setSlideIdx(0);
       defaultSetRef.current = true;
+    } else {
+      console.warn("[Ảnh mở đầu] Không có chủ đề nào chứa ảnh — kiểm tra thư mục SSOT.");
     }
   }, [topics.data]);
 

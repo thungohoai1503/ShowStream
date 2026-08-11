@@ -1211,8 +1211,35 @@ function rebuild(): TopicsData {
   const totalKnowledge = Object.values(knowledgeBase).reduce((s, entries) => s + entries.length, 0);
   topicsData = { at: new Date().toISOString(), total: allTopics.length, totalImages, totalKnowledge, topics: allTopics };
   console.log(`[Scan] ${allTopics.length} topics, ${totalImages} images, ${totalKnowledge} knowledge docs`);
+  warnDeadTopicRefs();
   saveKnowledgeBase();
   return topicsData;
+}
+
+/**
+ * Cảnh báo khi code trỏ vào tên chủ đề KHÔNG còn tồn tại.
+ *
+ * Vì sao cần: ảnh mở đầu từng trỏ vào chủ đề "vi_tri", bị bỏ khi chuyển sang
+ * dùng riêng SSOT. Không ai báo lỗi — màn hình chỉ lặng lẽ mở lên trống. Kiểm
+ * lại thì thấy 4/5 tên viết cứng trong code đã chết, kéo theo cả mảng logic
+ * chấm điểm không bao giờ chạy. Kiểu hỏng này im lặng nên phải chủ động soi.
+ */
+function warnDeadTopicRefs() {
+  if (!topicsData) return;
+  const names = topicsData.topics.map(t => t.name);
+  const refs: { ten: string; kieu: "exact" | "prefix"; dungO: string }[] = [
+    { ten: "Cosmo Gen 2", kieu: "exact", dungO: "ảnh mở đầu trên TV (App.tsx)" },
+    { ten: "Vị trí", kieu: "exact", dungO: "heuristicAnalyze — ưu tiên/hạ điểm câu hỏi vị trí" },
+    { ten: "Ngoại thất", kieu: "prefix", dungO: "heuristicAnalyze — hạ điểm khi khách hỏi nội thất" },
+  ];
+  const chet = refs.filter(r =>
+    r.kieu === "exact" ? !names.includes(r.ten) : !names.some(n => n.startsWith(r.ten))
+  );
+  if (!chet.length) return;
+  console.warn(`[Kiểm tra] ${chet.length}/${refs.length} chủ đề được code tham chiếu nhưng KHÔNG còn tồn tại — logic liên quan sẽ không bao giờ chạy:`);
+  for (const r of chet) {
+    console.warn(`   • "${r.ten}" (${r.kieu === "exact" ? "tên chính xác" : "tiền tố"}) — dùng ở: ${r.dungO}`);
+  }
 }
 
 // ─── Background analysis ───
