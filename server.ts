@@ -9,6 +9,8 @@ import chokidar from "chokidar";
 import { WebSocketServer, WebSocket } from "ws";
 import http from "http";
 import { createRequire } from "module";
+import { isJunkUtterance } from "./junk-filter.ts";
+import { needsSmartModel } from "./model-router.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
 
@@ -247,6 +249,10 @@ function claude(): Anthropic | null {
 // Model tiers: SMART = trả lời khách + OCR (chất lượng), FAST = phân loại/vision hàng loạt (rẻ, nhanh)
 const CLAUDE_SMART = "claude-opus-5";
 const CLAUDE_FAST = "claude-haiku-4-5";
+// Dự phòng khi Claude lỗi/hết quota. Gom vào một hằng số vì trước đây 4 chỗ đều
+// ghi cứng "gemini-2.0-flash" — Google gỡ model đó thì cả 4 chỗ chết cùng lúc mà
+// không ai biết, do đây là nhánh dự phòng nên bình thường không chạy tới.
+const GEMINI_FALLBACK = "gemini-3.5-flash";
 
 /**
  * Trích khối JSON đầu tiên từ output của AI.
@@ -496,7 +502,7 @@ Giữ nguyên tên riêng tiếng Anh (Cosmo, Fusion, Opus, Signature). Dùng " 
   try {
     const ai = gemini();
     const r = await retryGemini(() => ai.models.generateContent({
-      model: "gemini-2.0-flash",
+      model: GEMINI_FALLBACK,
       contents: namePrompt,
       config: { responseMimeType: "application/json", temperature: 0 },
     }));
@@ -582,7 +588,7 @@ Không bỏ sót thông tin. Nếu có bảng giá, số liệu thì giữ nguy�
         try {
           const ai = gemini();
           const r = await retryGemini(() => ai.models.generateContent({
-            model: "gemini-2.0-flash",
+            model: GEMINI_FALLBACK,
             contents: [{ role: "user", parts: [
               { text: ocrPrompt },
               { inlineData: { mimeType: "application/pdf", data: b64 } },
@@ -1088,6 +1094,32 @@ function buildCatalog(): string {
 const ROOM_WORDS = /phòng khách|phòng ngủ|phòng tắm|phòng ăn|phòng thờ|phòng học|bếp|gara|garage|sân thượng|ban công|sảnh|terrace|nội thất|vệ sinh|wc|tầng/i;
 
 /** Danh sách mẫu nhà mà bộ ảnh đang trải qua — để UI nói rõ "đang so sánh A với B" */
+/**
+ * Xen kẽ ảnh giữa các mẫu nhà: Cosmo → Fusion → Cosmo → Fusion...
+ *
+ * Vì sao: gom theo mẫu (3 ảnh Cosmo rồi 3 ảnh Fusion) khiến slideshow 5 giây/ảnh
+ * mất 15 giây đầu chỉ chiếu Cosmo — nhìn vào tưởng thiếu hẳn mẫu kia. Xen kẽ thì
+ * ngay ảnh thứ hai đã thấy đối chiếu, và bấm phím 1-2 là so được cặp cùng phòng.
+ */
+function interleaveByModel(images: string[]): string[] {
+  if (images.length < 2) return images;
+  const groups = new Map<string, string[]>();
+  for (const img of images) {
+    const model = (img.match(/Mẫu nhà [^/]+/) || ["?"])[0];
+    if (!groups.has(model)) groups.set(model, []);
+    groups.get(model)!.push(img);
+  }
+  if (groups.size < 2) return images;
+  const lists = [...groups.values()];
+  const out: string[] = [];
+  for (let i = 0; out.length < images.length; i++) {
+    let added = false;
+    for (const l of lists) if (i < l.length) { out.push(l[i]); added = true; }
+    if (!added) break;
+  }
+  return out;
+}
+
 function modelNamesOf(images: string[]): string[] {
   if (!topicsData || !images.length) return [];
   const models = topicsData.topics.filter(t => t.name.split(" - ").length === 1);
@@ -1172,8 +1204,62 @@ const ANSWER_MAX_WORDS = 20;
 const MAX_DISPLAY_IMAGES = 9;
 
 // ─── Q&A: Generate answer — Opus 5 với full catalog + structured output ───
-interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[]; outOfScope: boolean }
-async function generateAnswer(question: string, topicName: string, conversation: string[] = []): Promise<SmartAnswer | null> {
+// engine: con nào thật sự trả lời. Trước đây cột phân tích luôn ghi "claude" kể cả
+// khi Claude lỗi và Gemini đỡ — nhìn màn hình không biết đang chạy bằng gì.
+interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[]; outOfScope: boolean; engine: string }
+
+// Cache 1 giờ có dùng được không. Nếu API từ chối tham số ttl (đổi tên, gỡ beta,
+// tài khoản không bật) thì tự lùi về cache 5 phút mặc định và không thử lại nữa.
+// Có lớp này vì lúc viết, tài khoản đang hết quota nên không kiểm chứng được
+// đường thành công — không muốn một tham số sai làm chết TOÀN BỘ câu trả lời.
+let cache1hOk = true;
+
+/**
+ * Gọi Claude với danh mục dự án được cache.
+ *
+ * ttl 1 giờ thay vì 5 phút mặc định: danh mục nhét vào prompt nặng ~53k token.
+ * Với cache 5 phút, hai câu hỏi cách nhau hơn 5 phút là phải GHI LẠI cache
+ * (giá 1.25× input) chứ không phải đọc (0.1×) — đắt hơn hơn 12 lần. Showroom có
+ * lúc vắng khách cả buổi, và lúc dev sửa code rồi mới thử cũng vậy. Ghi cache 1h
+ * đắt gấp đôi ghi 5 phút, nhưng chỉ ghi 1 lần/giờ thay vì mỗi câu.
+ */
+async function callClaudeCached(cl: Anthropic, systemPrompt: string, userMsg: string, model: string) {
+  const body = (ttl1h: boolean) => ({
+    model,
+    // Opus 5: thinking bật mặc định và tính vào max_tokens → cần headroom
+    max_tokens: 2048,
+    system: [{
+      type: "text",
+      text: systemPrompt,
+      cache_control: ttl1h ? { type: "ephemeral", ttl: "1h" } : { type: "ephemeral" },
+    }],
+    messages: [{ role: "user", content: userMsg }],
+  }) as any;
+
+  if (cache1hOk) {
+    try {
+      return await cl.messages.create(body(true), {
+        headers: { "anthropic-beta": "extended-cache-ttl-2025-04-11" },
+      });
+    } catch (e: any) {
+      const msg = String(e?.message || "");
+      // Chỉ lùi khi lỗi đúng là do tham số cache — lỗi hết tiền/quá tải thì ném tiếp
+      const doCache = e?.status === 400 && /ttl|cache_control|beta/i.test(msg);
+      if (!doCache) throw e;
+      cache1hOk = false;
+      console.warn(`[Cache] API không nhận ttl 1 giờ, lùi về cache 5 phút: ${msg.slice(0, 120)}`);
+    }
+  }
+  return cl.messages.create(body(false));
+}
+/**
+ * @param question  câu gửi cho AI, có thể đã được nối thêm dữ kiện tra được
+ * @param cauGoc    câu khách nói nguyên bản, CHỈ dùng để chọn model. Phải tách ra
+ *                  vì dữ kiện lô nối vào làm câu dài thêm và có dấu phẩy, khiến
+ *                  "lô 12 mẫu gì" bị chấm là câu khó — trong khi đó lại là câu dễ
+ *                  nhất, đáp án đã tra sẵn bằng code rồi.
+ */
+async function generateAnswer(question: string, topicName: string, conversation: string[] = [], cauGoc?: string): Promise<SmartAnswer | null> {
   const systemPrompt = `Bạn là trợ lý bán hàng bất động sản dự án Ny'ah Phú Định, hiển thị trên TV showroom. Khách nói chuyện với sales, hệ thống nghe và bạn trả lời + chọn hình ảnh minh họa.
 
 QUY TẮC TRẢ LỜI — VIẾT CHO MÀN HÌNH TV, KHÔNG PHẢI ĐOẠN VĂN:
@@ -1222,21 +1308,33 @@ ${buildCatalog()}`;
     : "";
   const userMsg = `${convContext}Chủ đề TV đang hiển thị: ${topicName}\nCÂU HỎI KHÁCH HÀNG: ${question}`;
 
+  // Câu dễ (tra một con số đã có sẵn) đưa Haiku — đọc cache rẻ hơn Opus ~15 lần.
+  // Câu so sánh / tư vấn / dựa vào ngữ cảnh vẫn để Opus.
+  const dungOpus = needsSmartModel(cauGoc || question, conversation.length > 0);
+  const modelDau = dungOpus ? CLAUDE_SMART : CLAUDE_FAST;
+  console.log(`[Model] ${dungOpus ? "KHÓ → Opus" : "dễ  → Haiku"}: "${question.slice(0, 50)}"`);
+
   // Claude primary
   try {
     const cl = claude();
     if (cl) {
-      const r = await cl.messages.create({
-        model: CLAUDE_SMART,
-        // Opus 5: thinking bật mặc định và tính vào max_tokens → cần headroom
-        max_tokens: 2048,
-        system: [{ type: "text", text: systemPrompt, cache_control: { type: "ephemeral" } } as any],
-        messages: [{ role: "user", content: userMsg }],
-      });
+      let modelDaDung = modelDau;
+      let r = await callClaudeCached(cl, systemPrompt, userMsg, modelDau);
       // Opus 5: content[0] có thể là thinking block → tìm text block
-      const textBlock = r.content.find((b: any) => b.type === "text");
-      const text = textBlock?.type === "text" ? textBlock.text : "";
-      const p = extractJson(text);
+      let textBlock = r.content.find((b: any) => b.type === "text");
+      let text = textBlock?.type === "text" ? textBlock.text : "";
+      let p = extractJson(text);
+
+      // Haiku trả về không dùng được → hỏi lại Opus. Thà tốn thêm một lượt gọi
+      // còn hơn để màn hình trống trước mặt khách.
+      if (!p?.answer && modelDau === CLAUDE_FAST) {
+        console.warn(`[Q&A] Haiku không trả JSON dùng được cho "${question.slice(0, 40)}" → hỏi lại Opus`);
+        modelDaDung = CLAUDE_SMART;
+        r = await callClaudeCached(cl, systemPrompt, userMsg, CLAUDE_SMART);
+        textBlock = r.content.find((b: any) => b.type === "text");
+        text = textBlock?.type === "text" ? textBlock.text : "";
+        p = extractJson(text);
+      }
       {
         if (p?.answer) {
           // Validate topic AI chọn có tồn tại thật (tránh bịa tên)
@@ -1257,18 +1355,19 @@ ${buildCatalog()}`;
           const ansText = String(p.answer).trim();
           const wordCount = ansText.split(/\s+/).filter(Boolean).length;
           if (wordCount > ANSWER_MAX_WORDS) console.warn(`[Q&A] Câu trả lời ${wordCount} chữ (giới hạn ${ANSWER_MAX_WORDS}): "${ansText.slice(0, 70)}..."`);
-          console.log(`[Q&A] "${question}" → ${wordCount} chữ, topic=${validTopic} imgs=${validImages.length} show=${!!p.showImages} (${cacheInfo})`);
+          console.log(`[Q&A] "${question}" → ${wordCount} chữ, topic=${validTopic} imgs=${validImages.length} show=${!!p.showImages} (${modelDaDung}, ${cacheInfo})`);
           return {
             answer: ansText,
             topic: validTopic,
             showImages: !!p.showImages && (!!validTopic || validImages.length > 0),
             outOfScope: !!p.outOfScope,
             images: validImages,
+            engine: modelDaDung,
           };
         }
       }
       // JSON parse fail nhưng có text → dùng text làm answer
-      if (text.trim()) return { answer: text.trim(), topic: null, showImages: false, images: [], outOfScope: false };
+      if (text.trim()) return { answer: text.trim(), topic: null, showImages: false, images: [], outOfScope: false, engine: modelDaDung };
     }
   } catch (e: any) {
     console.error(`[Q&A] Claude error:`, e.message?.slice(0, 150));
@@ -1278,14 +1377,15 @@ ${buildCatalog()}`;
     const ai = gemini();
     const r = await retryGemini(() =>
       ai.models.generateContent({
-        model: "gemini-2.0-flash",
+        model: GEMINI_FALLBACK,
         contents: `${systemPrompt}\n\n${userMsg}`,
       })
     );
     const raw = (r.text || "").trim();
     const p = extractJson(raw);
-    if (p?.answer) return { answer: String(p.answer).trim(), topic: null, showImages: false, images: [], outOfScope: !!p.outOfScope };
-    if (raw) return { answer: raw, topic: null, showImages: false, images: [], outOfScope: false };
+    console.warn(`[Q&A] Claude không dùng được → trả lời bằng ${GEMINI_FALLBACK} (chỉ có chữ, không đổi ảnh)`);
+    if (p?.answer) return { answer: String(p.answer).trim(), topic: null, showImages: false, images: [], outOfScope: !!p.outOfScope, engine: GEMINI_FALLBACK };
+    if (raw) return { answer: raw, topic: null, showImages: false, images: [], outOfScope: false, engine: GEMINI_FALLBACK };
   } catch (e: any) {
     console.error(`[Q&A] Gemini fallback error:`, e.message?.slice(0, 100));
   }
@@ -1589,6 +1689,13 @@ async function startServer() {
           const mem = getMemory(ws);
           const questionText = latest || cmd.text;
 
+          // Lọc tiếng đệm TRƯỚC khi báo "đang phân tích" — khỏi nháy màn hình
+          // vì một câu mà đằng nào cũng không gọi API
+          if (isJunkUtterance(questionText)) {
+            console.log(`[Bỏ qua] "${questionText.slice(0, 40)}" — không phải câu hỏi, không gọi API`);
+            return;
+          }
+
           ws.send(JSON.stringify({ type: "analyzing" }));
 
           // Chặn spam từ bản ghi tạm của nhận dạng giọng nói
@@ -1602,7 +1709,7 @@ async function startServer() {
           const lotFact = lookupLotFact(questionText);
           const history = mem.transcript.map(m => `${m.role}: ${m.text}`);
           const q = lotFact ? `${questionText}\n\n[Dữ kiện tra được từ rổ hàng: ${lotFact}]` : questionText;
-          const smart = await generateAnswer(q, ctx || "(chưa hiển thị gì)", history);
+          const smart = await generateAnswer(q, ctx || "(chưa hiển thị gì)", history, questionText);
 
           if (!smart) {
             // Claude lỗi/hết quota → giữ nguyên màn hình, đừng để TV trống
@@ -1634,10 +1741,12 @@ async function startServer() {
           // Không chọn được ảnh nào → chỉ trả lời, giữ nguyên ảnh đang chiếu
           const answerOnly = !aiTopic && aiImages.length === 0;
           const models = modelNamesOf(aiImages);
+          // Ảnh trải nhiều mẫu → xen kẽ để không mất 15 giây đầu chỉ thấy một mẫu
+          if (models.length > 1) aiImages = interleaveByModel(aiImages);
 
           ws.send(JSON.stringify({
             type: "analysis",
-            engine: "claude",
+            engine: smart.engine,
             topic: finalTopic,
             summary: finalTopic,
             keywords: [],
@@ -1702,7 +1811,7 @@ async function startServer() {
     const smart = await generateAnswer(text, "(chưa hiển thị gì)", []);
     if (!smart) return res.status(503).json({ error: "AI không trả kết quả" });
     res.json({
-      ok: true, engine: "claude", topic: smart.topic, summary: smart.topic,
+      ok: true, engine: smart.engine, topic: smart.topic, summary: smart.topic,
       answer: smart.answer, images: smart.images, outOfScope: smart.outOfScope,
       knowledge: searchKnowledge(text),
     });
@@ -1773,7 +1882,7 @@ Quy tắc:
         try {
           const ai = gemini();
           const r = await retryGemini(() => ai.models.generateContent({
-            model: "gemini-2.0-flash",
+            model: GEMINI_FALLBACK,
             contents: [{ role: "user", parts: [
               { text: classifyPrompt },
               { inlineData: { mimeType: mime, data: b64 } },

@@ -48,6 +48,34 @@ function capImages<T extends { images: string[] }>(topic: T): T {
   return { ...topic, images: picked };
 }
 
+/**
+ * Góc trên bên phải của ảnh sáng hay tối — dùng để chọn màu chữ tiêu đề khi
+ * tiêu đề phải đè lên ảnh (ảnh đứng, không còn khoảng trống bên trên).
+ *
+ * Vì sao phải đo: 25/189 ảnh rơi vào diện đè, độ sáng góc trải từ 111 (phòng
+ * tắm tối) đến 244 (nền trời ảnh ngoại thất). Một màu chữ cố định sẽ chìm ở
+ * khoảng một nửa số ảnh — chữ trắng mất hút trên nền trời, chữ đen mất hút
+ * trong phòng tắm tối.
+ */
+function cornerIsLight(img: HTMLImageElement): boolean {
+  try {
+    const c = document.createElement("canvas");
+    c.width = 40;
+    c.height = 10;
+    const cx = c.getContext("2d", { willReadFrequently: true });
+    if (!cx || !img.naturalWidth) return true;
+    const w = img.naturalWidth * 0.45;   // vùng chữ chiếm chưa tới nửa bề ngang
+    const h = img.naturalHeight * 0.1;
+    cx.drawImage(img, img.naturalWidth - w, 0, w, h, 0, 0, 40, 10);
+    const d = cx.getImageData(0, 0, 40, 10).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    return sum / (d.length / 4) > 150;
+  } catch {
+    return true; // ảnh khác nguồn làm "bẩn" canvas → cứ coi như nền sáng
+  }
+}
+
 export default function App() {
   const dg = useDeepgram();
   const topics = useTopics();
@@ -285,6 +313,8 @@ export default function App() {
 
   // TV layout: compute image position + margins based on actual image dimensions
   const [tvLayout, setTvLayout] = useState({ top: 0, imgH: 0, bottom: 0 });
+  // Góc trên bên phải của ảnh đang chiếu có sáng không — quyết định màu chữ tiêu đề
+  const [tvTitleOnLight, setTvTitleOnLight] = useState(true);
 
   const computeTvLayout = useCallback((img: HTMLImageElement) => {
     const root = containerRef.current;
@@ -313,6 +343,7 @@ export default function App() {
     }
 
     setTvLayout({ top, imgH: H - top - bottom, bottom });
+    setTvTitleOnLight(cornerIsLight(img));
   }, []);
 
   // Recalculate layout on resize
@@ -340,9 +371,9 @@ export default function App() {
 
     return (
       <div ref={containerRef} className="tv-root" style={cssVars}>
-        {/* [OUT-OF-SCOPE] Ẩn ảnh/title trên TV khi ngoài phạm vi */}
-        {!latestAnalysis?.outOfScope && (
-        <>
+        {/* Câu ngoài phạm vi dự án thì chỉ đổi phần chữ bên dưới, ảnh giữ nguyên —
+            khách quay sang nói chuyện riêng vài câu mà TV tắt trắng thì sales mất
+            luôn cái đang chỉ trỏ. Ảnh cũ cứ để đó, không ảnh hưởng gì. */}
         {/* Blurred background — full-screen darkened version of the current image */}
         {imgSrc && (
           <div className="tv-bg" style={{ backgroundImage: `url(${imgSrc})` }} />
@@ -385,15 +416,22 @@ export default function App() {
           </div>
         )}
 
-        {/* Tiêu đề — trong khoảng trống bên trên, gióng phải, canh giữa dọc */}
-        {tvLayout.top > 10 && activeTopic && (
-          <div className="tv-title-area">
+        {/* Tiêu đề của ĐÚNG tấm ảnh đang chiếu — gióng phải, canh giữa dọc.
+            Ảnh đứng lấp gần hết chiều cao thì tvLayout.top = 0, trước đây tiêu đề
+            biến mất hẳn. Nhưng khi so sánh hai mẫu, đây chính là thứ để khách biết
+            đang nhìn Cosmo hay Fusion — nên hết chỗ thì in mờ lên góc trên của ảnh,
+            màu chữ đảo theo nền sáng/tối để lúc nào cũng đọc được. */}
+        {activeTopic && currentTopicName && (
+          <div
+            className={
+              tvLayout.top > 10
+                ? "tv-title-area"
+                : `tv-title-area tv-title-overlay ${tvTitleOnLight ? "on-light" : "on-dark"}`
+            }
+          >
             <span className="tv-title-text">{currentTopicName}</span>
           </div>
         )}
-        </>
-        )}
-        {/* [END OUT-OF-SCOPE] */}
 
         {/* [OUT-OF-SCOPE] Thông báo ngoài phạm vi trên TV — xóa block này để tắt */}
         {latestAnalysis?.outOfScope && (
@@ -410,8 +448,6 @@ export default function App() {
           </div>
         )}
 
-        {/* [OUT-OF-SCOPE] Ẩn bottom area trên TV khi ngoài phạm vi */}
-        {!latestAnalysis?.outOfScope && (
         <div className="tv-bottom-area">
           {activeTopic && (
             <>
@@ -434,9 +470,6 @@ export default function App() {
             </>
           )}
         </div>
-        )}
-        {/* [END OUT-OF-SCOPE] */}
-
 
         {/* Pause indicator */}
         {!autoSlide && displayTopic?.images.length! > 1 && (
@@ -559,8 +592,7 @@ export default function App() {
         <div className="panel right-panel">
           {activeTopic ? (
             <>
-              {/* [OUT-OF-SCOPE] Ẩn topic header khi ngoài phạm vi */}
-              {!latestAnalysis?.outOfScope && (
+              {/* Ngoài phạm vi vẫn giữ nguyên chủ đề + ảnh đang chiếu, xem chú thích ở TV mode */}
               <div className="topic-header">
                 <div>
                   <h2>{currentTopicName}</h2>
@@ -599,8 +631,6 @@ export default function App() {
                   </div>
                 )}
               </div>
-              )}
-              {/* [END OUT-OF-SCOPE] */}
 
               {/* [OUT-OF-SCOPE] Thông báo ngoài phạm vi — xóa block này để tắt */}
               {latestAnalysis?.outOfScope && (
@@ -616,8 +646,6 @@ export default function App() {
                 </div>
               )}
 
-              {/* [OUT-OF-SCOPE] Ẩn ảnh/knowledge khi ngoài phạm vi */}
-              {!latestAnalysis?.outOfScope && (
               <div className="img-container">
                 {prevImage && (
                   <img
@@ -647,11 +675,7 @@ export default function App() {
                   <p style={{ opacity: 0.3 }}>Chưa có hình ảnh</p>
                 )}
               </div>
-              )}
-              {/* [END OUT-OF-SCOPE] */}
 
-              {/* [OUT-OF-SCOPE] Ẩn thumbnail khi ngoài phạm vi */}
-              {!latestAnalysis?.outOfScope && (
               <div className="thumb-strip">
                 {displayTopic!.images.map((img, i) => (
                   <div
@@ -665,8 +689,6 @@ export default function App() {
                   </div>
                 ))}
               </div>
-              )}
-              {/* [END OUT-OF-SCOPE] */}
             </>
           ) : (
             <div className="empty-display">
