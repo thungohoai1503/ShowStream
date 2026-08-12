@@ -5,3 +5,8 @@ dist/
 
 # Đáp án đã lưu — riêng từng máy, tự dựng lại khi chạy, không cần theo dõi
 answer-cache.json
+
+# Bản sao 6 tài liệu OneDrive trước khi chuyển sang SSOT. Thừa: lịch sử git ở
+# commit de3d7c4 đã giữ nguyên vẹn chúng, lấy lại bằng:
+#   git show de3d7c4:knowledge-base.json
+knowledge-base.onedrive-backup.json

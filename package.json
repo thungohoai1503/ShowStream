@@ -12,6 +12,7 @@
     "test:junk": "tsx scripts/test-junk-filter.mts",
     "test:router": "tsx scripts/test-model-router.mts",
     "test:cache": "tsx scripts/test-cache-rule.mts",
+    "test:autocorrect": "tsx scripts/test-autocorrect.mts",
     "check": "npm run check:regex && tsc --noEmit"
   },
   "dependencies": {

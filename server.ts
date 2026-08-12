@@ -12,6 +12,7 @@ import { createRequire } from "module";
 import { isJunkUtterance } from "./junk-filter.ts";
 import { needsSmartModel, phuThuocNguCanh, phuThuocKhachHang } from "./model-router.ts";
 import { MAX_DISPLAY_IMAGES } from "./shared-config.ts";
+import { autocorrectSpeech } from "./autocorrect.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
@@ -292,103 +293,7 @@ function extractJson(text: string): any | null {
 
 
 
-// Auto-correct: fix common speech recognition errors for product names
-const AUTOCORRECT: [RegExp, string][] = [
-  // Cosmo Gen 2
-  [/cosmo\s*sen\s*2/gi, "cosmo gen 2"],
-  [/cốt\s*mô\s*gen\s*2/gi, "cosmo gen 2"],
-  [/cốt\s*mô\s*sen\s*2/gi, "cosmo gen 2"],
-  [/cos\s*mo\s*gen\s*2/gi, "cosmo gen 2"],
-  [/cosmo\s*thế\s*hệ\s*thứ\s*hai/gi, "cosmo gen 2"],
-  [/cosmo\s*thế\s*hệ\s*thứ\s*2/gi, "cosmo gen 2"],
-  [/cosmo\s*thế\s*hệ\s*2/gi, "cosmo gen 2"],
-  // Cosmo Gen 1
-  [/cosmo\s*sen\s*1/gi, "cosmo gen 1"],
-  [/cốt\s*mô\s*gen\s*1/gi, "cosmo gen 1"],
-  [/cốt\s*mô\s*sen\s*1/gi, "cosmo gen 1"],
-  [/cos\s*mo\s*gen\s*1/gi, "cosmo gen 1"],
-  [/cosmo\s*thế\s*hệ\s*(?:đầu\s*tiên|thứ\s*nhất|thứ\s*1)/gi, "cosmo gen 1"],
-  [/cosmo\s*thế\s*hệ\s*1/gi, "cosmo gen 1"],
-  // Fusion Gen 5
-  [/phu\s*s[iơ]n\s*gen\s*5/gi, "fusion gen 5"],
-  [/fusion\s*sen\s*5/gi, "fusion gen 5"],
-  [/fu\s*sion\s*gen\s*5/gi, "fusion gen 5"],
-  [/fusion\s*thế\s*hệ\s*(?:thứ\s*năm|thứ\s*5)/gi, "fusion gen 5"],
-  [/fusion\s*thế\s*hệ\s*5/gi, "fusion gen 5"],
-  // Fusion Gen 4
-  [/phu\s*s[iơ]n\s*gen\s*4/gi, "fusion gen 4"],
-  [/fusion\s*sen\s*4/gi, "fusion gen 4"],
-  [/fu\s*sion\s*gen\s*4/gi, "fusion gen 4"],
-  [/fusion\s*thế\s*hệ\s*(?:thứ\s*tư|thứ\s*4)/gi, "fusion gen 4"],
-  [/fusion\s*thế\s*hệ\s*4/gi, "fusion gen 4"],
-  [/few\s*sion/gi, "fusion"],
-  // Opus
-  [/ô\s*pút/gi, "opus"],
-  [/ô\s*bớt/gi, "opus"],
-  [/o\s*pus/gi, "opus"],
-  // Signature
-  [/xích\s*nê\s*chơ/gi, "signature"],
-  [/sig\s*na\s*ture/gi, "signature"],
-  [/xích\s*nhà\s*chơ/gi, "signature"],
-  [/xích\s*nà\s*chơ/gi, "signature"],
-  [/xích\s*nơ\s*chơ/gi, "signature"],
-  [/xích\s*nê\s*cho/gi, "signature"],
-  [/xích\s*nê\s*giơ/gi, "signature"],
-  [/xích\s*nết\s*chơ/gi, "signature"],
-  [/xích\s*nê$/gim, "signature"],
-  [/sích\s*nê\s*chơ/gi, "signature"],
-  [/sic\s*nê\s*chơ/gi, "signature"],
-  [/síc\s*nê\s*chơ/gi, "signature"],
-  [/si\s*nê\s*chơ/gi, "signature"],
-  [/sai\s*nơ\s*chơ/gi, "signature"],
-  [/sai\s*na\s*chơ/gi, "signature"],
-  [/xig\s*na\s*chơ/gi, "signature"],
-  [/xig\s*nê\s*chơ/gi, "signature"],
-  // Mẫu nhà theo chiều ngang / từ khóa đặc biệt
-  [/ngang\s*5\s*m(?:ét|[éeê]t(?:r|re|er)?)?/gi, "cosmo gen 2"],
-  [/5\s*m(?:ét|[éeê]t(?:r|re|er)?)?\s*ngang/gi, "cosmo gen 2"],
-  [/nhà\s*5\s*m(?:ét|[éeê]t(?:r|re|er)?)?/gi, "cosmo gen 2"],
-  [/ngang\s*4\s*m(?:ét|[éeê]t(?:r|re|er)?)?/gi, "fusion gen 5"],
-  [/4\s*m(?:ét|[éeê]t(?:r|re|er)?)?\s*ngang/gi, "fusion gen 5"],
-  [/nhà\s*4\s*m(?:ét|[éeê]t(?:r|re|er)?)?/gi, "fusion gen 5"],
-  [/khởi\s*nghiệp/gi, "opus"],
-  [/nhà\s*khởi\s*nghiệp/gi, "opus"],
-  [/mẫu\s*khởi\s*nghiệp/gi, "opus"],
-  // Ny'ah Phú Định
-  [/nia\s*phú\s*định/gi, "ny'ah phú định"],
-  [/ny\s*a\s*phú\s*định/gi, "ny'ah phú định"],
-  // Common room names → expand to full topic name
-  [/mát\s*xơ\s*xúyt/gi, "master suite"],
-  [/mát\s*tơ\s*suit/gi, "master suite"],
-  [/mas?\s*tơ/gi, "master suite"],
-  [/\bmaster\b(?!\s*suite)/gi, "master suite"],
-  [/\bphòng ngủ chính\b/gi, "master suite"],
-  [/\bban công\b/gi, "ban công"],
-  [/\bmặt tiền\b/gi, "mặt tiền"],
-  // ── "Gen" bị nghe nhầm ──
-  // Chuẩn hoá nốt tên hãng còn sót, để luật gen bên dưới bắt được
-  // ("cốt mô J 2" → "cosmo J 2" → "cosmo gen 2")
-  [/cốt\s*mô/gi, "cosmo"],
-  [/cos\s*mo/gi, "cosmo"],
-  // Micro hay nghe "cosmo" thành "cotsmall" / "cot small" / "cốt smôl" / "cot smoll".
-  // Không đụng "cột" (ộ không nằm trong tập nguyên âm) nên "cột nhà" giữ nguyên.
-  [/c[oôố]t\s*s?m[aoăâôơ]+l+/gi, "cosmo"],
-  [/phu\s*s[iơ]n/gi, "fusion"],
-  [/fu\s*sion/gi, "fusion"],
-  // Có tên hãng đứng trước thì chắc chắn là "gen": "cosmo Zen 2", "Fusion J5",
-  // "fusion ren 4". Bắt buộc có hãng để không đụng "vòi sen 2" trong phòng tắm.
-  [/(cosmo|fusion|opus|signature|cashmere)\s*(?:gen|j|zen|ren|sen|jen|gien|den)\s*(\d)/gi, "$1 gen $2"],
-  // Không có tên hãng thì chỉ sửa "sen N", và né trường hợp đang nói về vòi sen
-  [/(?<!vòi\s)(?<!sen\s)\bsen\s*(\d)/gi, "gen $1"],
-];
-
-function autocorrectSpeech(text: string): string {
-  let result = text;
-  for (const [pattern, replacement] of AUTOCORRECT) {
-    result = result.replace(pattern, replacement);
-  }
-  return result;
-}
+// AUTOCORRECT + autocorrectSpeech đã tách sang autocorrect.ts để test được
 
 
 
@@ -660,6 +565,59 @@ function scanMarkdownFiles(dir: string, topicPath: string, recurse = true): Know
   return entries;
 }
 
+/**
+ * Quét tài liệu .md trong SSOT — nguồn kiến thức DUY NHẤT kể từ nay.
+ *
+ * Trước đây đọc từ hai thư mục OneDrive (01_NyAh-PhuDinh, 02_Villa-Nyah). Đã bỏ
+ * hẳn theo yêu cầu: SSOT trên Google Drive là nguồn duy nhất, tránh cảnh cùng một
+ * thông tin nằm hai nơi rồi lệch nhau.
+ *
+ * BỎ QUA thread_history.md: đó là log hội thoại nội bộ (tên người, email, ngày
+ * giờ), không phải tài liệu dự án. Nạp vào chỉ tốn token và làm nhiễu câu trả
+ * lời. Muốn nạp thì xóa dòng kiểm tra BO_QUA bên dưới.
+ *
+ * BA TÀI LIỆU CHƯA CÓ TRONG SSOT (mất khi bỏ OneDrive):
+ *   - Giấy phép xây dựng căn #11 (Thửa 431)
+ *   - NPD#11, 2024-05-17, 243.GPXD-UBND
+ *   - Tiện ích xung quanh dự án
+ * Khách hỏi pháp lý hoặc tiện ích quanh dự án sẽ không có câu trả lời cho tới
+ * khi ba file này được chép vào SSOT.
+ */
+const BO_QUA_MD = /^thread_history\.md$/i;
+
+function readKnowledgeSSOT() {
+  if (!SSOT_DIR || !fs.existsSync(SSOT_DIR)) return;
+  let soFile = 0;
+  const di = (dir: string, nhanh: string) => {
+    let entries: fs.Dirent[];
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      const fp = path.join(dir, e.name);
+      if (e.isDirectory()) { di(fp, nhanh || e.name); continue; }
+      if (!e.name.toLowerCase().endsWith(".md")) continue;
+      if (BO_QUA_MD.test(e.name)) continue;
+      let content = "";
+      try { content = fs.readFileSync(fp, "utf-8").trim(); } catch { continue; }
+      if (!content) continue;
+      const titleMatch = content.match(/^#\s+(.+)/m);
+      // Gom theo thư mục cấp 1 của SSOT để giao diện biết tài liệu thuộc mảng nào
+      const key = `ssot-kb/${nhanh || "chung"}`;
+      const list = knowledgeBase[key] || (knowledgeBase[key] = []);
+      list.push({
+        file: e.name,
+        title: titleMatch ? titleMatch[1].trim() : e.name.replace(/\.md$/i, ""),
+        content,
+        at: new Date().toISOString(),
+      });
+      soFile++;
+      console.log(`[Kiến thức/SSOT] ${e.name} (${content.length} ký tự) ← ${nhanh}`);
+    }
+  };
+  di(SSOT_DIR, "");
+  if (soFile === 0) console.warn("[Kiến thức/SSOT] Không tìm thấy file .md nào (đã bỏ qua thread_history.md)");
+  saveKnowledgeBase();
+}
+
 function readKnowledge(topicPath: string, dir: string) {
   const entries = scanMarkdownFiles(dir, topicPath, false);
   if (entries.length) {
@@ -906,14 +864,8 @@ let topicsData: TopicsData | null = null;
 function rebuild(): TopicsData {
   knowledgeBase = {};
   const allTopics: Topic[] = [];
-  // Read knowledge .md files from SOURCE_DIRS (no image topics)
-  for (const dir of SOURCE_DIRS) {
-    const oldTopics = scan(dir);
-    for (const t of oldTopics) {
-      const tDir = path.join(dir, t.path);
-      if (fs.existsSync(tDir)) readKnowledge(t.path, tDir);
-    }
-  }
+  // Kiến thức chỉ lấy từ SSOT. Hai thư mục OneDrive đã bỏ hẳn.
+  readKnowledgeSSOT();
   // Only SSOT topics for image display
   const ssotTopics = scanSSOT();
   allTopics.push(...ssotTopics);
@@ -965,15 +917,9 @@ async function analyzeAll() {
   if (analyzing) return;
   analyzing = true;
 
-  // Phase 1: Read all markdown knowledge from SOURCE_DIRS
+  // Phase 1: đọc tài liệu .md — chỉ từ SSOT
   progress = { total: 0, done: 0, current: "", phase: "knowledge" };
-  for (const dir of SOURCE_DIRS) {
-    const oldTopics = scan(dir);
-    for (const t of oldTopics) {
-      const tDir = path.join(dir, t.path);
-      if (fs.existsSync(tDir)) readKnowledge(t.path, tDir);
-    }
-  }
+  readKnowledgeSSOT();
 
   // Phase 2: Vision analysis (SSOT topics only)
   const ssotTopics = scanSSOT();
@@ -1534,8 +1480,8 @@ async function startServer() {
   loadCache();
   loadKnowledgeBase();
   rebuild();
-  // Convert any existing PDFs to .md, then rebuild
-  Promise.all(SOURCE_DIRS.map(d => convertAllPdfs(d))).then(counts => {
+  // OCR các file PDF sẵn có thành .md — chỉ trong SSOT, cùng nguồn với .md
+  Promise.all((SSOT_DIR ? [SSOT_DIR] : []).map(d => convertAllPdfs(d))).then(counts => {
     const n = counts.reduce((a, b) => a + b, 0);
     if (n > 0) { console.log(`[PDF] Converted ${n} PDF(s) to .md`); rebuild(); }
   }).catch(() => {});
@@ -1577,9 +1523,11 @@ async function startServer() {
     console.log(`[Auto-Learn] Done! ${done}/${needLearn.length} topics learned`);
   })();
 
-  // ── File watcher — auto-detect .md and .pdf knowledge files in SOURCE_DIRS ──
+  // ── Theo dõi tài liệu .md/.pdf — CHỈ trong SSOT ──
+  // Trước đây theo dõi hai thư mục OneDrive. Đã bỏ: kiến thức giờ chỉ lấy từ SSOT,
+  // để watcher chạy trên OneDrive thì file cũ ở đó lại lén quay về knowledgeBase.
   const pending = new Map<string, ReturnType<typeof setTimeout>>();
-  for (const sourceDir of SOURCE_DIRS) {
+  for (const sourceDir of (SSOT_DIR ? [SSOT_DIR] : [])) {
     if (!fs.existsSync(sourceDir)) continue;
     const watcher = chokidar.watch(sourceDir, {
       ignoreInitial: true, depth: 10,
@@ -1591,7 +1539,8 @@ async function startServer() {
       const ext = path.extname(fp).toLowerCase();
       const isMd = ext === ".md";
       const isPdf = ext === ".pdf";
-      if (!isMd && !isPdf) return; // Only watch knowledge files, images come from SSOT
+      if (!isMd && !isPdf) return; // Chỉ quan tâm tài liệu; ảnh đã có luồng riêng
+      if (isMd && BO_QUA_MD.test(path.basename(fp))) return; // thread_history.md là log chat
 
       const segments = rel.split("/");
       let topicPath = segments[0];
@@ -1606,13 +1555,13 @@ async function startServer() {
         if (isPdf) {
           const mdPath = await convertPdfToMd(fp);
           if (mdPath) {
-            readKnowledge(topicPath, path.join(sourceDir, topicPath));
+            readKnowledgeSSOT();
             rebuild();
             broadcast({ type: "topics-updated", data: topicsData });
             broadcast({ type: "knowledge-updated", topicPath, count: (cache[topicPath]?.knowledge || []).length });
           }
         } else if (isMd) {
-          readKnowledge(topicPath, path.join(sourceDir, topicPath));
+          readKnowledgeSSOT();
           rebuild();
           broadcast({ type: "topics-updated", data: topicsData });
           broadcast({ type: "knowledge-updated", topicPath, count: (cache[topicPath]?.knowledge || []).length });
@@ -1678,6 +1627,16 @@ async function startServer() {
   const DEEPGRAM_KEY = process.env.DEEPGRAM_API_KEY || "";
   const deepgramConnections = new WeakMap<WebSocket, WebSocket>();
 
+  // Âm thanh tới TRƯỚC khi kết nối Deepgram kịp mở thì giữ tạm ở đây.
+  //
+  // Vì sao cần: trình duyệt bật máy ghi âm rồi mới bảo server mở kết nối. Máy ghi
+  // âm nhả chunk đầu sau 250 ms, còn mở kết nối tới Deepgram mất ~790 ms (đo thật)
+  // — tức là 3 chunk đầu bị vứt. Chunk đầu tiên chứa phần đầu định dạng WebM; mất
+  // nó thì cả luồng sau thành dữ liệu vô nghĩa, Deepgram không đọc được chữ nào.
+  // Kết nối vẫn báo "Connected" nên nhìn log tưởng đang chạy tốt.
+  const audioChoSan = new WeakMap<WebSocket, Buffer[]>();
+  const MAX_CHUNK_CHO = 60;   // ~15 giây; quá mức này là kết nối hỏng chứ không phải chậm
+
   function startDeepgram(clientWs: WebSocket) {
     if (!DEEPGRAM_KEY) {
       clientWs.send(JSON.stringify({ type: "error", message: "DEEPGRAM_API_KEY not set" }));
@@ -1694,7 +1653,16 @@ async function startServer() {
     deepgramConnections.set(clientWs, dgWs);
 
     dgWs.on("open", () => {
-      console.log("[Deepgram] Connected");
+      // Đẩy phần âm thanh đã giữ tạm ĐÚNG THỨ TỰ trước khi nhận chunk mới —
+      // chunk đầu chứa phần đầu định dạng WebM, thiếu nó là hỏng cả luồng
+      const cho = audioChoSan.get(clientWs);
+      if (cho?.length) {
+        for (const chunk of cho) dgWs.send(chunk);
+        console.log(`[Deepgram] Connected — đẩy tiếp ${cho.length} chunk đã giữ tạm`);
+      } else {
+        console.log("[Deepgram] Connected");
+      }
+      audioChoSan.delete(clientWs);
       clientWs.send(JSON.stringify({ type: "deepgram-ready" }));
     });
 
@@ -1703,6 +1671,11 @@ async function startServer() {
         const resp = JSON.parse(data.toString());
         if (resp.type === "Results") {
           const alt = resp.channel?.alternatives?.[0];
+          // Ghi lại bản nghe cuối để so được Deepgram với Web Speech bằng số liệu
+          // thật thay vì cảm giác. Chỉ ghi bản final, bỏ bản tạm cho đỡ rối log.
+          if (alt?.transcript && resp.is_final) {
+            console.log(`[Nghe/deepgram] "${alt.transcript}" (tin cậy ${(alt.confidence || 0).toFixed(2)})`);
+          }
           if (alt && alt.transcript) {
             clientWs.send(JSON.stringify({
               type: "transcript",
@@ -1736,6 +1709,7 @@ async function startServer() {
       dg.close();
     }
     deepgramConnections.delete(clientWs);
+    audioChoSan.delete(clientWs);   // dừng giữa chừng thì bỏ phần đang giữ tạm
   }
 
   // ── WebSocket ──
@@ -1751,6 +1725,17 @@ async function startServer() {
         const dg = deepgramConnections.get(ws);
         if (dg && dg.readyState === WebSocket.OPEN) {
           dg.send(msg);
+        } else if (dg) {
+          // Kết nối đang mở dở → giữ tạm, đẩy đi khi mở xong (xem audioChoSan)
+          const cho = audioChoSan.get(ws) || [];
+          if (cho.length < MAX_CHUNK_CHO) {
+            cho.push(msg as Buffer);
+            audioChoSan.set(ws, cho);
+          } else if (cho.length === MAX_CHUNK_CHO) {
+            console.warn(`[Deepgram] Giữ tạm quá ${MAX_CHUNK_CHO} chunk mà chưa mở được — bỏ phần sau`);
+            cho.push(msg as Buffer); // vượt ngưỡng, không nhận thêm nữa
+            audioChoSan.set(ws, cho);
+          }
         }
         return;
       }
@@ -1771,6 +1756,13 @@ async function startServer() {
           // Đã bỏ: Claude hiểu ngữ nghĩa tốt hơn hẳn, và nhiều tầng chồng nhau
           // sinh ra mâu thuẫn (heuristic chọn một đằng, Claude chọn một nẻo).
           const ctx = cmd.currentTopic || undefined;
+          // Ghi bản nghe THÔ trước khi sửa lỗi, kèm tên engine, để so được hai bộ
+          // nhận dạng bằng số liệu. Engine suy ra từ việc có kết nối Deepgram hay
+          // không — Web Speech chạy hẳn trong trình duyệt, không qua server.
+          const engineNghe = deepgramConnections.has(ws) ? "deepgram" : "webspeech";
+          const nghoTho = ((cmd.latest || cmd.text) || "").trim();
+          if (nghoTho) console.log(`[Nghe/${engineNghe}] "${nghoTho}"`);
+
           const latest = autocorrectSpeech((cmd.latest || "").trim());
           cmd.text = autocorrectSpeech(cmd.text);
           const mem = getMemory(ws);
