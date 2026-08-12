@@ -19,11 +19,9 @@ const pdfParse = require("pdf-parse");
 
 dotenv.config();
 
-const ROOT = path.resolve(import.meta.dirname, "../../");
-const SOURCE_DIRS = [
-  path.join(ROOT, "01_NyAh-PhuDinh"),
-  path.join(ROOT, "02_Villa-Nyah"),
-];
+// Hai thư mục OneDrive (01_NyAh-PhuDinh, 02_Villa-Nyah) đã bị cắt hoàn toàn:
+// không đọc tài liệu, không đọc ảnh, không phục vụ qua HTTP, không ghi ảnh mới
+// vào đó nữa. SSOT trên Google Drive là nguồn duy nhất.
 
 // ─── SSOT: ShowStream folder on Google Drive ───
 const SSOT_BASE = "G:\\.shortcut-targets-by-id\\1LdqIsQd0Xkvy4B_qBCdVp2SVBHzhMprV";
@@ -41,15 +39,6 @@ const SSOT_MODELS: { thread: string; msg: string; brand: string }[] = [
   { thread: "Mẫu nhà Fusion Gen 4 chi tiết", msg: "_msg_ Ảnh Ngoài Trong Fusion Gen 4", brand: "Fusion Gen 4" },
   { thread: "Cầu thang xoắn Fusion Gen 5", msg: "_msg_ Hình ảnh cầu thang xoắn", brand: "Cầu thang xoắn" },
 ];
-
-function findSourceDir(topicPath: string): string | null {
-  if (topicPath.startsWith("ssot/") && SSOT_DIR) return SSOT_DIR;
-  for (const dir of SOURCE_DIRS) {
-    const full = path.join(dir, topicPath);
-    if (fs.existsSync(full)) return dir;
-  }
-  return SOURCE_DIRS[0];
-}
 
 function resolveSSOTDir(topic: Topic): string | null {
   if (!SSOT_DIR) return null;
@@ -618,18 +607,7 @@ function readKnowledgeSSOT() {
   saveKnowledgeBase();
 }
 
-function readKnowledge(topicPath: string, dir: string) {
-  const entries = scanMarkdownFiles(dir, topicPath, false);
-  if (entries.length) {
-    if (!cache[topicPath]) cache[topicPath] = {};
-    cache[topicPath].knowledge = entries;
-    knowledgeBase[topicPath] = entries;
-    mergeKeywords(topicPath);
-    saveCache();
-    saveKnowledgeBase();
-    console.log(`[Knowledge] ${topicPath}: ${entries.length} markdown file(s)`);
-  }
-}
+// readKnowledge() đã xoá — thay bằng readKnowledgeSSOT()
 
 // Merge vision keywords + knowledge content into unified keyword set
 function mergeKeywords(topicPath: string) {
@@ -812,53 +790,7 @@ function scanSSOT(): Topic[] {
   return topics;
 }
 
-function scan(dir: string, parts: string[] = []): Topic[] {
-  if (!fs.existsSync(dir)) return [];
-  const topics: Topic[] = [];
-  const entries = fs.readdirSync(dir, { withFileTypes: true });
-  const imgs = entries.filter(e => e.isFile() && IMG_EXTS.has(path.extname(e.name).toLowerCase())).map(e => e.name);
-  const mds = entries.filter(e => e.isFile() && e.name.toLowerCase().endsWith(".md")).map(e => e.name);
-  const subs = entries.filter(e => e.isDirectory());
-  const tp = parts.join("/");
-
-  const mk = (images: string[]): Topic => {
-    const tc = cache[tp];
-    const kbs = tc?.knowledge || knowledgeBase[tp] || [];
-    let caption = "";
-    try {
-      const cf = path.join(dir, "caption.txt");
-      if (fs.existsSync(cf)) caption = fs.readFileSync(cf, "utf-8").trim().slice(0, 80);
-    } catch {}
-    return {
-      id: parts.length ? parts.join("__") : "root",
-      name: parts.length ? (cache[tp]?.displayName || parts.map(dn).join(" - ")) : "Tổng quan Ny'ah Phú Định",
-      path: tp,
-      keywords: (tc?.allKeywords?.length ? tc.allKeywords : tc?.vision?.keywords?.length ? tc.vision.keywords : null) || (parts.length ? parts.map(p => dn(p)).concat(parts.map(p => p.replace(/[_-]/g, " "))) : ["Tổng quan", "tong quan", "dự án", "du an", "Ny'ah", "Phú Định"]).filter(Boolean),
-      description: tc?.vision?.description || "",
-      caption,
-      images,
-      knowledge: kbs.map(k => k.title),
-      hasKnowledge: kbs.length > 0,
-    };
-  };
-
-  if (imgs.length > 0 || mds.length > 0) {
-    const imgPaths = imgs.map(i => tp ? `${tp}/${i}` : i);
-    if (imgs.length === 0 && subs.length > 0) {
-      const all = collectImgs(dir, tp);
-      topics.push(mk(all));
-    } else {
-      topics.push(mk(imgPaths));
-    }
-  } else if (subs.length > 0 && parts.length > 0) {
-    const all = collectImgs(dir, tp);
-    topics.push(mk(all));
-  } else if (parts.length > 0) {
-    topics.push(mk([]));
-  }
-  for (const s of subs) topics.push(...scan(path.join(dir, s.name), [...parts, s.name]));
-  return topics;
-}
+// scan() đã xoá — chỉ dùng để quét thư mục OneDrive, giờ không còn nguồn đó
 
 let topicsData: TopicsData | null = null;
 function rebuild(): TopicsData {
@@ -1493,9 +1425,10 @@ async function startServer() {
     const needLearn = topicsData.topics.filter(t => {
       const tc = cache[t.path];
       if (tc?.vision?.keywords?.length) return false;
-      const dir = t.id.startsWith("ssot__") ? resolveSSOTDir(t) : (findSourceDir(t.path) || SOURCE_DIRS[0]);
+      // Mọi chủ đề giờ đều từ SSOT — nhánh OneDrive đã bỏ
+      const dir = resolveSSOTDir(t);
       if (!dir) return false;
-      const samples = pickSamples(t.id.startsWith("ssot__") ? dir : path.join(dir, t.path), 3);
+      const samples = pickSamples(dir, 3);
       return samples.length > 0;
     });
     if (!needLearn.length) {
@@ -1505,9 +1438,9 @@ async function startServer() {
     console.log(`[Auto-Learn] ${needLearn.length} topics need vision analysis, starting in background...`);
     let done = 0;
     for (const t of needLearn) {
-      const dir = t.id.startsWith("ssot__") ? resolveSSOTDir(t) : (findSourceDir(t.path) || SOURCE_DIRS[0]);
+      const dir = resolveSSOTDir(t);
       if (!dir) continue;
-      const analyzeDir = t.id.startsWith("ssot__") ? dir : path.join(dir, t.path);
+      const analyzeDir = dir;
       try {
         await analyzeFolder(t.path, analyzeDir);
         done++;
@@ -2003,7 +1936,7 @@ Quy tắc:
 
       if (!topicPath || confidence < 0.3) {
         // Low confidence → save to _unsorted folder
-        const unsortedDir = path.join(SOURCE_DIRS[0], "_unsorted");
+        const unsortedDir = path.join(SSOT_DIR || ".", "_upload_chua_phan_loai");
         if (!fs.existsSync(unsortedDir)) fs.mkdirSync(unsortedDir, { recursive: true });
         const filename = `${suggestedName}${ext}`;
         fs.writeFileSync(path.join(unsortedDir, filename), req.body as Buffer);
@@ -2019,7 +1952,8 @@ Quy tắc:
       }
 
       // Step 2: Save to the classified folder
-      const targetDir = path.join(findSourceDir(topicPath) || SOURCE_DIRS[0], topicPath);
+      // Ghi vào SSOT — OneDrive đã bị cắt, ghi vào đó thì không ai đọc
+      const targetDir = path.join(SSOT_DIR || ".", topicPath);
       if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
       const filename = `${suggestedName}${ext}`;
       const targetPath = path.join(targetDir, filename);
@@ -2050,9 +1984,10 @@ Quy tắc:
     }
   });
 
-  for (const dir of SOURCE_DIRS) {
-    app.use("/images", express.static(dir, { maxAge: "1h" }));
-  }
+  // KHÔNG phục vụ thư mục OneDrive qua HTTP nữa. Trước đây express.static trỏ vào
+  // cả 01_NyAh-PhuDinh, nghĩa là bất kỳ máy nào trong mạng showroom cũng tải được
+  // giấy phép xây dựng (PDF 2 MB) và bảng giá qua /images/... Đã kiểm chứng: trả
+  // về HTTP 200. Giờ chỉ phục vụ SSOT, nơi chỉ có ảnh.
   if (SSOT_DIR) {
     app.use("/images", express.static(SSOT_DIR, { maxAge: "1h" }));
   }
