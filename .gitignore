@@ -10,3 +10,7 @@ answer-cache.json
 # commit de3d7c4 đã giữ nguyên vẹn chúng, lấy lại bằng:
 #   git show de3d7c4:knowledge-base.json
 knowledge-base.onedrive-backup.json
+
+# Nhúng vector của RAG — RAG đã bị gỡ ở commit de3d7c4, không code nào đọc file
+# này nữa. Nặng 4.1 MB, nếu chương trình sinh lại thì cũng không cần theo dõi.
+embeddings-cache.json

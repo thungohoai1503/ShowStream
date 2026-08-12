@@ -278,10 +278,6 @@ function extractJson(text: string): any | null {
   return null;
 }
 
-// ─── RAG: Embeddings ───
-
-
-
 // AUTOCORRECT + autocorrectSpeech đã tách sang autocorrect.ts để test được
 
 
@@ -1417,8 +1413,6 @@ async function startServer() {
     const n = counts.reduce((a, b) => a + b, 0);
     if (n > 0) { console.log(`[PDF] Converted ${n} PDF(s) to .md`); rebuild(); }
   }).catch(() => {});
-  // Build embeddings in background (non-blocking)
-
   // ── Auto-learn on startup: analyze topics missing vision keywords ──
   (async () => {
     if (!topicsData) return;
@@ -1862,127 +1856,8 @@ async function startServer() {
   });
 
   // ── Upload & auto-classify images ──
-  app.post("/api/upload", express.raw({ type: ["image/jpeg", "image/png", "image/webp"], limit: "15mb" }), async (req, res) => {
-    try {
-      if (!req.body || !req.body.length) return res.status(400).json({ error: "No image data" });
-      const contentType = req.headers["content-type"] || "image/jpeg";
-      const ext = contentType.includes("png") ? ".png" : contentType.includes("webp") ? ".webp" : ".jpg";
-      const mime = contentType.split(";")[0].trim();
-      const b64 = (req.body as Buffer).toString("base64");
-
-      // Step 1: Classify image (Gemini → Claude fallback)
-      const topics = topicsData?.topics || [];
-      const topicList = topics.map((t, i) => `${i + 1}. "${t.name}" [path: ${t.path}]`).join("\n");
-      const classifyPrompt = `Phân loại hình ảnh bất động sản này vào đúng thư mục.
-
-Danh sách thư mục hiện có:
-${topicList}
-
-Phân tích hình ảnh và chọn thư mục PHÙ HỢP NHẤT.
-Trả về JSON: {"path": "topic_path", "name": "tên thư mục", "confidence": 0.0-1.0, "reason": "lý do chọn", "suggestedFilename": "tên-file-gợi-ý"}
-
-Quy tắc:
-- Nội thất (phòng ngủ, bếp, phòng khách, WC...) → noi_that/[brand]/[tầng_phòng]
-- Ngoại thất (mặt tiền, phối cảnh...) → ngoai_that/[brand]/...
-- Tiện ích (hồ bơi, sân chơi, công viên...) → tien_ich/...
-- Tiến độ xây dựng → tien_do/xay_dung
-- Bản đồ, sơ đồ → vi_tri/ hoặc so_do_phan_lo
-- Pháp lý (giấy tờ, sổ hồng...) → phap_ly/...
-- Nếu không chắc, đặt confidence < 0.5
-- suggestedFilename nên mô tả nội dung, dùng dấu gạch ngang, không dấu tiếng Việt`;
-
-      let classifyText = "{}";
-      // Claude primary
-      try {
-        const c = claude();
-        if (c) {
-          const r = await c.messages.create({
-            model: CLAUDE_FAST, max_tokens: 1024,
-            messages: [{ role: "user", content: [
-              { type: "text", text: classifyPrompt + "\nTrả về CHỈ JSON, không markdown." },
-              { type: "image", source: { type: "base64", media_type: mime as any, data: b64 } },
-            ]}],
-          });
-          const tb = r.content.find((b: any) => b.type === "text");
-          const p = tb && tb.type === "text" ? extractJson(tb.text) : null;
-          classifyText = p ? JSON.stringify(p) : "{}";
-        } else {
-          throw new Error("No Claude API key");
-        }
-      } catch (claudeErr: any) {
-        console.warn(`[Upload] Claude failed: ${claudeErr.message?.slice(0, 100)}`);
-        // Gemini fallback
-        try {
-          const ai = gemini();
-          const r = await retryGemini(() => ai.models.generateContent({
-            model: GEMINI_MODEL,
-            contents: [{ role: "user", parts: [
-              { text: classifyPrompt },
-              { inlineData: { mimeType: mime, data: b64 } },
-            ]}],
-            config: { responseMimeType: "application/json", temperature: 0 },
-          }));
-          classifyText = r.text || "{}";
-        } catch (geminiErr: any) {
-          throw new Error("Cả Claude và Gemini đều lỗi. Vui lòng thử lại sau.");
-        }
-      }
-
-      const parsed = JSON.parse(classifyText);
-      const topicPath = parsed.path || "";
-      const confidence = parsed.confidence || 0;
-      const reason = parsed.reason || "";
-      const suggestedName = parsed.suggestedFilename || `upload-${Date.now()}`;
-
-      if (!topicPath || confidence < 0.3) {
-        // Low confidence → save to _unsorted folder
-        const unsortedDir = path.join(SSOT_DIR || ".", "_upload_chua_phan_loai");
-        if (!fs.existsSync(unsortedDir)) fs.mkdirSync(unsortedDir, { recursive: true });
-        const filename = `${suggestedName}${ext}`;
-        fs.writeFileSync(path.join(unsortedDir, filename), req.body as Buffer);
-        return res.json({
-          status: "unsorted",
-          message: `Không xác định được thư mục (confidence: ${(confidence * 100).toFixed(0)}%). Đã lưu vào _unsorted/`,
-          filename,
-          path: "_unsorted",
-          reason,
-          confidence,
-          suggestions: parsed.path ? [{ path: parsed.path, name: parsed.name }] : [],
-        });
-      }
-
-      // Step 2: Save to the classified folder
-      // Ghi vào SSOT — OneDrive đã bị cắt, ghi vào đó thì không ai đọc
-      const targetDir = path.join(SSOT_DIR || ".", topicPath);
-      if (!fs.existsSync(targetDir)) fs.mkdirSync(targetDir, { recursive: true });
-      const filename = `${suggestedName}${ext}`;
-      const targetPath = path.join(targetDir, filename);
-      // Avoid overwriting
-      let finalPath = targetPath;
-      let counter = 1;
-      while (fs.existsSync(finalPath)) {
-        finalPath = path.join(targetDir, `${suggestedName}-${counter}${ext}`);
-        counter++;
-      }
-      fs.writeFileSync(finalPath, req.body as Buffer);
-      const finalFilename = path.basename(finalPath);
-
-      console.log(`[Upload] ${finalFilename} → ${topicPath} (${(confidence * 100).toFixed(0)}%)`);
-
-      res.json({
-        status: "classified",
-        message: `Đã phân loại vào: ${parsed.name || topicPath}`,
-        filename: finalFilename,
-        path: topicPath,
-        name: parsed.name || topicPath,
-        reason,
-        confidence,
-      });
-    } catch (e: any) {
-      console.error("[Upload] Error:", e.message?.slice(0, 200));
-      res.status(500).json({ error: "Phân loại thất bại: " + (e.message || "unknown") });
-    }
-  });
+  // /api/upload đã xoá: giao diện không gọi, và nó ghi ảnh vào thư mục không
+  // ai đọc. Lấy lại bằng: git show d073cbf:server.ts
 
   // KHÔNG phục vụ thư mục OneDrive qua HTTP nữa. Trước đây express.static trỏ vào
   // cả 01_NyAh-PhuDinh, nghĩa là bất kỳ máy nào trong mạng showroom cũng tải được
