@@ -172,13 +172,25 @@ export default function App() {
     return capImages({ ...activeTopic, images: filtered });
   }, [activeTopic, latestAnalysis]);
 
-  // Auto-switch topic (blocked when slideshow paused = image locked)
+  /**
+   * Đổi chủ đề khi có kết quả phân tích mới.
+   *
+   * Trước đây có dòng `if (!autoSlide) return;` chặn hẳn việc này khi slideshow
+   * đang tạm dừng. Ý định ban đầu là: sales bấm phím dừng ở một tấm để thuyết
+   * minh thì đừng giật ảnh đi. Nhưng nó chặn luôn cả trường hợp khách hỏi sang
+   * chủ đề KHÁC — bấm thumbnail một lần là từ đó màn hình đứng im vĩnh viễn,
+   * dù bên dưới vẫn trả lời đúng. Đúng lỗi khách báo.
+   *
+   * Điều kiện `matchedTopic.id !== activeTopic?.id` đã đủ bảo vệ ý định cũ: cùng
+   * chủ đề thì không nhảy về ảnh 1. Câu hỏi mới về chủ đề mới là ý muốn rõ ràng
+   * của người dùng, phải được ưu tiên hơn trạng thái tạm dừng.
+   */
   useEffect(() => {
-    if (!autoSlide) return;
     if (matchedTopic && matchedTopic.id !== activeTopic?.id) {
       setActiveTopic(matchedTopic);
       setPrevSlideIdx(-1);
       setSlideIdx(0);
+      setAutoSlide(true);   // chủ đề mới thì chạy lại, khỏi phải bấm play thủ công
     }
   }, [matchedTopic]);
 
