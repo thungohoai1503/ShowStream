@@ -10,7 +10,8 @@ import { WebSocketServer, WebSocket } from "ws";
 import http from "http";
 import { createRequire } from "module";
 import { isJunkUtterance } from "./junk-filter.ts";
-import { needsSmartModel } from "./model-router.ts";
+import { needsSmartModel, phuThuocNguCanh } from "./model-router.ts";
+import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
 
@@ -918,6 +919,9 @@ function rebuild(): TopicsData {
   console.log(`[Scan] ${allTopics.length} topics, ${totalImages} images, ${totalKnowledge} knowledge docs`);
   warnDeadTopicRefs();
   saveKnowledgeBase();
+  // Danh mục vừa dựng lại (thêm ảnh, sửa .md...) → cache trả lời cũ có thể đã sai.
+  // napAnswerCache tự so dấu vân tay danh mục, khác thì xoá sạch.
+  napAnswerCache(buildCatalog());
   return topicsData;
 }
 
@@ -1208,49 +1212,75 @@ const MAX_DISPLAY_IMAGES = 9;
 // khi Claude lỗi và Gemini đỡ — nhìn màn hình không biết đang chạy bằng gì.
 interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[]; outOfScope: boolean; engine: string }
 
-// Cache 1 giờ có dùng được không. Nếu API từ chối tham số ttl (đổi tên, gỡ beta,
-// tài khoản không bật) thì tự lùi về cache 5 phút mặc định và không thử lại nữa.
-// Có lớp này vì lúc viết, tài khoản đang hết quota nên không kiểm chứng được
-// đường thành công — không muốn một tham số sai làm chết TOÀN BỘ câu trả lời.
-let cache1hOk = true;
+/**
+ * Mức "effort" cho Opus — điều khiển độ sâu suy nghĩ, mặc định của API là "high".
+ *
+ * Vì sao hạ xuống: Opus 5 BẬT suy nghĩ mặc định, và token suy nghĩ tính giá đầu ra
+ * ($25/triệu). Việc ở đây là tra một danh mục đã nằm sẵn trong prompt rồi viết
+ * câu 20 chữ — không đáng mức "high". Hạ còn cắt luôn thời gian chờ ~8 giây mà
+ * khách phải đứng nhìn màn hình.
+ *
+ * "medium" chứ không phải "low": nhánh Opus toàn câu so sánh, phủ định, bám ngữ
+ * cảnh — hạ thẳng xuống "low" dễ trả lời hụt. Muốn thử tiếp thì sửa đúng dòng này.
+ *
+ * CHỈ áp cho Opus: Haiku 4.5 không nhận tham số effort, gửi vào là lỗi 400.
+ */
+const OPUS_EFFORT = "medium";
+
+// Hai tính năng có thể bị API từ chối. Lúc viết, tài khoản đang hết quota nên
+// không kiểm chứng được đường thành công — nếu một tham số sai mà không có lớp
+// tự lùi thì TOÀN BỘ câu trả lời chết, chứ không phải mất một tính năng.
+let cache1hOk = true;   // ttl 1 giờ (đổi tên tham số, gỡ beta, tài khoản chưa bật)
+let effortOk = true;    // output_config.effort
 
 /**
  * Gọi Claude với danh mục dự án được cache.
  *
  * ttl 1 giờ thay vì 5 phút mặc định: danh mục nhét vào prompt nặng ~53k token.
  * Với cache 5 phút, hai câu hỏi cách nhau hơn 5 phút là phải GHI LẠI cache
- * (giá 1.25× input) chứ không phải đọc (0.1×) — đắt hơn hơn 12 lần. Showroom có
- * lúc vắng khách cả buổi, và lúc dev sửa code rồi mới thử cũng vậy. Ghi cache 1h
- * đắt gấp đôi ghi 5 phút, nhưng chỉ ghi 1 lần/giờ thay vì mỗi câu.
+ * (giá 1.25× input) chứ không phải đọc (0.1×) — đắt hơn 12 lần. Showroom có lúc
+ * vắng khách cả buổi, và lúc dev sửa code rồi mới thử cũng vậy. Ghi cache 1h đắt
+ * gấp rưỡi ghi 5 phút, nhưng chỉ ghi 1 lần/giờ thay vì mỗi câu.
  */
 async function callClaudeCached(cl: Anthropic, systemPrompt: string, userMsg: string, model: string) {
-  const body = (ttl1h: boolean) => ({
+  const laOpus = model === CLAUDE_SMART;
+  const body = () => ({
     model,
-    // Opus 5: thinking bật mặc định và tính vào max_tokens → cần headroom
+    // Opus 5: suy nghĩ bật mặc định và tính chung vào max_tokens → cần headroom
     max_tokens: 2048,
+    ...(laOpus && effortOk ? { output_config: { effort: OPUS_EFFORT } } : {}),
     system: [{
       type: "text",
       text: systemPrompt,
-      cache_control: ttl1h ? { type: "ephemeral", ttl: "1h" } : { type: "ephemeral" },
+      cache_control: cache1hOk ? { type: "ephemeral", ttl: "1h" } : { type: "ephemeral" },
     }],
     messages: [{ role: "user", content: userMsg }],
   }) as any;
 
-  if (cache1hOk) {
+  // Thử tối đa 3 lần: mỗi lần API chê một tham số thì tắt tham số đó rồi thử lại.
+  // Lỗi khác (hết tiền, quá tải, mạng) ném thẳng ra ngoài, không nuốt.
+  for (let lan = 0; lan < 3; lan++) {
     try {
-      return await cl.messages.create(body(true), {
-        headers: { "anthropic-beta": "extended-cache-ttl-2025-04-11" },
-      });
+      return await cl.messages.create(body(), cache1hOk
+        ? { headers: { "anthropic-beta": "extended-cache-ttl-2025-04-11" } }
+        : undefined);
     } catch (e: any) {
       const msg = String(e?.message || "");
-      // Chỉ lùi khi lỗi đúng là do tham số cache — lỗi hết tiền/quá tải thì ném tiếp
-      const doCache = e?.status === 400 && /ttl|cache_control|beta/i.test(msg);
-      if (!doCache) throw e;
-      cache1hOk = false;
-      console.warn(`[Cache] API không nhận ttl 1 giờ, lùi về cache 5 phút: ${msg.slice(0, 120)}`);
+      if (e?.status !== 400) throw e;
+      if (cache1hOk && /\bttl\b|cache_control|extended-cache/i.test(msg)) {
+        cache1hOk = false;
+        console.warn(`[Cache] API không nhận ttl 1 giờ, lùi về cache 5 phút: ${msg.slice(0, 120)}`);
+        continue;
+      }
+      if (effortOk && /effort|output_config/i.test(msg)) {
+        effortOk = false;
+        console.warn(`[Effort] API không nhận output_config.effort, dùng mức mặc định: ${msg.slice(0, 120)}`);
+        continue;
+      }
+      throw e; // 400 vì lý do khác (hết tiền, prompt sai...) → để tầng trên xử lý
     }
   }
-  return cl.messages.create(body(false));
+  return cl.messages.create(body());
 }
 /**
  * @param question  câu gửi cho AI, có thể đã được nối thêm dữ kiện tra được
@@ -1308,9 +1338,20 @@ ${buildCatalog()}`;
     : "";
   const userMsg = `${convContext}Chủ đề TV đang hiển thị: ${topicName}\nCÂU HỎI KHÁCH HÀNG: ${question}`;
 
-  // Câu dễ (tra một con số đã có sẵn) đưa Haiku — đọc cache rẻ hơn Opus ~15 lần.
+  // Đã hỏi câu này rồi thì lấy đáp án cũ — miễn phí và hiện ngay, không chờ.
+  // Câu bám ngữ cảnh ("mẫu này mấy phòng ngủ") không được lưu: đáp án đổi theo
+  // ảnh đang chiếu.
+  const cauKhoa = cauGoc || question;
+  const luuDuoc = !phuThuocNguCanh(cauKhoa);
+  const sanCo = layCache(cauKhoa, topicName, luuDuoc);
+  if (sanCo) {
+    console.log(`[Cache trả lời] TRÚNG "${cauKhoa.slice(0, 45)}" → khỏi gọi API (đáp án gốc từ ${sanCo.engine})`);
+    return { ...sanCo };
+  }
+
+  // Câu dễ (tra một con số đã có sẵn) đưa Haiku — rẻ hơn Opus 5 lần.
   // Câu so sánh / tư vấn / dựa vào ngữ cảnh vẫn để Opus.
-  const dungOpus = needsSmartModel(cauGoc || question, conversation.length > 0);
+  const dungOpus = needsSmartModel(cauKhoa, conversation.length > 0);
   const modelDau = dungOpus ? CLAUDE_SMART : CLAUDE_FAST;
   console.log(`[Model] ${dungOpus ? "KHÓ → Opus" : "dễ  → Haiku"}: "${question.slice(0, 50)}"`);
 
@@ -1355,8 +1396,11 @@ ${buildCatalog()}`;
           const ansText = String(p.answer).trim();
           const wordCount = ansText.split(/\s+/).filter(Boolean).length;
           if (wordCount > ANSWER_MAX_WORDS) console.warn(`[Q&A] Câu trả lời ${wordCount} chữ (giới hạn ${ANSWER_MAX_WORDS}): "${ansText.slice(0, 70)}..."`);
-          console.log(`[Q&A] "${question}" → ${wordCount} chữ, topic=${validTopic} imgs=${validImages.length} show=${!!p.showImages} (${modelDaDung}, ${cacheInfo})`);
-          return {
+          // out=token đầu ra (gồm cả token suy nghĩ) — theo dõi tác dụng của effort
+          const outTok = (r.usage as any).output_tokens ?? 0;
+          const effortInfo = modelDaDung === CLAUDE_SMART && effortOk ? `, effort=${OPUS_EFFORT}` : "";
+          console.log(`[Q&A] "${question}" → ${wordCount} chữ, topic=${validTopic} imgs=${validImages.length} show=${!!p.showImages} (${modelDaDung}${effortInfo}, out=${outTok}, ${cacheInfo})`);
+          const ketQua = {
             answer: ansText,
             topic: validTopic,
             showImages: !!p.showImages && (!!validTopic || validImages.length > 0),
@@ -1364,6 +1408,10 @@ ${buildCatalog()}`;
             images: validImages,
             engine: modelDaDung,
           };
+          // Chỉ lưu đáp án của Claude. Nhánh Gemini bên dưới KHÔNG lưu — nó chỉ
+          // có chữ, không chọn được ảnh; lưu vào là đóng băng bản kém vĩnh viễn.
+          luuCache(cauKhoa, topicName, { ...ketQua, hoi: cauKhoa, at: "" }, luuDuoc);
+          return ketQua;
         }
       }
       // JSON parse fail nhưng có text → dùng text làm answer
@@ -1696,12 +1744,21 @@ async function startServer() {
             return;
           }
 
-          ws.send(JSON.stringify({ type: "analyzing" }));
+          // Có đáp án sẵn thì bỏ qua cả hai bước dưới: không nháy "đang phân tích"
+          // (trả lời tức thì, không có gì để chờ) và không áp bộ chặn 2 giây
+          // (chặn một câu miễn phí là mất trắng — nhất là lúc API chết, cache là
+          // thứ duy nhất còn chạy). generateAnswer bên dưới sẽ lấy đúng mục này.
+          const topicKey = ctx || "(chưa hiển thị gì)";
+          const coSanTrongCache = !!layCache(questionText, topicKey, !phuThuocNguCanh(questionText));
 
-          // Chặn spam từ bản ghi tạm của nhận dạng giọng nói
-          if (!canCallQa()) {
-            ws.send(JSON.stringify({ type: "analysis", engine: "throttled", topic: ctx || "", summary: "", keywords: [], confidence: 0, relatedTopics: [], knowledge: [], answerOnly: true, phase: "final" }));
-            return;
+          if (!coSanTrongCache) {
+            ws.send(JSON.stringify({ type: "analyzing" }));
+
+            // Chặn spam từ bản ghi tạm của nhận dạng giọng nói
+            if (!canCallQa()) {
+              ws.send(JSON.stringify({ type: "analysis", engine: "throttled", topic: ctx || "", summary: "", keywords: [], confidence: 0, relatedTopics: [], knowledge: [], answerOnly: true, phase: "final" }));
+              return;
+            }
           }
 
           // Tra bảng lô đưa vào làm dữ kiện — Claude vẫn là bên quyết định câu trả lời,
@@ -1815,6 +1872,18 @@ async function startServer() {
       answer: smart.answer, images: smart.images, outOfScope: smart.outOfScope,
       knowledge: searchKnowledge(text),
     });
+  });
+
+  // Xoá bộ nhớ đệm câu trả lời. Danh mục đổi thì tự xoá rồi, cái này để dùng khi
+  // thấy một câu trả lời sai bị lưu lại: curl -X POST .../api/answer-cache/clear
+  app.post("/api/answer-cache/clear", (_req, res) => {
+    const n = xoaAnswerCache();
+    console.log(`[Cache trả lời] Đã xoá ${n} câu theo yêu cầu`);
+    res.json({ ok: true, daXoa: n });
+  });
+
+  app.get("/api/answer-cache", (_req, res) => {
+    res.json({ soCau: soCauDaLuu() });
   });
 
   app.get("/api/knowledge", (_req, res) => {

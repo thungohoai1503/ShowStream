@@ -34,6 +34,18 @@ const NHAT = /(?:^|\s)(?:rộng|lớn|to|nhỏ|hẹp|đẹp|rẻ|đắt|cao|mớ
 // Các hãng nhà — nhắc từ 2 hãng trở lên là câu so sánh dù không có chữ "so sánh"
 const BRANDS = /cosmo|fusion|opus|signature|cashmere|office/gi;
 
+/**
+ * Câu trả lời có phụ thuộc vào những gì vừa nói trước đó không.
+ *
+ * Dùng để quyết định có được lưu câu trả lời vào bộ nhớ đệm hay không: "mẫu này
+ * có mấy phòng ngủ" cho ra đáp án khác nhau tuỳ đang chiếu Cosmo hay Fusion, lưu
+ * lại là sai. Còn "cosmo gen 2 ngang bao nhiêu mét" thì lúc nào cũng một đáp án.
+ */
+export function phuThuocNguCanh(question: string): boolean {
+  const q = question.trim();
+  return NGU_CANH.test(q) || PHU_DINH.test(q);
+}
+
 /** Câu này có cần Opus không (true = khó) */
 export function needsSmartModel(question: string, coLichSu: boolean): boolean {
   const q = question.trim();

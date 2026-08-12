@@ -2,3 +2,6 @@ node_modules/
 .env
 *.log
 dist/
+
+# Đáp án đã lưu — riêng từng máy, tự dựng lại khi chạy, không cần theo dõi
+answer-cache.json
