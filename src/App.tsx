@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDeepgram } from "./hooks/useDeepgram";
 import { useTopics } from "./hooks/useTopics";
 import type { Topic, Analysis } from "./types";
+import { MAX_DISPLAY_IMAGES } from "../shared-config";
 
 function briefDesc(text: string, maxWords = 16): string {
   const words = text.split(/\s+/);
@@ -16,8 +17,8 @@ function briefDesc(text: string, maxWords = 16): string {
   return chunk;
 }
 
-// Phím tắt chỉ có 1-9, nên mỗi lần chiếu tối đa 9 ảnh
-const MAX_DISPLAY_IMAGES = 9;
+// MAX_DISPLAY_IMAGES lấy từ shared-config.ts — server dùng chung đúng số này,
+// khai báo hai nơi thì sửa một bên là lệch âm thầm
 
 /**
  * Rút danh sách ảnh xuống tối đa 9. KHÔNG lấy 9 ảnh đầu: topic "tầng" gom ảnh
@@ -92,6 +93,23 @@ export default function App() {
   const transcriptEndRef = useRef<HTMLDivElement>(null);
 
   const latestAnalysis = dg.analyses[0] as Analysis | undefined;
+
+  /**
+   * Chấm nhỏ trên TV cho biết AI nào vừa trả lời.
+   *
+   * Vì sao cần: từ khi Gemini chọn được cả ảnh, việc rơi xuống đường dự phòng
+   * trông y hệt lúc chạy bình thường — trước đây còn nhận ra được vì Gemini chỉ
+   * trả lời chữ, ảnh đứng im. Giờ không có dấu hiệu nào cả.
+   *
+   * Các trạng thái khác (throttled, error) không hiện chấm — chúng đã có cách
+   * báo riêng và thêm chấm chỉ làm rối màn hình trước mặt khách.
+   */
+  const engineDot = (() => {
+    const e = latestAnalysis?.engine || "";
+    if (e.startsWith("claude")) return { loai: "claude", ten: `Đang chạy bằng ${e}` };
+    if (e.startsWith("gemini")) return { loai: "gemini", ten: `Claude không dùng được — đang chạy bằng ${e}` };
+    return null;
+  })();
   const matchedTopic = useMemo(() => {
     if (!latestAnalysis || !topics.data) return null;
     if (latestAnalysis.answerOnly) return null; // Question with answer → don't switch images
@@ -487,6 +505,13 @@ export default function App() {
             <div className="tv-mic-wave w3"></div>
           </div>
         )}
+
+        {/* Chấm báo AI nào vừa trả lời. Claude chạy được thì chấm xám rất mờ,
+            gần như không thấy — khách không cần biết. Rơi xuống Gemini thì chuyển
+            hổ phách để sales liếc qua là nhận ra đang chạy bằng đường dự phòng. */}
+        {engineDot && (
+          <div className={`tv-engine-dot ${engineDot.loai}`} title={engineDot.ten} />
+        )}
       </div>
     );
   }
@@ -524,10 +549,10 @@ export default function App() {
               value={dg.sttEngine || "webspeech"}
               onChange={(e) => dg.switchEngine(e.target.value as "deepgram" | "webspeech")}
               disabled={dg.listening}
-              title="Chọn engine nhận diện giọng nói"
+              title="Google: miễn phí, dùng mặc định. Deepgram: nghe chính xác hơn nhưng tính tiền theo phút — chỉ bật khi thật sự cần."
             >
-              <option value="webspeech">Google</option>
-              <option value="deepgram">Deepgram</option>
+              <option value="webspeech">Google (miễn phí)</option>
+              <option value="deepgram">Deepgram (tính phí/phút)</option>
             </select>
             <button className="btn" onClick={dg.clearTranscript}>Xóa</button>
             <button className="btn" onClick={topics.rescan}>Quét lại</button>

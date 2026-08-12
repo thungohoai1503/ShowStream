@@ -338,6 +338,25 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
 .tv-mic-wave.w3 { height:1.5cqw; animation-delay:0.3s; }
 @keyframes micWave { 0%,100%{transform:scaleY(0.4)} 50%{transform:scaleY(1)} }
 
+/* Chấm báo AI nào vừa trả lời — góc dưới TRÁI, không đụng chỉ báo micro bên phải.
+   Claude: xám rất mờ, phải nhìn kỹ mới thấy (khách không cần biết).
+   Gemini: hổ phách + nhấp nháy chậm, sales liếc qua là nhận ra đang chạy dự phòng. */
+.tv-engine-dot {
+  position:absolute; bottom:3cqh; left:3cqw;
+  width:0.9cqw; height:0.9cqw; border-radius:50%;
+  z-index:3;
+}
+.tv-engine-dot.claude { background:#ffffff; opacity:0.18; }
+.tv-engine-dot.gemini {
+  background:#f59e0b;
+  box-shadow:0 0 1.2cqw rgba(245,158,11,0.75);
+  animation:engineDotPulse 2.2s ease-in-out infinite;
+}
+@keyframes engineDotPulse { 0%,100%{opacity:0.55} 50%{opacity:1} }
+@media (prefers-reduced-motion:reduce) {
+  .tv-engine-dot.gemini { animation:none; opacity:1; }
+}
+
 /* Pause badge — top-left corner */
 .tv-pause-badge {
   position:absolute; top:2cqh; left:2cqw; z-index:5;

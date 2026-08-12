@@ -10,7 +10,8 @@ import { WebSocketServer, WebSocket } from "ws";
 import http from "http";
 import { createRequire } from "module";
 import { isJunkUtterance } from "./junk-filter.ts";
-import { needsSmartModel, phuThuocNguCanh } from "./model-router.ts";
+import { needsSmartModel, phuThuocNguCanh, phuThuocKhachHang } from "./model-router.ts";
+import { MAX_DISPLAY_IMAGES } from "./shared-config.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
@@ -241,7 +242,10 @@ function saveKnowledgeBase() {
 function gemini() {
   const k = process.env.GEMINI_API_KEY;
   if (!k) throw new Error("GEMINI_API_KEY missing");
-  return new GoogleGenAI({ apiKey: k });
+  // GEMINI_BASE_URL: chĩa sang máy chủ giả để thử nhánh Gemini mà không tốn quota,
+  // giống ANTHROPIC_BASE_URL của SDK Anthropic. Bỏ trống = gọi Google thật.
+  const baseUrl = process.env.GEMINI_BASE_URL;
+  return new GoogleGenAI(baseUrl ? { apiKey: k, httpOptions: { baseUrl } } : { apiKey: k });
 }
 function claude(): Anthropic | null {
   const k = process.env.ANTHROPIC_API_KEY;
@@ -250,10 +254,11 @@ function claude(): Anthropic | null {
 // Model tiers: SMART = trả lời khách + OCR (chất lượng), FAST = phân loại/vision hàng loạt (rẻ, nhanh)
 const CLAUDE_SMART = "claude-opus-5";
 const CLAUDE_FAST = "claude-haiku-4-5";
-// Dự phòng khi Claude lỗi/hết quota. Gom vào một hằng số vì trước đây 4 chỗ đều
-// ghi cứng "gemini-2.0-flash" — Google gỡ model đó thì cả 4 chỗ chết cùng lúc mà
-// không ai biết, do đây là nhánh dự phòng nên bình thường không chạy tới.
-const GEMINI_FALLBACK = "gemini-3.5-flash";
+// Model Gemini duy nhất cho MỌI chỗ: trả lời dự phòng, đọc ảnh, đặt tên, OCR.
+// Gom vào một hằng số vì trước đây các chỗ đều ghi cứng tên model — Google gỡ
+// model đó là chết đồng loạt mà không ai biết, do phần lớn là nhánh dự phòng nên
+// bình thường không chạy tới. Đổi model thì sửa đúng dòng này.
+const GEMINI_MODEL = "gemini-3.5-flash";
 
 /**
  * Trích khối JSON đầu tiên từ output của AI.
@@ -443,7 +448,7 @@ async function visionGemini(paths: string[]): Promise<VisionData | null> {
     }
     if (parts.length <= 1) return null;
     const r = await retryGemini(() => ai.models.generateContent({
-      model: "gemini-3.5-flash",
+      model: GEMINI_MODEL,
       contents: [{ role: "user", parts }],
       config: { responseMimeType: "application/json", temperature: 0 },
     }));
@@ -503,7 +508,7 @@ Giữ nguyên tên riêng tiếng Anh (Cosmo, Fusion, Opus, Signature). Dùng " 
   try {
     const ai = gemini();
     const r = await retryGemini(() => ai.models.generateContent({
-      model: GEMINI_FALLBACK,
+      model: GEMINI_MODEL,
       contents: namePrompt,
       config: { responseMimeType: "application/json", temperature: 0 },
     }));
@@ -589,7 +594,7 @@ Không bỏ sót thông tin. Nếu có bảng giá, số liệu thì giữ nguy�
         try {
           const ai = gemini();
           const r = await retryGemini(() => ai.models.generateContent({
-            model: GEMINI_FALLBACK,
+            model: GEMINI_MODEL,
             contents: [{ role: "user", parts: [
               { text: ocrPrompt },
               { inlineData: { mimeType: "application/pdf", data: b64 } },
@@ -998,24 +1003,6 @@ async function analyzeAll() {
 }
 
 // Auto-analyze a single topic (triggered by file watcher)
-async function autoAnalyzeTopic(topicPath: string, sourceDir?: string) {
-  const dir = path.join(sourceDir || findSourceDir(topicPath) || SOURCE_DIRS[0], topicPath);
-  if (!fs.existsSync(dir)) return;
-
-  // Read any .md files
-  readKnowledge(topicPath, dir);
-
-  // Vision analyze images
-  delete cache[topicPath]?.vision;
-  await analyzeFolder(topicPath, dir);
-
-  rebuild();
-  broadcast({ type: "topics-updated", data: topicsData });
-  console.log(`[Auto] Analyzed: ${topicPath}`);
-}
-
-// ─── Conversation analysis ───
-
 
 // ─── Q&A: Full catalog cho AI (được cache qua prompt caching, giá đọc cache = 0.1×) ───
 /**
@@ -1204,13 +1191,91 @@ function lookupLotFact(text: string): string | null {
 
 // Câu trả lời hiện trên TV 75 inch — khách chỉ liếc qua, sales nói chi tiết bằng miệng
 const ANSWER_MAX_WORDS = 20;
-// Tối đa 9 ảnh mỗi lần chiếu — khớp với phím tắt 1-9 để sales nhảy tới từng ảnh
-const MAX_DISPLAY_IMAGES = 9;
+// MAX_DISPLAY_IMAGES nhập từ shared-config.ts — giao diện dùng chung đúng số này
 
 // ─── Q&A: Generate answer — Opus 5 với full catalog + structured output ───
 // engine: con nào thật sự trả lời. Trước đây cột phân tích luôn ghi "claude" kể cả
 // khi Claude lỗi và Gemini đỡ — nhìn màn hình không biết đang chạy bằng gì.
 interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[]; outOfScope: boolean; engine: string }
+
+/**
+ * Ép dùng một engine để ĐO SO SÁNH: QA_ENGINE=gemini npm run dev
+ *
+ * Khi được đặt, bộ nhớ đệm câu trả lời bị bỏ qua hoàn toàn — nếu không, câu đã
+ * lưu từ engine kia sẽ được trả về và phép so sánh thành vô nghĩa.
+ * Bỏ trống (mặc định) = chạy bình thường: Claude trước, Gemini đỡ khi Claude lỗi.
+ */
+const QA_ENGINE = (process.env.QA_ENGINE || "").toLowerCase();
+
+/**
+ * Câu này có được phép đọc/ghi bộ nhớ đệm không.
+ *
+ * Phải gom vào một hàm: điều kiện này được dùng ở HAI nơi (bộ dò trong WS handler
+ * và generateAnswer). Trước đây hai chỗ viết tay khác nhau — chỗ thiếu QA_ENGINE
+ * khiến lúc đo, câu có trong cache được bỏ qua bộ chặn 2 giây rồi vẫn gọi API,
+ * tức là bắn liên tiếp không giới hạn.
+ */
+function duocDungCache(cau: string): boolean {
+  return !QA_ENGINE
+    && !phuThuocNguCanh(cau)    // "mẫu này", "không phải..." — đổi theo ảnh đang chiếu
+    && !phuThuocKhachHang(cau); // "nên chọn...", "phù hợp..." — đổi theo lời khách kể
+}
+
+/**
+ * Kiểm duyệt kết quả AI trả về rồi dựng SmartAnswer.
+ *
+ * Dùng CHUNG cho cả Claude lẫn Gemini — trước đây nhánh Gemini bị viết tắt,
+ * vứt bỏ topic/images rồi hardcode thành null, khiến nó trông như "chỉ trả lời
+ * được chữ". Đó là giới hạn của code, không phải của model. Hai bên phải đi qua
+ * đúng một bộ kiểm duyệt thì mới so sánh được với nhau.
+ */
+function kiemDuyetDapAn(
+  p: any,
+  question: string,
+  engine: string,
+  ghiChuLog: string,
+  cauKhoa: string,
+  topicName: string,
+  luuDuoc: boolean,
+): SmartAnswer {
+  // Tên chủ đề AI chọn có thật không (tránh bịa tên)
+  let validTopic: string | null = null;
+  if (p.topic && topicsData) {
+    const found = topicsData.topics.find(t => t.name.toLowerCase() === String(p.topic).toLowerCase());
+    if (found) validTopic = found.name;
+  }
+  // Từng đường dẫn ảnh có thật không (tránh bịa đường dẫn) + khử trùng
+  const allImages = new Set(topicsData?.topics.flatMap(t => t.images) || []);
+  const validImages: string[] = Array.isArray(p.images)
+    ? [...new Set<string>(p.images.map(String).filter((img: string) => allImages.has(img)))].slice(0, MAX_DISPLAY_IMAGES)
+    : [];
+  const dropped = Array.isArray(p.images) ? p.images.length - validImages.length : 0;
+  // Gộp cả ảnh bịa lẫn ảnh trùng — đừng ghi là "bịa" khi có thể chỉ là trùng
+  if (dropped > 0) console.warn(`[Q&A] ${engine}: bỏ ${dropped} đường dẫn ảnh (không tồn tại hoặc trùng)`);
+
+  const ansText = String(p.answer).trim();
+  const wordCount = ansText.split(/\s+/).filter(Boolean).length;
+  if (wordCount > ANSWER_MAX_WORDS) console.warn(`[Q&A] Câu trả lời ${wordCount} chữ (giới hạn ${ANSWER_MAX_WORDS}): "${ansText.slice(0, 70)}..."`);
+  console.log(`[Q&A] "${question}" → ${wordCount} chữ, topic=${validTopic} imgs=${validImages.length} show=${!!p.showImages} (${engine}${ghiChuLog})`);
+
+  const ketQua: SmartAnswer = {
+    answer: ansText,
+    topic: validTopic,
+    showImages: !!p.showImages && (!!validTopic || validImages.length > 0),
+    outOfScope: !!p.outOfScope,
+    images: validImages,
+    engine,
+  };
+  // CHỈ lưu đáp án của Claude, hai lý do:
+  //  - Đang ép engine để đo thì lưu sẽ làm bẩn phép so sánh.
+  //  - Chưa đo được Gemini chọn ảnh tốt bằng Claude không. Lưu đáp án Gemini
+  //    lúc Claude hết tiền là đóng băng nó vĩnh viễn: sau này nạp tiền rồi,
+  //    cache vẫn trả bản cũ chứ không hỏi lại Claude. Khi nào đo xong thấy
+  //    Gemini ngang ngửa thì bỏ điều kiện laClaude ở dưới.
+  const laClaude = engine.startsWith("claude");
+  if (!QA_ENGINE && laClaude) luuCache(cauKhoa, topicName, { ...ketQua, hoi: cauKhoa, at: "" }, luuDuoc);
+  return ketQua;
+}
 
 /**
  * Mức "effort" cho Opus — điều khiển độ sâu suy nghĩ, mặc định của API là "high".
@@ -1342,7 +1407,9 @@ ${buildCatalog()}`;
   // Câu bám ngữ cảnh ("mẫu này mấy phòng ngủ") không được lưu: đáp án đổi theo
   // ảnh đang chiếu.
   const cauKhoa = cauGoc || question;
-  const luuDuoc = !phuThuocNguCanh(cauKhoa);
+  // Đang ép engine để đo thì bỏ qua cache: nếu không, câu đã lưu từ engine kia
+  // sẽ được trả về và phép so sánh thành vô nghĩa.
+  const luuDuoc = duocDungCache(cauKhoa);
   const sanCo = layCache(cauKhoa, topicName, luuDuoc);
   if (sanCo) {
     console.log(`[Cache trả lời] TRÚNG "${cauKhoa.slice(0, 45)}" → khỏi gọi API (đáp án gốc từ ${sanCo.engine})`);
@@ -1355,9 +1422,9 @@ ${buildCatalog()}`;
   const modelDau = dungOpus ? CLAUDE_SMART : CLAUDE_FAST;
   console.log(`[Model] ${dungOpus ? "KHÓ → Opus" : "dễ  → Haiku"}: "${question.slice(0, 50)}"`);
 
-  // Claude primary
+  // Claude primary — bỏ qua hẳn khi đang đo Gemini
   try {
-    const cl = claude();
+    const cl = QA_ENGINE === "gemini" ? null : claude();
     if (cl) {
       let modelDaDung = modelDau;
       let r = await callClaudeCached(cl, systemPrompt, userMsg, modelDau);
@@ -1376,43 +1443,11 @@ ${buildCatalog()}`;
         text = textBlock?.type === "text" ? textBlock.text : "";
         p = extractJson(text);
       }
-      {
-        if (p?.answer) {
-          // Validate topic AI chọn có tồn tại thật (tránh bịa tên)
-          let validTopic: string | null = null;
-          if (p.topic && topicsData) {
-            const found = topicsData.topics.find(t => t.name.toLowerCase() === String(p.topic).toLowerCase());
-            if (found) validTopic = found.name;
-          }
-          // Validate từng file ảnh có thật trong thư viện (tránh bịa đường dẫn) + khử trùng
-          const allImages = new Set(topicsData?.topics.flatMap(t => t.images) || []);
-          const validImages: string[] = Array.isArray(p.images)
-            ? [...new Set<string>(p.images.map(String).filter((img: string) => allImages.has(img)))].slice(0, MAX_DISPLAY_IMAGES)
-            : [];
-          const dropped = Array.isArray(p.images) ? p.images.length - validImages.length : 0;
-          if (dropped > 0) console.warn(`[Q&A] Bỏ ${dropped} đường dẫn ảnh không tồn tại`);
-          const cacheInfo = (r.usage as any).cache_read_input_tokens ? `cache-read=${(r.usage as any).cache_read_input_tokens}` : `cache-write=${(r.usage as any).cache_creation_input_tokens || 0}`;
-          // Cảnh báo khi prompt không giữ được giới hạn độ dài cho màn hình TV
-          const ansText = String(p.answer).trim();
-          const wordCount = ansText.split(/\s+/).filter(Boolean).length;
-          if (wordCount > ANSWER_MAX_WORDS) console.warn(`[Q&A] Câu trả lời ${wordCount} chữ (giới hạn ${ANSWER_MAX_WORDS}): "${ansText.slice(0, 70)}..."`);
-          // out=token đầu ra (gồm cả token suy nghĩ) — theo dõi tác dụng của effort
-          const outTok = (r.usage as any).output_tokens ?? 0;
-          const effortInfo = modelDaDung === CLAUDE_SMART && effortOk ? `, effort=${OPUS_EFFORT}` : "";
-          console.log(`[Q&A] "${question}" → ${wordCount} chữ, topic=${validTopic} imgs=${validImages.length} show=${!!p.showImages} (${modelDaDung}${effortInfo}, out=${outTok}, ${cacheInfo})`);
-          const ketQua = {
-            answer: ansText,
-            topic: validTopic,
-            showImages: !!p.showImages && (!!validTopic || validImages.length > 0),
-            outOfScope: !!p.outOfScope,
-            images: validImages,
-            engine: modelDaDung,
-          };
-          // Chỉ lưu đáp án của Claude. Nhánh Gemini bên dưới KHÔNG lưu — nó chỉ
-          // có chữ, không chọn được ảnh; lưu vào là đóng băng bản kém vĩnh viễn.
-          luuCache(cauKhoa, topicName, { ...ketQua, hoi: cauKhoa, at: "" }, luuDuoc);
-          return ketQua;
-        }
+      if (p?.answer) {
+        const cacheInfo = (r.usage as any).cache_read_input_tokens ? `cache-read=${(r.usage as any).cache_read_input_tokens}` : `cache-write=${(r.usage as any).cache_creation_input_tokens || 0}`;
+        const outTok = (r.usage as any).output_tokens ?? 0;
+        const effortInfo = modelDaDung === CLAUDE_SMART && effortOk ? `, effort=${OPUS_EFFORT}` : "";
+        return kiemDuyetDapAn(p, question, modelDaDung, `${effortInfo}, out=${outTok}, ${cacheInfo}`, cauKhoa, topicName, luuDuoc);
       }
       // JSON parse fail nhưng có text → dùng text làm answer
       if (text.trim()) return { answer: text.trim(), topic: null, showImages: false, images: [], outOfScope: false, engine: modelDaDung };
@@ -1420,22 +1455,26 @@ ${buildCatalog()}`;
   } catch (e: any) {
     console.error(`[Q&A] Claude error:`, e.message?.slice(0, 150));
   }
-  // Gemini fallback (chỉ trả lời text, không chọn topic)
+  // Gemini — nhận ĐÚNG cùng system prompt (gồm cả danh mục ảnh) như Claude, và
+  // đi qua đúng cùng bộ kiểm duyệt. Trước đây nhánh này vứt bỏ topic/images rồi
+  // hardcode null, nên trông như Gemini "không chọn được ảnh"; thật ra chưa ai
+  // cho nó cơ hội. Chưa đo được bên nào chọn ảnh tốt hơn — đó là việc của
+  // QA_ENGINE=gemini + npm run test:compare khi có quota.
   try {
     const ai = gemini();
     const r = await retryGemini(() =>
       ai.models.generateContent({
-        model: GEMINI_FALLBACK,
+        model: GEMINI_MODEL,
         contents: `${systemPrompt}\n\n${userMsg}`,
       })
     );
     const raw = (r.text || "").trim();
     const p = extractJson(raw);
-    console.warn(`[Q&A] Claude không dùng được → trả lời bằng ${GEMINI_FALLBACK} (chỉ có chữ, không đổi ảnh)`);
-    if (p?.answer) return { answer: String(p.answer).trim(), topic: null, showImages: false, images: [], outOfScope: !!p.outOfScope, engine: GEMINI_FALLBACK };
-    if (raw) return { answer: raw, topic: null, showImages: false, images: [], outOfScope: false, engine: GEMINI_FALLBACK };
+    if (!QA_ENGINE) console.warn(`[Q&A] Claude không dùng được → chuyển sang ${GEMINI_MODEL}`);
+    if (p?.answer) return kiemDuyetDapAn(p, question, GEMINI_MODEL, "", cauKhoa, topicName, luuDuoc);
+    if (raw) return { answer: raw, topic: null, showImages: false, images: [], outOfScope: false, engine: GEMINI_MODEL };
   } catch (e: any) {
-    console.error(`[Q&A] Gemini fallback error:`, e.message?.slice(0, 100));
+    console.error(`[Q&A] Gemini lỗi:`, e.message?.slice(0, 100));
   }
   return null;
 }
@@ -1749,7 +1788,7 @@ async function startServer() {
           // (chặn một câu miễn phí là mất trắng — nhất là lúc API chết, cache là
           // thứ duy nhất còn chạy). generateAnswer bên dưới sẽ lấy đúng mục này.
           const topicKey = ctx || "(chưa hiển thị gì)";
-          const coSanTrongCache = !!layCache(questionText, topicKey, !phuThuocNguCanh(questionText));
+          const coSanTrongCache = !!layCache(questionText, topicKey, duocDungCache(questionText));
 
           if (!coSanTrongCache) {
             ws.send(JSON.stringify({ type: "analyzing" }));
@@ -1951,7 +1990,7 @@ Quy tắc:
         try {
           const ai = gemini();
           const r = await retryGemini(() => ai.models.generateContent({
-            model: GEMINI_FALLBACK,
+            model: GEMINI_MODEL,
             contents: [{ role: "user", parts: [
               { text: classifyPrompt },
               { inlineData: { mimeType: mime, data: b64 } },
