@@ -3,6 +3,7 @@ import { useDeepgram } from "./hooks/useDeepgram";
 import { useTopics } from "./hooks/useTopics";
 import type { Topic, Analysis } from "./types";
 import { MAX_DISPLAY_IMAGES } from "../shared-config";
+import { themNhom, dungBangMoi, traiPhang, tachTheoMau, ANH_MOI_NHOM, timTheoPhim, type NhomAnh } from "../topic-reel";
 
 function briefDesc(text: string, maxWords = 16): string {
   const words = text.split(/\s+/);
@@ -85,6 +86,8 @@ export default function App() {
   const [prevSlideIdx, setPrevSlideIdx] = useState(-1);
   const [activeTopic, setActiveTopic] = useState<Topic | null>(null);
   const [autoSlide, setAutoSlide] = useState(true);
+  // v4: băng 3 chủ đề gần nhất, mỗi chủ đề 3 ảnh. Nhóm mới nhất ở đầu mảng (bên trái).
+  const [bang, setBang] = useState<NhomAnh[]>([]);
   const [slideInterval, setSlideInterval] = useState(5);
   const [transitioning, setTransitioning] = useState(false);
   const [topicKnowledge, setTopicKnowledge] = useState<{title: string; excerpt: string}[]>([]);
@@ -151,6 +154,7 @@ export default function App() {
         console.warn(`[Ảnh mở đầu] Không tìm thấy "Cosmo Gen 2", dùng tạm "${def.name}". Kiểm tra lại tên chủ đề trong SSOT.`);
       }
       setActiveTopic(def);
+      setBang(themNhom([], def.name, capImages(def).images));   // nạp nhóm đầu vào băng
       setSlideIdx(0);
       defaultSetRef.current = true;
     } else {
@@ -158,19 +162,23 @@ export default function App() {
     }
   }, [topics.data]);
 
-  // Filter images when imageFilter is set (e.g. "dien-tich" → only show area map)
+  /**
+   * v4: dải ảnh hiển thị = BĂNG CHỦ ĐỀ trải phẳng, không phải ảnh của một chủ đề.
+   *
+   * Mọi chỗ khác trong file vẫn dùng displayTopic.images như cũ (ảnh chính, đếm
+   * số, mũi tên, slideshow), nên chỉ cần đổi nguồn ở đây là cả trang chạy theo.
+   */
+  const oAnh = useMemo(() => traiPhang(bang), [bang]);
   const displayTopic = useMemo(() => {
-    if (!activeTopic) return null;
-    const filter = latestAnalysis?.imageFilter;
-    // Claude đã chọn ảnh cụ thể → tôn trọng lựa chọn đó, không lọc thêm
-    if (latestAnalysis?.images?.length) return activeTopic;
-    if (!filter || activeTopic.name !== latestAnalysis?.topic) {
-      return capImages(activeTopic);
-    }
-    const filtered = activeTopic.images.filter(img => img.toLowerCase().includes(filter));
-    if (!filtered.length) return capImages(activeTopic);
-    return capImages({ ...activeTopic, images: filtered });
-  }, [activeTopic, latestAnalysis]);
+    if (!oAnh.length) return null;
+    return {
+      id: `reel__${oAnh.map(o => o.phim).join("-")}`,
+      name: bang[0]?.ten || "",
+      path: "",
+      images: oAnh.map(o => o.anh),
+      knowledge: [], hasKnowledge: false, description: "", caption: "",
+    } as unknown as Topic;
+  }, [oAnh, bang]);
 
   /**
    * Đổi chủ đề khi có kết quả phân tích mới.
@@ -186,12 +194,19 @@ export default function App() {
    * của người dùng, phải được ưu tiên hơn trạng thái tạm dừng.
    */
   useEffect(() => {
-    if (matchedTopic && matchedTopic.id !== activeTopic?.id) {
-      setActiveTopic(matchedTopic);
-      setPrevSlideIdx(-1);
-      setSlideIdx(0);
-      setAutoSlide(true);   // chủ đề mới thì chạy lại, khỏi phải bấm play thủ công
-    }
+    if (!matchedTopic || matchedTopic.id === activeTopic?.id) return;
+    setActiveTopic(matchedTopic);
+    // Đưa chủ đề mới vào băng. So sánh nhiều mẫu thì tách thành nhiều nhóm —
+    // nhồi 6 ảnh xen kẽ vào một nhóm 3 ô là mất một nửa phép so sánh.
+    const nhomMoi = tachTheoMau(matchedTopic.name, capImages(matchedTopic).images);
+    setBang(cu => nhomMoi.length > 1
+      // So sánh: dọn sạch băng, chỉ chừa đúng hai mẫu đang cân nhắc
+      ? dungBangMoi(nhomMoi)
+      // Câu hỏi thường: chen nhóm mới vào bên trái, đẩy nhóm cũ nhất ra
+      : themNhom(cu, nhomMoi[0].ten, nhomMoi[0].anh));
+    setPrevSlideIdx(-1);
+    setSlideIdx(0);
+    setAutoSlide(true);   // chủ đề mới thì chạy lại, khỏi phải bấm play thủ công
   }, [matchedTopic]);
 
   // Sync activeTopic to speech analysis context
@@ -215,16 +230,23 @@ export default function App() {
     }, 600);
   }, [slideIdx, transitioning]);
 
-  // Auto slideshow
+  /**
+   * Slideshow chỉ chạy trong NHÓM MỚI NHẤT (3 ô đầu băng), không lật hết 9 ảnh.
+   *
+   * Nếu lật hết thì đang bàn về bếp mà TV tự nhảy về phòng tắm nói lúc nãy —
+   * khách đang nhìn sẽ tưởng máy hiểu sai. Các nhóm cũ vẫn ở đó để bấm phím
+   * gọi lại, nhưng không tự chen vào.
+   */
   useEffect(() => {
     if (timerRef.current) clearInterval(timerRef.current);
-    if (!autoSlide || !displayTopic?.images.length || displayTopic.images.length < 2) return;
+    const soO = Math.min(ANH_MOI_NHOM, displayTopic?.images.length ?? 0);
+    if (!autoSlide || soO < 2) return;
+    if (slideIdx >= soO) return;   // đang xem ảnh của nhóm cũ → đừng tự kéo đi
     timerRef.current = setInterval(() => {
-      const len = displayTopic.images.length;
-      goToSlide((slideIdx + 1) % len);
+      goToSlide((slideIdx + 1) % soO);
     }, slideInterval * 1000);
     return () => clearInterval(timerRef.current);
-  }, [autoSlide, activeTopic, slideIdx, slideInterval, goToSlide]);
+  }, [autoSlide, activeTopic, slideIdx, slideInterval, goToSlide, displayTopic]);
 
   // Auto-scroll transcript
   useEffect(() => {
@@ -288,22 +310,26 @@ export default function App() {
         goToSlide(len - 1);
         showToast(`${len} / ${len}`);
       } else if (/^[1-9]$/.test(e.key)) {
-        // Phím 1-9 → nhảy thẳng tới ảnh đó, dùng để đối chiếu qua lại khi so sánh.
-        // Tự khoá slideshow: đã chủ động chọn ảnh thì không muốn nó tự chạy tiếp.
-        const idx = parseInt(e.key) - 1;
-        if (idx >= len) { showToast(`Chỉ có ${len} ảnh`); return; }
+        // v4: số là NHÃN CỦA NHÓM, không phải vị trí trong dải. Sau một vòng cycle,
+        // nhìn từ trái sang phải số không liền mạch (1 2 3 | 7 8 9 | 4 5 6), nên
+        // phải tra ngược qua băng chứ không lấy phím trừ một.
+        const phim = parseInt(e.key);
+        const o = timTheoPhim(bang, phim);
+        if (!o) { showToast(`Phím ${phim} chưa có ảnh`); return; }
+        const idx = oAnh.findIndex(x => x.phim === phim);
+        if (idx < 0 || idx >= len) { showToast(`Phím ${phim} chưa có ảnh`); return; }
         e.preventDefault();
         // Dừng timer NGAY, đừng đợi effect dọn theo autoSlide — nếu không, một nhịp
         // slideshow đang chờ có thể chen vào và đẩy sang ảnh kế tiếp sau khi đã chọn
         if (timerRef.current) clearInterval(timerRef.current);
         goToSlide(idx, true);
         setAutoSlide(false);
-        showToast(`⏸ ${idx + 1} / ${len}`);
+        showToast(`⏸ phím ${phim} — ${bang[o.nhomIdx]?.ten ?? ""}`.trim());
       }
     };
     window.addEventListener("keydown", h);
     return () => window.removeEventListener("keydown", h);
-  }, [activeTopic, tvMode, slideIdx, goToSlide, showToast]);
+  }, [activeTopic, tvMode, slideIdx, goToSlide, showToast, bang, oAnh]);
 
   const currentImage = displayTopic?.images[slideIdx];
 
@@ -489,10 +515,15 @@ export default function App() {
               {/* capImages() đã giới hạn ≤9 ảnh nên luôn đánh số được theo phím 1-9 */}
               {displayTopic && displayTopic.images.length > 1 && (
                 <div className="tv-thumbs">
-                  {displayTopic.images.map((img, i) => (
-                    <div key={i} className={`tv-thumb ${i === slideIdx ? "active" : ""}`}>
-                      <img src={`/images/${encodeURI(img)}`} alt="" loading="lazy" />
-                      <span className="tv-thumb-num">{i + 1}</span>
+                  {oAnh.map((o, i) => (
+                    <div
+                      key={`${o.phim}-${o.anh}`}
+                      className={`tv-thumb khoi-${o.khoi} ${i === slideIdx ? "active" : ""} ${
+                        i > 0 && oAnh[i - 1].khoi !== o.khoi ? "dau-nhom" : ""}`}
+                      title={o.ten}
+                    >
+                      <img src={`/images/${encodeURI(o.anh)}`} alt="" loading="lazy" />
+                      <span className="tv-thumb-num">{o.phim}</span>
                     </div>
                   ))}
                 </div>
@@ -714,15 +745,16 @@ export default function App() {
               </div>
 
               <div className="thumb-strip">
-                {displayTopic!.images.map((img, i) => (
+                {oAnh.map((o, i) => (
                   <div
-                    key={i}
-                    className={`thumb-wrap ${i === slideIdx ? "active" : ""}`}
+                    key={`${o.phim}-${o.anh}`}
+                    className={`thumb-wrap khoi-${o.khoi} ${i === slideIdx ? "active" : ""} ${
+                      i > 0 && oAnh[i - 1].khoi !== o.khoi ? "dau-nhom" : ""}`}
                     onClick={() => { if (timerRef.current) clearInterval(timerRef.current); goToSlide(i, true); setAutoSlide(false); }}
-                    title={i < 9 ? `Bấm phím ${i + 1}` : undefined}
+                    title={`${o.ten} — bấm phím ${o.phim}`}
                   >
-                    <img src={`/images/${encodeURI(img)}`} alt="" className="thumb" loading="lazy" />
-                    {i < 9 && <span className="thumb-num">{i + 1}</span>}
+                    <img src={`/images/${encodeURI(o.anh)}`} alt="" className="thumb" loading="lazy" />
+                    <span className="thumb-num">{o.phim}</span>
                   </div>
                 ))}
               </div>

@@ -1402,7 +1402,9 @@ async function startServer() {
   const app = express();
   const server = http.createServer(app);
   const wss = new WebSocketServer({ server, path: "/ws" });
-  const PORT = 3000;
+  // Cổng mặc định 3000. Đặt PORT=3001 khi muốn dựng thêm một bản chạy song song
+  // để so trực tiếp hai phiên bản trên hai tab.
+  const PORT = Number(process.env.PORT) || 3000;
 
   app.use(express.json({ limit: "10mb" }));
   loadCache();

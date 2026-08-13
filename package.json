@@ -13,7 +13,8 @@
     "test:router": "tsx scripts/test-model-router.mts",
     "test:cache": "tsx scripts/test-cache-rule.mts",
     "test:autocorrect": "tsx scripts/test-autocorrect.mts",
-    "check": "npm run check:regex && tsc --noEmit"
+    "check": "npm run check:regex && tsc --noEmit",
+    "test:reel": "tsx scripts/test-topic-reel.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.52.0",

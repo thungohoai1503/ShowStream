@@ -240,6 +240,11 @@ export function useDeepgram() {
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
     const ws = new WebSocket(`${proto}//${location.host}/ws`);
     wsRef.current = ws;
+    // Chỉ ở dev: tay cầm để gõ câu hỏi từ console khi không có micro, ví dụ
+    //   __ws.send(JSON.stringify({type:"analyze", text:"bếp cosmo gen 2 thế nào"}))
+    // Đi đúng đường thật (WS → server → phân tích → về UI), khác /api/analyze là
+    // REST nên chỉ trả cho người gọi, màn hình không đổi.
+    if (import.meta.env.DEV) (window as any).__ws = ws;
     ws.binaryType = "arraybuffer";
     ws.onopen = () => setState((s) => ({ ...s, connected: true, error: null }));
     ws.onmessage = (e) => {
