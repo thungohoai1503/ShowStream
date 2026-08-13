@@ -13,6 +13,7 @@ import { isJunkUtterance } from "./junk-filter.ts";
 import { needsSmartModel, phuThuocNguCanh, phuThuocKhachHang } from "./model-router.ts";
 import { MAX_DISPLAY_IMAGES } from "./shared-config.ts";
 import { autocorrectSpeech } from "./autocorrect.ts";
+import { timTopicGanDung } from "./topic-name.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
@@ -1115,8 +1116,11 @@ function kiemDuyetDapAn(
   // Tên chủ đề AI chọn có thật không (tránh bịa tên)
   let validTopic: string | null = null;
   if (p.topic && topicsData) {
-    const found = topicsData.topics.find(t => t.name.toLowerCase() === String(p.topic).toLowerCase());
-    if (found) validTopic = found.name;
+    validTopic = timTopicGanDung(String(p.topic), topicsData.topics);
+    if (!validTopic) console.warn(`[Q&A] ${engine}: tên chủ đề không khớp thư viện — AI gửi "${p.topic}"`);
+    else if (validTopic.toLowerCase() !== String(p.topic).toLowerCase()) {
+      console.log(`[Q&A] cứu tên chủ đề: AI gửi "${p.topic}" → dùng "${validTopic}"`);
+    }
   }
   // Từng đường dẫn ảnh có thật không (tránh bịa đường dẫn) + khử trùng
   const allImages = new Set(topicsData?.topics.flatMap(t => t.images) || []);
@@ -1252,6 +1256,8 @@ SAI (quá dài): "Dạ Cosmo Gen 2 có 4 phòng ngủ ạ: phòng ngủ ông bà
 
 QUY TẮC CHỌN HÌNH ẢNH CHIẾU LÊN TV:
 - "topic": tên CHÍNH XÁC từ thư viện nếu có hình minh họa phù hợp, ngược lại null
+  * Chép từ dòng tên chủ đề, ĐỪNG lấy tên thư mục trong đường dẫn ảnh — hai thứ
+    khác nhau: chủ đề là "Cosmo Gen 1", thư mục là "Mẫu nhà Cosmo thế hệ thứ nhất"
 - "showImages": true nếu nên chuyển ảnh TV, false nếu chỉ cần trả lời text
 - "images": danh sách ĐƯỜNG DẪN FILE chính xác (copy nguyên văn từ thư viện) muốn chiếu.
   * Để trống [] nếu muốn chiếu cả topic

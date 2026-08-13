@@ -14,7 +14,8 @@
     "test:cache": "tsx scripts/test-cache-rule.mts",
     "test:autocorrect": "tsx scripts/test-autocorrect.mts",
     "check": "npm run check:regex && tsc --noEmit",
-    "test:reel": "tsx scripts/test-topic-reel.mts"
+    "test:reel": "tsx scripts/test-topic-reel.mts",
+    "test:topic-name": "tsx scripts/test-topic-name.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.52.0",
