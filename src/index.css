@@ -308,13 +308,15 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
   bottom:var(--tv-bottom, 20cqh);
   left:0; right:0;
   padding:2cqh 5cqw;
-  background:linear-gradient(transparent, rgba(0,0,0,0.85) 15%);
+  /* Nền và chữ đều nhạt hơn mặc định: ảnh mẫu nhà mới là thứ bán hàng, chữ chỉ
+     đi kèm. Dải đen quá đặc thì cắt mất chân ảnh trên màn 75 inch dựng đứng. */
+  background:linear-gradient(transparent, rgba(0,0,0,0.6) 15%);
   z-index:2;
   animation:tvAnswerIn 0.5s ease;
 }
 .tv-answer-text {
   font-size:2.8cqw; font-weight:300;
-  color:#ffffffee;
+  color:#ffffffb3;
   line-height:1.6;
   margin:0;
   text-shadow:0 0.1cqw 0.5cqw rgba(0,0,0,0.5);
