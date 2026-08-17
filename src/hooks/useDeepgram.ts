@@ -154,11 +154,9 @@ export function useDeepgram() {
               keywords: msg.keywords || [],
               confidence: msg.confidence || 0,
               engine: msg.engine || "unknown",
-              relatedTopics: msg.relatedTopics || [],
               knowledge: msg.knowledge || [],
               answer: msg.answer || null,
               outOfScope: msg.outOfScope || false,
-              imageFilter: msg.imageFilter || undefined,
               answerOnly: msg.answerOnly || false,
               // Ảnh Claude tự chọn + giai đoạn (fast = heuristic tạm, final = Claude chốt)
               images: msg.images || undefined,

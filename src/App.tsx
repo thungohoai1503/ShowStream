@@ -5,19 +5,6 @@ import type { Topic, Analysis } from "./types";
 import { MAX_DISPLAY_IMAGES, NHIP_DOI_ANH, CAC_NHIP_DOI_ANH, KHOA_NHIP } from "../shared-config";
 import { themNhom, dungBangMoi, traiPhang, tachTheoMau, ANH_MOI_NHOM, timTheoPhim, type NhomAnh } from "../topic-reel";
 
-function briefDesc(text: string, maxWords = 16): string {
-  const words = text.split(/\s+/);
-  if (words.length <= maxWords) return text;
-  const chunk = words.slice(0, maxWords).join(" ");
-  const lastBreak = Math.max(chunk.lastIndexOf(","), chunk.lastIndexOf("."), chunk.lastIndexOf(";"));
-  if (lastBreak > chunk.length * 0.4) return chunk.slice(0, lastBreak).trim();
-  const stopWords = ["và", "với", "được", "của", "trong", "để", "qua", "bằng", "từ", "tại", "cho"];
-  for (let i = maxWords - 1; i >= Math.floor(maxWords * 0.6); i--) {
-    if (stopWords.includes(words[i])) return words.slice(0, i).join(" ");
-  }
-  return chunk;
-}
-
 // MAX_DISPLAY_IMAGES lấy từ shared-config.ts — server dùng chung đúng số này,
 // khai báo hai nơi thì sửa một bên là lệch âm thầm
 

@@ -527,31 +527,6 @@ async function convertAllPdfs(dir: string): Promise<number> {
   return count;
 }
 
-// ─── Markdown knowledge reader ───
-function scanMarkdownFiles(dir: string, topicPath: string, recurse = true): KnowledgeEntry[] {
-  const entries: KnowledgeEntry[] = [];
-  try {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (e.isFile() && e.name.toLowerCase().endsWith(".md")) {
-        const fp = path.join(dir, e.name);
-        const content = fs.readFileSync(fp, "utf-8").trim();
-        if (!content) continue;
-        const titleMatch = content.match(/^#\s+(.+)/m);
-        entries.push({
-          file: e.name,
-          title: titleMatch ? titleMatch[1].trim() : e.name.replace(/\.md$/i, ""),
-          content,
-          at: new Date().toISOString(),
-        });
-      }
-      if (recurse && e.isDirectory()) {
-        entries.push(...scanMarkdownFiles(path.join(dir, e.name), topicPath, true));
-      }
-    }
-  } catch {}
-  return entries;
-}
-
 /**
  * Quét tài liệu .md trong SSOT — nguồn kiến thức DUY NHẤT kể từ nay.
  *
@@ -1558,10 +1533,9 @@ async function startServer() {
   }
 
 
-  // ── API call throttle ──
-  // Phân loại topic (aiJudge/aiAnalyze): chặn 15s vì heuristic+RAG đã lo được
-  // Câu hỏi khách (Q&A): chỉ chặn 2s để lọc spam từ speech partial, khách hỏi là phải trả lời
-  let lastAiCallAt = 0;
+  // ── Chặn spam gọi AI ──
+  // Chỉ chặn 2s, vừa đủ lọc bản ghi tạm của nhận dạng giọng nói — khách hỏi là
+  // phải trả lời, chặn lâu hơn thì thành máy chậm.
   let lastQaCallAt = 0;
   function canCallQa(): boolean {
     const now = Date.now();
@@ -1734,7 +1708,7 @@ async function startServer() {
 
             // Chặn spam từ bản ghi tạm của nhận dạng giọng nói
             if (!canCallQa()) {
-              ws.send(JSON.stringify({ type: "analysis", engine: "throttled", topic: ctx || "", summary: "", keywords: [], confidence: 0, relatedTopics: [], knowledge: [], answerOnly: true, phase: "final" }));
+              ws.send(JSON.stringify({ type: "analysis", engine: "throttled", topic: ctx || "", summary: "", keywords: [], confidence: 0, knowledge: [], answerOnly: true, phase: "final" }));
               return;
             }
           }
@@ -1749,7 +1723,7 @@ async function startServer() {
           if (!smart) {
             // Claude lỗi/hết quota → giữ nguyên màn hình, đừng để TV trống
             console.warn(`[Phân tích] Claude không trả kết quả cho: "${questionText.slice(0, 60)}"`);
-            ws.send(JSON.stringify({ type: "analysis", engine: "error", topic: ctx || "", summary: "", keywords: [], confidence: 0, relatedTopics: [], knowledge: [], answer: lotFact, answerOnly: true, phase: "final" }));
+            ws.send(JSON.stringify({ type: "analysis", engine: "error", topic: ctx || "", summary: "", keywords: [], confidence: 0, knowledge: [], answer: lotFact, answerOnly: true, phase: "final" }));
             addToMemory(ws, questionText, ctx || "");
             return;
           }
@@ -1786,7 +1760,7 @@ async function startServer() {
             summary: finalTopic,
             keywords: [],
             confidence: 1,
-            relatedTopics: [],
+           
             knowledge,
             answer: smart.answer,
             answerOnly,

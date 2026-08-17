@@ -30,11 +30,9 @@ export interface Analysis {
   keywords: string[];
   confidence: number;
   engine: string;
-  relatedTopics: string[];
   knowledge?: KnowledgeResult[];
   answer?: string | null;
   outOfScope?: boolean;
-  imageFilter?: string;
   answerOnly?: boolean;
   /** Danh sách file ảnh do Claude chọn — ghi đè ảnh của topic, có thể ghép nhiều topic */
   images?: string[];
