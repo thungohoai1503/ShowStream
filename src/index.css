@@ -344,6 +344,39 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
   .tv-engine-dot.gemini { animation:none; opacity:1; }
 }
 
+/* Hai dòng báo dành cho SALES, không phải cho khách — góc dưới trái, cạnh chấm
+   báo AI, ngay trên chỗ sales đứng. Chữ nhỏ và mờ: đứng cạnh màn thì đọc được,
+   ngồi xa nhìn ảnh thì không để ý.
+
+   Cố ý KHÔNG dùng dải đỏ giữa màn hình. Máy hỏng là chuyện của người bán, khách
+   không cần thấy — và một khung báo lỗi to đùng giữa buổi tư vấn còn hại hơn
+   chính cái lỗi nó báo. */
+.tv-dang-nghi, .tv-ghi-chu {
+  position:absolute; left:3cqw; z-index:4;
+  font-size:1.4cqw; letter-spacing:0.02em;
+  max-width:60cqw; pointer-events:none;
+}
+.tv-dang-nghi {
+  bottom:5.6cqh; color:#ffffff; opacity:0.3;
+  animation:nhipNghi 1.6s ease-in-out infinite;
+}
+@keyframes nhipNghi { 0%,100%{opacity:0.18} 50%{opacity:0.42} }
+/* Độ mờ đặt CỨNG, hiệu ứng chỉ đẩy chữ trượt lên.
+   Trước đây hiệu ứng chạy từ opacity 0 tới 0.72, và đo thật thì thấy chữ đứng
+   nguyên ở 0 — tàng hình. Hiệu ứng không phải lúc nào cũng chạy (tab nền, trình
+   duyệt hãm, người dùng tắt chuyển động), mà một dòng báo lỗi thì không được
+   phép biến mất vì lý do đó. Nguyên tắc: cái gì phải đọc được thì đừng để việc
+   nó hiện ra phụ thuộc vào một hiệu ứng. */
+.tv-ghi-chu {
+  bottom:5.6cqh; color:#f59e0b; opacity:0.72;
+  animation:ghiChuTruot 0.4s ease;
+}
+@keyframes ghiChuTruot { from{transform:translateY(0.6cqh)} to{transform:none} }
+@media (prefers-reduced-motion:reduce) {
+  .tv-dang-nghi { animation:none; opacity:0.3; }
+  .tv-ghi-chu { animation:none; }
+}
+
 /* Pause badge — top-left corner */
 .tv-pause-badge {
   position:absolute; top:2cqh; left:2cqw; z-index:5;

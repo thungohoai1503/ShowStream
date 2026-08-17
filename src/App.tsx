@@ -240,6 +240,24 @@ export default function App() {
     return () => { huy = true; };
   }, [oAnh]);
 
+  /**
+   * Lời báo cho SALES khi máy không làm được điều nó vừa định làm.
+   *
+   * Đặt ở góc dưới trái cạnh chấm báo AI, chữ nhỏ và mờ: sales đứng cạnh màn
+   * hình thì đọc được, khách ngồi xa nhìn vào ảnh thì không để ý. Cố ý KHÔNG
+   * dùng dải đỏ giữa màn — lỗi của máy không phải chuyện để khách phải thấy.
+   *
+   * Tự tắt sau 8 giây. Để mãi thì nó thành vết bẩn trên màn suốt buổi.
+   */
+  const [ghiChu, setGhiChu] = useState<string | null>(null);
+  useEffect(() => {
+    const g = latestAnalysis?.ghiChu;
+    if (!g) return;
+    setGhiChu(g);
+    const t = setTimeout(() => setGhiChu(null), 8000);
+    return () => clearTimeout(t);
+  }, [latestAnalysis]);
+
   // Sync activeTopic to speech analysis context
   useEffect(() => {
     dg.setCurrentTopic(activeTopic?.name || null);
@@ -263,22 +281,28 @@ export default function App() {
   }, [slideIdx, transitioning]);
 
   /**
-   * Slideshow chỉ chạy trong NHÓM MỚI NHẤT (3 ô đầu băng), không lật hết 9 ảnh.
+   * Slideshow chạy vòng trong NHÓM ĐANG XEM, không bao giờ nhảy sang nhóm khác.
    *
-   * Nếu lật hết thì đang bàn về bếp mà TV tự nhảy về phòng tắm nói lúc nãy —
-   * khách đang nhìn sẽ tưởng máy hiểu sai. Các nhóm cũ vẫn ở đó để bấm phím
-   * gọi lại, nhưng không tự chen vào.
+   * Không lật hết cả băng: đang bàn về bếp mà TV tự nhảy về phòng tắm nói lúc
+   * nãy thì khách tưởng máy hiểu sai.
+   *
+   * Trước đây chốt cứng vào nhóm MỚI NHẤT, và đó là một lỗi thật: bấm phím 4 để
+   * xem mẫu thứ hai lúc so sánh là rơi ra ngoài nhóm mới nhất, slideshow tắt
+   * hẳn. Bấm Space mở khoá thì huy hiệu tạm dừng biến mất — máy báo đã chạy —
+   * mà ảnh vẫn đứng im, không một lời giải thích. Nay lấy nhóm theo đúng ô đang
+   * xem nên trạng thái luôn nói thật.
    */
   useEffect(() => {
     if (timerRef.current) clearInterval(timerRef.current);
-    const soO = Math.min(ANH_MOI_NHOM, displayTopic?.images.length ?? 0);
-    if (!autoSlide || soO < 2) return;
-    if (slideIdx >= soO) return;   // đang xem ảnh của nhóm cũ → đừng tự kéo đi
+    const nhomDangXem = oAnh[slideIdx]?.nhomIdx;
+    const oCungNhom = oAnh.reduce<number[]>((ds, o, i) => (o.nhomIdx === nhomDangXem ? [...ds, i] : ds), []);
+    if (!autoSlide || oCungNhom.length < 2) return;
     timerRef.current = setInterval(() => {
-      goToSlide((slideIdx + 1) % soO);
+      const vt = oCungNhom.indexOf(slideIdx);
+      goToSlide(oCungNhom[(vt + 1) % oCungNhom.length]);
     }, slideInterval * 1000);
     return () => clearInterval(timerRef.current);
-  }, [autoSlide, activeTopic, slideIdx, slideInterval, goToSlide, displayTopic]);
+  }, [autoSlide, activeTopic, slideIdx, slideInterval, goToSlide, oAnh]);
 
   // Auto-scroll transcript
   useEffect(() => {
@@ -598,6 +622,16 @@ export default function App() {
         {engineDot && (
           <div className={`tv-engine-dot ${engineDot.loai}`} title={engineDot.ten} />
         )}
+
+        {/* Máy đang nghĩ — trước đây TV không báo gì, khách hỏi xong màn hình
+            đứng vài giây và không ai biết máy có nghe không hay đã treo.
+            Lời báo lỗi được ưu tiên hơn, hai dòng cùng một chỗ. */}
+        {dg.analyzing && !ghiChu && (
+          <div className="tv-dang-nghi" aria-live="polite">đang tìm…</div>
+        )}
+
+        {/* Lời báo khi máy không làm được điều nó vừa định làm */}
+        {ghiChu && <div className="tv-ghi-chu" role="status">{ghiChu}</div>}
       </div>
     );
   }

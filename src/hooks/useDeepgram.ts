@@ -158,6 +158,7 @@ export function useDeepgram() {
               answer: msg.answer || null,
               outOfScope: msg.outOfScope || false,
               answerOnly: msg.answerOnly || false,
+              ghiChu: msg.ghiChu || undefined,
               // Ảnh Claude tự chọn + giai đoạn (fast = heuristic tạm, final = Claude chốt)
               images: msg.images || undefined,
               phase: msg.phase || undefined,

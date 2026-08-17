@@ -34,6 +34,8 @@ export interface Analysis {
   answer?: string | null;
   outOfScope?: boolean;
   answerOnly?: boolean;
+  /** Lời giải thích ngắn cho sales khi máy không làm được điều nó vừa định làm */
+  ghiChu?: string;
   /** Danh sách file ảnh do Claude chọn — ghi đè ảnh của topic, có thể ghép nhiều topic */
   images?: string[];
   /** "fast" = kết quả heuristic hiện tạm, "final" = Claude đã chốt */

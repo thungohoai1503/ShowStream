@@ -1047,7 +1047,13 @@ const ANSWER_MAX_WORDS = 20;
 // ─── Q&A: Generate answer — Opus 5 với full catalog + structured output ───
 // engine: con nào thật sự trả lời. Trước đây cột phân tích luôn ghi "claude" kể cả
 // khi Claude lỗi và Gemini đỡ — nhìn màn hình không biết đang chạy bằng gì.
-interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[]; outOfScope: boolean; engine: string }
+/**
+ * `ghiChu` — câu giải thích ngắn cho SALES khi máy không làm được điều nó vừa
+ * định làm. Trước đây mọi thất bại đều im lặng: tên chủ đề không khớp, AI lỗi,
+ * bị chặn vì hỏi quá nhanh — màn hình cứ đứng yên, sales không có cách nào biết
+ * nên bấm gì tiếp. Nó hiện rất kín ở góc dưới rồi tự tắt, khách không để ý.
+ */
+interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[]; outOfScope: boolean; engine: string; ghiChu?: string }
 
 /**
  * Ép dùng một engine để ĐO SO SÁNH: QA_ENGINE=gemini npm run dev
@@ -1091,10 +1097,15 @@ function kiemDuyetDapAn(
 ): SmartAnswer {
   // Tên chủ đề AI chọn có thật không (tránh bịa tên)
   let validTopic: string | null = null;
+  let ghiChu: string | undefined;
   if (p.topic && topicsData) {
     validTopic = timTopicGanDung(String(p.topic), topicsData.topics);
-    if (!validTopic) console.warn(`[Q&A] ${engine}: tên chủ đề không khớp thư viện — AI gửi "${p.topic}"`);
-    else if (validTopic.toLowerCase() !== String(p.topic).toLowerCase()) {
+    if (!validTopic) {
+      console.warn(`[Q&A] ${engine}: tên chủ đề không khớp thư viện — AI gửi "${p.topic}"`);
+      // Sales cần biết NGAY: máy định chiếu ảnh mà không tìm ra chủ đề. Trước đây
+      // im lặng, màn hình đứng yên, không ai đoán được nên bấm gì.
+      ghiChu = `Không có chủ đề "${String(p.topic).slice(0, 40)}" trong thư viện`;
+    } else if (validTopic.toLowerCase() !== String(p.topic).toLowerCase()) {
       console.log(`[Q&A] cứu tên chủ đề: AI gửi "${p.topic}" → dùng "${validTopic}"`);
     }
   }
@@ -1105,7 +1116,11 @@ function kiemDuyetDapAn(
     : [];
   const dropped = Array.isArray(p.images) ? p.images.length - validImages.length : 0;
   // Gộp cả ảnh bịa lẫn ảnh trùng — đừng ghi là "bịa" khi có thể chỉ là trùng
-  if (dropped > 0) console.warn(`[Q&A] ${engine}: bỏ ${dropped} đường dẫn ảnh (không tồn tại hoặc trùng)`);
+  if (dropped > 0) {
+    console.warn(`[Q&A] ${engine}: bỏ ${dropped} đường dẫn ảnh (không tồn tại hoặc trùng)`);
+    // Chỉ báo khi bị bỏ SẠCH — bỏ bớt vài tấm thì màn hình vẫn đổi, không cần làm phiền
+    if (!validImages.length && !validTopic) ghiChu = `AI chọn ${dropped} ảnh không có thật`;
+  }
 
   const ansText = String(p.answer).trim();
   const wordCount = ansText.split(/\s+/).filter(Boolean).length;
@@ -1119,6 +1134,7 @@ function kiemDuyetDapAn(
     outOfScope: !!p.outOfScope,
     images: validImages,
     engine,
+    ghiChu,
   };
   // CHỈ lưu đáp án của Claude, hai lý do:
   //  - Đang ép engine để đo thì lưu sẽ làm bẩn phép so sánh.
@@ -1708,7 +1724,8 @@ async function startServer() {
 
             // Chặn spam từ bản ghi tạm của nhận dạng giọng nói
             if (!canCallQa()) {
-              ws.send(JSON.stringify({ type: "analysis", engine: "throttled", topic: ctx || "", summary: "", keywords: [], confidence: 0, knowledge: [], answerOnly: true, phase: "final" }));
+              ws.send(JSON.stringify({ type: "analysis", engine: "throttled", topic: ctx || "", summary: "", keywords: [], confidence: 0, knowledge: [], answerOnly: true, phase: "final",
+                ghiChu: "Hỏi dồn quá nhanh — bỏ qua câu này, hỏi lại sau 2 giây" }));
               return;
             }
           }
@@ -1723,7 +1740,8 @@ async function startServer() {
           if (!smart) {
             // Claude lỗi/hết quota → giữ nguyên màn hình, đừng để TV trống
             console.warn(`[Phân tích] Claude không trả kết quả cho: "${questionText.slice(0, 60)}"`);
-            ws.send(JSON.stringify({ type: "analysis", engine: "error", topic: ctx || "", summary: "", keywords: [], confidence: 0, knowledge: [], answer: lotFact, answerOnly: true, phase: "final" }));
+            ws.send(JSON.stringify({ type: "analysis", engine: "error", topic: ctx || "", summary: "", keywords: [], confidence: 0, knowledge: [], answer: lotFact, answerOnly: true, phase: "final",
+              ghiChu: "AI không trả lời được — giữ nguyên màn hình, thử hỏi lại" }));
             addToMemory(ws, questionText, ctx || "");
             return;
           }
@@ -1760,10 +1778,12 @@ async function startServer() {
             summary: finalTopic,
             keywords: [],
             confidence: 1,
-           
             knowledge,
             answer: smart.answer,
             answerOnly,
+            // Máy định chiếu ảnh mà không ra được ảnh nào → nói lý do. Còn "chỉ trả
+            // lời bằng chữ" là chuyện bình thường (hỏi giá, hỏi diện tích), đừng báo.
+            ghiChu: smart.ghiChu || (smart.showImages && answerOnly ? "Không tìm được ảnh cho câu này" : undefined),
             outOfScope: smart.outOfScope,
             images: aiImages.length > 0 ? aiImages : undefined,
             compareOf: models.length > 1 ? models : undefined,
