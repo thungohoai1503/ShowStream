@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDeepgram } from "./hooks/useDeepgram";
 import { useTopics } from "./hooks/useTopics";
 import type { Topic, Analysis } from "./types";
-import { MAX_DISPLAY_IMAGES } from "../shared-config";
+import { MAX_DISPLAY_IMAGES, NHIP_DOI_ANH, CAC_NHIP_DOI_ANH, KHOA_NHIP } from "../shared-config";
 import { themNhom, dungBangMoi, traiPhang, tachTheoMau, ANH_MOI_NHOM, timTheoPhim, type NhomAnh } from "../topic-reel";
 
 function briefDesc(text: string, maxWords = 16): string {
@@ -88,7 +88,12 @@ export default function App() {
   const [autoSlide, setAutoSlide] = useState(true);
   // v4: băng 3 chủ đề gần nhất, mỗi chủ đề 3 ảnh. Nhóm mới nhất ở đầu mảng (bên trái).
   const [bang, setBang] = useState<NhomAnh[]>([]);
-  const [slideInterval, setSlideInterval] = useState(5);
+  // Nhịp đã chọn phải sống qua lần mở sau: TV Mode không có ô chọn, sales đặt ở
+  // bảng điều khiển rồi mới bật TV — reset về mặc định là mất luôn lựa chọn đó.
+  const [slideInterval, setSlideInterval] = useState(() => {
+    const luu = Number(localStorage.getItem(KHOA_NHIP));
+    return CAC_NHIP_DOI_ANH.includes(luu) ? luu : NHIP_DOI_ANH;
+  });
   const [transitioning, setTransitioning] = useState(false);
   /* Hình dạng của tấm ĐANG THOÁT. Ảnh vào và ảnh ra dùng chung biến CSS --tv-top
      và --tv-img-h, nên khi ảnh mới tải xong và tính lại bố cục thì tấm đang mờ
@@ -740,12 +745,16 @@ export default function App() {
                     <select
                       className="speed-select"
                       value={slideInterval}
-                      onChange={(e) => setSlideInterval(Number(e.target.value))}
+                      title="Bao lâu đổi một tấm ảnh"
+                      onChange={(e) => {
+                        const n = Number(e.target.value);
+                        setSlideInterval(n);
+                        try { localStorage.setItem(KHOA_NHIP, String(n)); } catch {}
+                      }}
                     >
-                      <option value={3}>3s</option>
-                      <option value={5}>5s</option>
-                      <option value={8}>8s</option>
-                      <option value={12}>12s</option>
+                      {CAC_NHIP_DOI_ANH.map(n => (
+                        <option key={n} value={n}>{n}s</option>
+                      ))}
                     </select>
                   </div>
                 )}
