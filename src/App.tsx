@@ -90,6 +90,13 @@ export default function App() {
   const [bang, setBang] = useState<NhomAnh[]>([]);
   const [slideInterval, setSlideInterval] = useState(5);
   const [transitioning, setTransitioning] = useState(false);
+  /* Hình dạng của tấm ĐANG THOÁT. Ảnh vào và ảnh ra dùng chung biến CSS --tv-top
+     và --tv-img-h, nên khi ảnh mới tải xong và tính lại bố cục thì tấm đang mờ
+     dần bị nhảy sang kích thước mới ngay giữa chừng — thấy rõ khi hai ảnh liên
+     tiếp khác tỷ lệ. Chốt lại hình dạng cũ cho nó thoát cho êm. */
+  const layoutRef = useRef({ top: 0, imgH: 0, bottom: 0 });
+  const [prevLayout, setPrevLayout] = useState({ top: 0, imgH: 0, bottom: 0 });
+  const anhDaNap = useRef(new Map<string, HTMLImageElement>());
   const [topicKnowledge, setTopicKnowledge] = useState<{title: string; excerpt: string}[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -209,6 +216,38 @@ export default function App() {
     setAutoSlide(true);   // chủ đề mới thì chạy lại, khỏi phải bấm play thủ công
   }, [matchedTopic]);
 
+  /**
+   * Nạp và GIẢI NÉN sẵn mọi ảnh trong băng, ngay khi băng đổi.
+   *
+   * Không có bước này thì trình duyệt mới bắt đầu tải lúc tấm ảnh được gắn vào
+   * trang — tức là hiệu ứng mờ dần chạy trên một khung trống, xong ảnh mới bụp
+   * hiện ra. decode() ép giải nén xong xuôi trước, nên tới lúc chuyển slide chỉ
+   * còn việc đổi độ mờ, không còn việc nặng nào rơi vào giữa hiệu ứng.
+   *
+   * Giữ tham chiếu trong Map để trình duyệt đừng dọn mất bản đã giải nén. Băng
+   * tối đa 9 tấm, mỗi tấm đã thu nhỏ về khung màn hình nên tổng vẫn nhẹ.
+   */
+  useEffect(() => {
+    if (!oAnh.length) return;
+    let huy = false;
+    const kho = anhDaNap.current;
+    (async () => {
+      for (const o of oAnh) {
+        if (huy) return;
+        const src = `/images/${encodeURI(o.anh)}`;
+        if (kho.has(src)) continue;
+        const im = new Image();
+        im.src = src;
+        kho.set(src, im);
+        try { await im.decode(); } catch { kho.delete(src); }
+      }
+      // Chỉ giữ ảnh của băng hiện tại, tránh phình bộ nhớ sau một buổi bán hàng
+      const dangDung = new Set(oAnh.map(o => `/images/${encodeURI(o.anh)}`));
+      for (const k of kho.keys()) if (!dangDung.has(k)) kho.delete(k);
+    })();
+    return () => { huy = true; };
+  }, [oAnh]);
+
   // Sync activeTopic to speech analysis context
   useEffect(() => {
     dg.setCurrentTopic(activeTopic?.name || null);
@@ -222,6 +261,7 @@ export default function App() {
   const goToSlide = useCallback((next: number, force = false) => {
     if (transitioning && !force) return;
     setTransitioning(true);
+    setPrevLayout(layoutRef.current);
     setPrevSlideIdx(slideIdx);
     setSlideIdx(next);
     setTimeout(() => {
@@ -398,7 +438,8 @@ export default function App() {
       bottom = (gap * 3) / 4;
     }
 
-    setTvLayout({ top, imgH: H - top - bottom, bottom });
+    layoutRef.current = { top, imgH: H - top - bottom, bottom };
+    setTvLayout(layoutRef.current);
     setTvTitleOnLight(cornerIsLight(img));
   }, []);
 
@@ -430,18 +471,28 @@ export default function App() {
         {/* Câu ngoài phạm vi dự án thì chỉ đổi phần chữ bên dưới, ảnh giữ nguyên —
             khách quay sang nói chuyện riêng vài câu mà TV tắt trắng thì sales mất
             luôn cái đang chỉ trỏ. Ảnh cũ cứ để đó, không ảnh hưởng gì. */}
-        {/* Blurred background — full-screen darkened version of the current image */}
+        {/* Nền mờ. Dùng bản tí hon (?nen=1) chứ không phải ảnh 4K: nền đã blur
+            20px rồi thì rộng 240 hay 2160 điểm ảnh cũng như nhau, nhưng làm mờ
+            tấm 4K thì tốn gấp bội và cái giá đó rơi đúng lúc chuyển slide.
+            Hai lớp chồng nhau để nền cũng mờ chuyển cùng ảnh, không cắt phựt. */}
+        {prevSrc && <div className="tv-bg" key={`bg-prev-${prevSlideIdx}`} style={{ backgroundImage: `url(${prevSrc}?nen=1)` }} />}
         {imgSrc && (
-          <div className="tv-bg" style={{ backgroundImage: `url(${imgSrc})` }} />
+          <div
+            className={`tv-bg ${prevSrc ? "tv-bg-enter" : ""}`}
+            key={`bg-${slideIdx}`}
+            style={{ backgroundImage: `url(${imgSrc}?nen=1)` }}
+          />
         )}
 
-        {/* Previous image (fading out) */}
+        {/* Ảnh đang thoát — chốt hình dạng cũ để nó không nhảy khi ảnh mới tải
+            xong và bố cục được tính lại (hai tấm vốn dùng chung biến CSS). */}
         {prevSrc && (
           <img
             key={`prev-${prevSlideIdx}`}
             src={prevSrc}
             alt=""
             className="tv-img tv-img-exit"
+            style={prevLayout.imgH > 0 ? { top: prevLayout.top, height: prevLayout.imgH } : undefined}
           />
         )}
         {/* Current image (fading in) */}

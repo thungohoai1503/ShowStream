@@ -14,3 +14,7 @@ knowledge-base.onedrive-backup.json
 # Nhúng vector của RAG — RAG đã bị gỡ ở commit de3d7c4, không code nào đọc file
 # này nữa. Nặng 4.1 MB, nếu chương trình sinh lại thì cũng không cần theo dõi.
 embeddings-cache.json
+
+# Ảnh đã thu nhỏ về khung 2160×3840, tự nấu lại lúc khởi động. Vài trăm MB,
+# khoá theo mtime của ảnh gốc nên không bao giờ cần đem theo máy khác.
+.img-cache/

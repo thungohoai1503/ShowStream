@@ -14,6 +14,7 @@ import { needsSmartModel, phuThuocNguCanh, phuThuocKhachHang } from "./model-rou
 import { MAX_DISPLAY_IMAGES } from "./shared-config.ts";
 import { autocorrectSpeech } from "./autocorrect.ts";
 import { timTopicGanDung } from "./topic-name.ts";
+import { layAnhVua, moBoNhoAnh, nauTruoc, DUOI_ANH } from "./image-cache.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
@@ -1416,6 +1417,17 @@ async function startServer() {
   loadCache();
   loadKnowledgeBase();
   rebuild();
+  // Nấu sẵn ảnh thu nhỏ, chạy nền để không chặn lúc mở máy. Không có bước này
+  // thì tấm nào cũng bị thu nhỏ ngay lần đầu chiếu — khách ngồi trước màn hình
+  // phải chờ đúng vào lúc không được chờ.
+  moBoNhoAnh(path.join(import.meta.dirname, ".img-cache"));
+  if (SSOT_DIR) {
+    const batDau = Date.now();
+    nauTruoc(SSOT_DIR)
+      .then(({ lam, bo }) => console.log(
+        `[Ảnh] Nấu sẵn xong: ${lam} tấm thu nhỏ, ${bo} tấm giữ nguyên (${((Date.now() - batDau) / 1000).toFixed(0)}s)`))
+      .catch(e => console.warn("[Ảnh] Nấu sẵn lỗi:", e?.message));
+  }
   // OCR các file PDF sẵn có thành .md — chỉ trong SSOT, cùng nguồn với .md
   Promise.all((SSOT_DIR ? [SSOT_DIR] : []).map(d => convertAllPdfs(d))).then(counts => {
     const n = counts.reduce((a, b) => a + b, 0);
@@ -1870,9 +1882,29 @@ async function startServer() {
   // KHÔNG phục vụ thư mục OneDrive qua HTTP nữa. Trước đây express.static trỏ vào
   // cả 01_NyAh-PhuDinh, nghĩa là bất kỳ máy nào trong mạng showroom cũng tải được
   // giấy phép xây dựng (PDF 2 MB) và bảng giá qua /images/... Đã kiểm chứng: trả
-  // về HTTP 200. Giờ chỉ phục vụ SSOT, nơi chỉ có ảnh.
+  // về HTTP 200.
+  //
+  // Chuyển sang SSOT vẫn chưa đủ: SSOT cũng chứa .md và PDF datasheet, mà
+  // express.static thì phục vụ TẤT CẢ. Route dưới đây chỉ nhận đúng đuôi ảnh.
+  //
+  // Nó cũng là chỗ thu nhỏ ảnh về khung 2160×3840 — xem image-cache.ts.
   if (SSOT_DIR) {
-    app.use("/images", express.static(SSOT_DIR, { maxAge: "1h" }));
+    const gocAnh = path.resolve(SSOT_DIR);
+    app.get("/images/*", async (req, res) => {
+      const tuongDoi = decodeURIComponent(String((req.params as Record<string, string>)[0] || ""));
+      if (!DUOI_ANH.has(path.extname(tuongDoi).toLowerCase())) return res.sendStatus(404);
+
+      // Chặn ../ leo ra ngoài thư viện ảnh
+      const tuyetDoi = path.resolve(gocAnh, tuongDoi);
+      if (tuyetDoi !== gocAnh && !tuyetDoi.startsWith(gocAnh + path.sep)) return res.sendStatus(403);
+      if (!fs.existsSync(tuyetDoi)) return res.sendStatus(404);
+
+      // ?nen=1 → bản tí hon cho lớp nền mờ phía sau
+      const guiDi = await layAnhVua(tuyetDoi, req.query.nen === "1");
+      // Bản thu nhỏ khoá theo mtime nên đổi ảnh là đổi luôn tên file → giữ lâu được
+      res.setHeader("Cache-Control", guiDi === tuyetDoi ? "public, max-age=3600" : "public, max-age=604800, immutable");
+      res.sendFile(guiDi);
+    });
   }
 
   const vite = await createViteServer({ server: { middlewareMode: true }, appType: "spa" });
