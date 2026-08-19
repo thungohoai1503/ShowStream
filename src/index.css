@@ -441,14 +441,11 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
 .logo-ss .ls-sang { fill:var(--ls-sang); }
 .logo-ss .ls-dam  { fill:var(--ls-dam); }
 
-/* Trên nền ĐEN của TV, xanh đậm gốc chỉ đạt tương phản 2.44:1 — dưới ngưỡng 3:1
-   cho đồ hoạ lớn, tức 6 trên 10 hình của logo chìm mất. Đo bằng công thức WCAG,
-   không phải ước lượng bằng mắt.
-
-   Không đổi màu thương hiệu: xanh sáng giữ nguyên #059dd4 (6.78:1, thừa đạt),
-   chỉ phần đậm được nâng lên trắng ngà — đây là cách xử lý bản đảo màu quen
-   thuộc của mọi bộ nhận diện, không phải bịa thêm màu mới. */
-.tv-root .logo-ss .ls-dam { fill:#eaf6fb; }
+/* KHÔNG đổi màu logo theo nền. Đã từng đổi chữ S dưới sang trắng ngà với lý do
+   tương phản, nhưng lý do đó sai: WCAG 1.4.11 miễn trừ logotype khỏi ngưỡng
+   3:1. Và nếu ngưỡng đó có áp thì chữ S TRÊN cũng rớt (2.33:1 sau lớp mờ) —
+   tức chính tôi cũng không áp nhất quán. Màu nhãn hiệu là của chủ nhãn hiệu;
+   muốn dễ nhìn hơn thì chỉnh độ mờ, đừng chỉnh màu. */
 
 /* Màn chờ: logo thay cho vòng tròn nhấp nháy cũ. Đây là lúc TV đứng không giữa
    hai lượt khách — chỗ tự nhiên nhất để thương hiệu xuất hiện, và không giành
@@ -474,8 +471,11 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
   right:5cqw; top:50%; transform:translateY(-50%);
   /* Neo theo CHIỀU CAO chứ không bề ngang: biểu tượng hai chữ S cao gấp ba lần
      rộng (95x277), đặt width sẽ ra một vệt cao lêu nghêu. 4.5cqh ≈ 7.5cm trên
-     màn 75 inch — thấp hơn ô thumbnail bên cạnh, đủ nhận ra mà không giành nhìn. */
+     màn 75 inch — thấp hơn ô thumbnail bên cạnh.
+
+     Mờ 0.85 chứ không 0.5: giữ nguyên màu gốc thì chữ S dưới vốn đã sẫm, hạ mờ
+     nữa là mất luôn phần lồng nhau — thứ duy nhất làm biểu tượng này nhận ra được. */
   height:4.5cqh; width:auto;
-  opacity:0.5;
+  opacity:0.85;
   pointer-events:none;
 }

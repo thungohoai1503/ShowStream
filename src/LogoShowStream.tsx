@@ -4,10 +4,7 @@
  * CHỈ lấy biểu tượng, bỏ chữ "ShowStream": trên TV nó đứng cạnh ảnh mẫu nhà ở
  * cỡ nhỏ, phần chữ chỉ thành vệt mờ chứ không đọc được.
  *
- * Màu: chữ S trên giữ nguyên #059dd4 của thương hiệu. Chữ S dưới gốc là
- * #05526f, nhưng trên nền đen của TV màu đó chỉ đạt tương phản 2.44:1 — dưới
- * ngưỡng 3:1 cho đồ hoạ, tức mất hẳn một trong hai chữ S. Nền tối thì nâng lên
- * trắng ngà (xem .tv-root trong index.css). Nền sáng vẫn dùng đúng màu gốc.
+ * Màu giữ nguyên đúng bộ nhãn hiệu ở mọi nền: #059dd4 và #05526f.
  *
  * Sinh tự động từ 001- Brand Asset/.../Logo 640x640.svg — đừng sửa tay.
  */
