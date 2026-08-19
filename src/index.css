@@ -454,7 +454,7 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
    hai lượt khách — chỗ tự nhiên nhất để thương hiệu xuất hiện, và không giành
    chỗ với ảnh mẫu nhà lúc đang tư vấn. */
 .logo-cho {
-  width:26cqw; height:auto;
+  height:18cqh; width:auto;
   margin:0 auto 4cqh;
   animation:logoTho 4s ease-in-out infinite;
 }
@@ -472,7 +472,10 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
 .logo-goc {
   position:absolute;
   right:5cqw; top:50%; transform:translateY(-50%);
-  width:11cqw; height:auto;
+  /* Neo theo CHIỀU CAO chứ không bề ngang: biểu tượng hai chữ S cao gấp ba lần
+     rộng (95x277), đặt width sẽ ra một vệt cao lêu nghêu. 4.5cqh ≈ 7.5cm trên
+     màn 75 inch — thấp hơn ô thumbnail bên cạnh, đủ nhận ra mà không giành nhìn. */
+  height:4.5cqh; width:auto;
   opacity:0.5;
   pointer-events:none;
 }
