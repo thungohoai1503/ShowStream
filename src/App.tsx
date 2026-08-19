@@ -3,6 +3,7 @@ import { useDeepgram } from "./hooks/useDeepgram";
 import { useTopics } from "./hooks/useTopics";
 import type { Topic, Analysis } from "./types";
 import { MAX_DISPLAY_IMAGES, NHIP_DOI_ANH, CAC_NHIP_DOI_ANH, KHOA_NHIP } from "../shared-config";
+import { LogoShowStream } from "./LogoShowStream";
 import { themNhom, dungBangMoi, traiPhang, tachTheoMau, ANH_MOI_NHOM, timTheoPhim, type NhomAnh } from "../topic-reel";
 
 // MAX_DISPLAY_IMAGES lấy từ shared-config.ts — server dùng chung đúng số này,
@@ -533,7 +534,7 @@ export default function App() {
         ) : (
           <div className="tv-empty">
             <div className="tv-waiting">
-              <div className="tv-pulse-ring"></div>
+              <LogoShowStream className="logo-cho" />
               <p>Đang chờ chủ đề...</p>
             </div>
           </div>
@@ -597,6 +598,10 @@ export default function App() {
               )}
             </>
           )}
+          {/* Logo thương hiệu — đặt cuối dải dưới, ngang hàng thumbnail. Dải này
+              rộng 405 điểm mà thumbnail chỉ chiếm 117, phía phải bỏ không. Không
+              đè lên ảnh mẫu nhà, và cao hơn chỉ báo micro ở góc dưới nên không đụng. */}
+          <LogoShowStream className="logo-goc" />
         </div>
 
         {/* Pause indicator */}

@@ -428,3 +428,51 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
   color: #111;
   font-weight: 700;
 }
+
+/* ══════════════════════════════════════════
+   LOGO SHOWSTREAM
+   ══════════════════════════════════════════
+   Màu thương hiệu gốc. Trên nền SÁNG dùng đúng bộ này. */
+:root {
+  --ls-sang: #059dd4;   /* xanh sáng */
+  --ls-dam:  #05526f;   /* xanh đậm  */
+}
+.logo-ss { display:block; }
+.logo-ss .ls-sang { fill:var(--ls-sang); }
+.logo-ss .ls-dam  { fill:var(--ls-dam); }
+
+/* Trên nền ĐEN của TV, xanh đậm gốc chỉ đạt tương phản 2.44:1 — dưới ngưỡng 3:1
+   cho đồ hoạ lớn, tức 6 trên 10 hình của logo chìm mất. Đo bằng công thức WCAG,
+   không phải ước lượng bằng mắt.
+
+   Không đổi màu thương hiệu: xanh sáng giữ nguyên #059dd4 (6.78:1, thừa đạt),
+   chỉ phần đậm được nâng lên trắng ngà — đây là cách xử lý bản đảo màu quen
+   thuộc của mọi bộ nhận diện, không phải bịa thêm màu mới. */
+.tv-root .logo-ss .ls-dam { fill:#eaf6fb; }
+
+/* Màn chờ: logo thay cho vòng tròn nhấp nháy cũ. Đây là lúc TV đứng không giữa
+   hai lượt khách — chỗ tự nhiên nhất để thương hiệu xuất hiện, và không giành
+   chỗ với ảnh mẫu nhà lúc đang tư vấn. */
+.logo-cho {
+  width:26cqw; height:auto;
+  margin:0 auto 4cqh;
+  animation:logoTho 4s ease-in-out infinite;
+}
+@keyframes logoTho { 0%,100%{opacity:0.85} 50%{opacity:1} }
+@media (prefers-reduced-motion:reduce) {
+  .logo-cho { animation:none; opacity:0.92; }
+}
+
+/* Logo trên TV: cuối dải dưới, ngang hàng thumbnail.
+   Không đặt ở góc dưới cùng vì chỉ báo micro đã chiếm chỗ đó lúc đang nghe.
+   Không đè lên ảnh: ảnh mẫu nhà là thứ bán hàng, logo chỉ đứng cạnh.
+   Mờ 0.5 — nhận ra được nhưng không giành sự chú ý với ảnh. */
+/* KHÔNG đặt position ở đây: .tv-bottom-area vốn đã absolute, khai lại là đè mất
+   và cả dải bị đẩy lên đè lên ảnh. Phần tử absolute tự làm gốc toạ độ cho con. */
+.logo-goc {
+  position:absolute;
+  right:5cqw; top:50%; transform:translateY(-50%);
+  width:11cqw; height:auto;
+  opacity:0.5;
+  pointer-events:none;
+}
