@@ -1,6 +1,7 @@
 import express from "express";
 import path from "path";
 import fs from "fs";
+import crypto from "crypto";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import Anthropic from "@anthropic-ai/sdk";
@@ -1399,7 +1400,49 @@ function broadcast(msg: any) {
 async function startServer() {
   const app = express();
   const server = http.createServer(app);
-  const wss = new WebSocketServer({ server, path: "/ws" });
+  /**
+   * Đăng nhập cho lúc mở ra internet (demo từ xa qua cloudflared).
+   *
+   * TẮT hoàn toàn khi không đặt DEMO_USER/DEMO_PASS — showroom chạy tại chỗ
+   * không phải gõ gì, y như trước.
+   *
+   * Cần vì máy chủ này phục vụ bảng giá, rổ hàng 50 lô và cả mã nguồn (Vite ở
+   * chế độ phát triển đưa ra mọi file trong thư mục dự án). Một đường link đoán
+   * không ra KHÔNG phải là bảo vệ — link bị chuyển tiếp, bị lưu trong lịch sử
+   * trình duyệt, bị dán vào nhóm chat.
+   */
+  const DEMO_USER = process.env.DEMO_USER || "";
+  const DEMO_PASS = process.env.DEMO_PASS || "";
+  const canDangNhap = !!(DEMO_USER && DEMO_PASS);
+
+  /** So sánh không rò rỉ thời gian — tránh dò mật khẩu bằng cách đo độ trễ. */
+  function khopBiMat(a: string, b: string): boolean {
+    const x = Buffer.from(a), y = Buffer.from(b);
+    if (x.length !== y.length) return false;
+    return crypto.timingSafeEqual(x, y);
+  }
+
+  function dungMatKhau(header: string | undefined): boolean {
+    if (!header?.startsWith("Basic ")) return false;
+    const [u, ...rest] = Buffer.from(header.slice(6), "base64").toString("utf8").split(":");
+    return khopBiMat(u, DEMO_USER) && khopBiMat(rest.join(":"), DEMO_PASS);
+  }
+
+  if (canDangNhap) {
+    console.log("🔒  Yêu cầu đăng nhập (DEMO_USER đã đặt) — dùng cho demo từ xa");
+    app.use((req, res, next) => {
+      if (dungMatKhau(req.headers.authorization)) return next();
+      res.setHeader("WWW-Authenticate", 'Basic realm="ShowStream"');
+      res.status(401).send("Cần đăng nhập");
+    });
+  }
+
+  // Chặn cả WebSocket, không chỉ HTTP: middleware của Express không đụng tới
+  // bước nâng cấp kết nối, để hở là người lạ vẫn hỏi được và đốt quota API.
+  const wss = new WebSocketServer({
+    server, path: "/ws",
+    ...(canDangNhap ? { verifyClient: (info: any) => dungMatKhau(info.req.headers.authorization) } : {}),
+  });
   // Cổng mặc định 3000. Đặt PORT=3001 khi muốn dựng thêm một bản chạy song song
   // để so trực tiếp hai phiên bản trên hai tab.
   const PORT = Number(process.env.PORT) || 3000;
