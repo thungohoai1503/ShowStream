@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CHO_GOM_CAU } from "../../shared-config";
 import type { TranscriptLine, Analysis } from "../types";
 
 interface SpeechState {
@@ -43,6 +44,8 @@ export function useDeepgram() {
   const lastAnalysisSentRef = useRef<{ text: string; at: number }>({ text: "", at: 0 });
   const maxSpeechTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const maxSpeechReadyRef = useRef(false);
+  /** Các đoạn đã chốt của CÙNG một câu, chờ gom đủ rồi mới đem đi phân tích. */
+  const goiCauRef = useRef<string[]>([]);
   const lastFinalTextRef = useRef("");
 
   const norm = (s: string) => s.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
@@ -112,6 +115,20 @@ export function useDeepgram() {
     wsRef.current.send(JSON.stringify({ type: "analyze", text, latest: latest || text, currentTopic: currentTopicRef.current }));
   }, []);
 
+  /**
+   * Ghép mọi đoạn đã gom thành MỘT câu rồi mới đem đi phân tích.
+   *
+   * Bộ nhận dạng chốt một đoạn mỗi lần người nói ngừng một nhịp. Gửi rời từng
+   * đoạn thì "cho xem bếp Cosmo Gen 2" thành hai câu hỏi nửa nghĩa — máy trả
+   * lời hai lần, ảnh nhảy hai lần, và tốn hai lượt gọi API.
+   */
+  const guiCaCau = useCallback((moiNhat: string) => {
+    const cac = goiCauRef.current;
+    goiCauRef.current = [];
+    const caCau = cac.join(" ").replace(/\s+/g, " ").trim();
+    if (caCau) sendForAnalysis(caCau, moiNhat);
+  }, [sendForAnalysis]);
+
   // ── Handle server messages (shared by both engines) ──
   const handleServerMessage = useCallback((msg: any) => {
     if (msg.type === "stt-config") {
@@ -125,6 +142,7 @@ export function useDeepgram() {
     }
     if (msg.type === "analysis") {
       recentFinalsRef.current.clear();
+      goiCauRef.current = [];
       lastAnalysisSentRef.current = { text: "", at: 0 };
       lastInterimRef.current = "";
       lastFinalTextRef.current = "";
@@ -181,16 +199,16 @@ export function useDeepgram() {
           addFinal(text, msg.confidence || 0);
           lastInterimRef.current = "";
           if (analyzeTimerRef.current) clearTimeout(analyzeTimerRef.current);
-          // Nếu đã quá 10s nói liên tục → phân tích ngay khi có final (không chờ 400ms)
+          // GOM đoạn này vào câu đang dở, KHÔNG gửi riêng.
+          goiCauRef.current.push(text);
+          // Nói liên tục quá 10s → gửi ngay khi có đoạn chốt, đừng bắt chờ thêm
           if (maxSpeechReadyRef.current) {
             maxSpeechReadyRef.current = false;
             if (maxSpeechTimerRef.current) clearTimeout(maxSpeechTimerRef.current);
             maxSpeechTimerRef.current = undefined;
-            sendForAnalysis(text, text);
+            guiCaCau(text);
           } else {
-            analyzeTimerRef.current = setTimeout(() => {
-              sendForAnalysis(text, text);
-            }, 400);
+            analyzeTimerRef.current = setTimeout(() => guiCaCau(text), CHO_GOM_CAU);
           }
         }
       } else {
@@ -205,9 +223,17 @@ export function useDeepgram() {
           addFinal(pending, 0.8);
           lastInterimRef.current = "";
           if (analyzeTimerRef.current) clearTimeout(analyzeTimerRef.current);
-          sendForAnalysis(pending, pending);
+          goiCauRef.current.push(pending);
+          guiCaCau(pending);
+        } else if (goiCauRef.current.length) {
+          // Hết phần dở nhưng còn đoạn đã gom → im lặng nghĩa là câu đã xong
+          if (analyzeTimerRef.current) clearTimeout(analyzeTimerRef.current);
+          guiCaCau(goiCauRef.current[goiCauRef.current.length - 1]);
         }
-      }, 1200);
+      // DÙNG CHUNG ngưỡng với chỗ gom câu. Trước đây cố định 1200ms, thành ra
+      // dù nới ngưỡng gom thì bộ đếm này vẫn cắt trước — chỉnh một chỗ mà chỗ
+      // kia phá, rất khó hiểu khi dò lỗi.
+      }, CHO_GOM_CAU);
 
       // 10s max-speech: nói liên tục → đánh dấu sẵn sàng, chờ final tự nhiên rồi mới phân tích
       if (!maxSpeechTimerRef.current) {
@@ -224,7 +250,12 @@ export function useDeepgram() {
         addFinal(pending, 0.8);
         lastInterimRef.current = "";
         if (analyzeTimerRef.current) clearTimeout(analyzeTimerRef.current);
-        sendForAnalysis(pending, pending);
+        goiCauRef.current.push(pending);
+        guiCaCau(pending);
+      } else if (goiCauRef.current.length) {
+        // Hết phần dở nhưng còn đoạn đã gom → im lặng nghĩa là câu đã xong
+        if (analyzeTimerRef.current) clearTimeout(analyzeTimerRef.current);
+        guiCaCau(goiCauRef.current[goiCauRef.current.length - 1]);
       }
       return;
     }

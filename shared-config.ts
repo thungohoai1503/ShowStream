@@ -32,3 +32,16 @@ export const CAC_NHIP_DOI_ANH = [5, 8, 12, 15, 20, 30, 45, 60];
 /** Khoá lưu lựa chọn nhịp trong trình duyệt — đặt xong phải giữ qua lần mở sau,
  *  nếu không thì nó là nút bấm chơi chứ không phải cấu hình. */
 export const KHOA_NHIP = "nyah.nhipDoiAnh";
+
+/**
+ * Chờ bao lâu sau khi ngừng nói mới đem cả câu đi phân tích (mili giây).
+ *
+ * Bộ nhận dạng chốt một đoạn mỗi lần người nói ngừng một nhịp. Trước đây mỗi
+ * đoạn bị gửi đi riêng sau 400ms — ngắn hơn nhịp thở bình thường — nên một câu
+ * bị cắt làm đôi thành hai lần phân tích, mỗi lần chỉ có nửa câu. Tệ hơn nữa:
+ * đoạn sau tới trong vòng 400ms thì đoạn trước bị mất hẳn chứ không được ghép.
+ *
+ * 2000ms bắc qua được nhịp ngừng giữa câu mà vẫn không làm khách phải chờ lâu.
+ * Thấy vẫn bị cắt thì tăng lên; thấy máy phản ứng chậm thì giảm xuống.
+ */
+export const CHO_GOM_CAU = 2000;
