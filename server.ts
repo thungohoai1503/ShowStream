@@ -1944,7 +1944,19 @@ async function startServer() {
     });
   }
 
-  const vite = await createViteServer({ server: { middlewareMode: true }, appType: "spa" });
+  /**
+   * allowedHosts — Vite chặn request có tên miền lạ để chống tấn công đổi tên
+   * miền (DNS rebinding). Mở đường hầm demo thì tên miền là *.trycloudflare.com,
+   * bị chặn ngay: API trả 200 mà trang chính trả 403, rất khó đoán ra.
+   *
+   * Chỉ mở cho tên miền của đường hầm, không mở toàn bộ. Muốn dùng dịch vụ khác
+   * thì thêm vào biến DEMO_HOSTS, ngăn nhau bằng dấu phẩy.
+   */
+  const themHosts = (process.env.DEMO_HOSTS || "").split(",").map(h => h.trim()).filter(Boolean);
+  const vite = await createViteServer({
+    server: { middlewareMode: true, allowedHosts: [".trycloudflare.com", ...themHosts] },
+    appType: "spa",
+  });
   app.use(vite.middlewares);
 
   server.listen(PORT, () => {
