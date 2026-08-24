@@ -16,7 +16,7 @@ import { MAX_DISPLAY_IMAGES } from "./shared-config.ts";
 import { autocorrectSpeech } from "./autocorrect.ts";
 import { timTopicGanDung } from "./topic-name.ts";
 import { moSoChiTieu, ghiNhan, daTieu, hetTien, phaiTietKiem, loiNhac, TRAN_NGAY } from "./chi-tieu.ts";
-import { chonAnh, moSoDiem, TEP_CHON } from "./chon-anh.ts";
+import { chonAnh, docChonTay, moSoDiem, TEP_CHON } from "./chon-anh.ts";
 import { layAnhVua, moBoNhoAnh, nauTruoc, DUOI_ANH } from "./image-cache.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
 const require = createRequire(import.meta.url);
@@ -780,14 +780,15 @@ let topicsData: TopicsData | null = null;
  */
 async function chonAnhChoMoiChuDe() {
   if (!topicsData) return;
+  // chon-anh.txt nằm ở thư mục DỰ ÁN, không phải cạnh ảnh: thư mục SSOT trên
+  // Google Drive là chỉ đọc, đã thử ghi và nhận EPERM.
+  const bangTay = docChonTay(path.join(import.meta.dirname, TEP_CHON));
   let tay = 0, may = 0;
   for (const t of topicsData.topics) {
     if (t.images.length <= 3) { t.anhChon = t.images; continue; }
-    const thuMuc = resolveSSOTDir(t);
-    const truoc = t.anhChon;
-    t.anhChon = await chonAnh(t.images, thuMuc, rel => path.join(SSOT_DIR, rel));
-    if (thuMuc && fs.existsSync(path.join(thuMuc, TEP_CHON))) tay++; else may++;
-    void truoc;
+    const daChon = bangTay.get(t.name) || [];
+    t.anhChon = await chonAnh(t.images, daChon, rel => path.join(SSOT_DIR, rel));
+    if (daChon.length) tay++; else may++;
   }
   console.log(`[Chọn ảnh] ${tay} chủ đề do người chọn, ${may} chủ đề máy tự chọn`);
   broadcast({ type: "topics-updated", data: topicsData });

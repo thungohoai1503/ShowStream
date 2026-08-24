@@ -1,56 +1,64 @@
 /**
- * Tạo sẵn file chon.txt mẫu cho các chủ đề có hơn 3 ảnh.
+ * Sinh file chon-anh.txt để người chọn 3 ảnh cho từng chủ đề.
  *
- *   npm run tao:chon           — chỉ IN RA xem sẽ tạo ở đâu, không ghi gì
- *   npm run tao:chon -- --ghi  — ghi thật vào thư mục ảnh trong SSOT
+ *   npm run tao:chon           — chỉ IN RA màn hình, không ghi
+ *   npm run tao:chon -- --ghi  — ghi thật vào thư mục dự án
  *
- * File tạo ra liệt kê MỌI ảnh của chủ đề dưới dạng ghi chú, kèm nhãn cho biết
- * máy đang chọn tấm nào. Việc của người là bỏ dấu # ở ba dòng mình muốn.
+ * File sinh ra liệt kê MỌI ảnh của mỗi chủ đề dưới dạng ghi chú, đánh dấu ← ở
+ * ba tấm máy đang tự chọn. Việc của người là bỏ dấu # ở ba dòng mình muốn.
  *
- * KHÔNG bao giờ ghi đè file đã có — chọn tay là công của người, mất là mất thật.
+ * Ghi vào THƯ MỤC DỰ ÁN chứ không phải cạnh ảnh: thư mục SSOT trên Google Drive
+ * là chỉ đọc, thử ghi trả về EPERM.
+ *
+ * KHÔNG bao giờ ghi đè file đã có — chọn tay là công của người.
  */
 import fs from "fs";
 import path from "path";
 import { TEP_CHON } from "../chon-anh.ts";
 
 const GHI = process.argv.includes("--ghi");
+const DICH = path.join(import.meta.dirname, "..", TEP_CHON);
+
+if (GHI && fs.existsSync(DICH)) {
+  console.log(`${TEP_CHON} đã có rồi — không ghi đè.`);
+  console.log(`Muốn tạo lại thì đổi tên file cũ đi trước.`);
+  process.exit(0);
+}
 
 const topics = await (await fetch("http://localhost:3000/api/topics")).json()
   .catch(() => { throw new Error("Không gọi được /api/topics — server chưa chạy?"); });
 
-const SSOT = process.env.SSOT_DIR || "";
-let se = 0, boQua = 0;
+const canChon = topics.topics.filter((t: any) => t.images.length > 3);
 
-for (const t of topics.topics) {
-  if (t.images.length <= 3) continue;
-  // Thư mục ảnh suy từ đường dẫn ảnh đầu tiên
-  const thuMucTuongDoi = path.dirname(t.images[0]);
-  const thuMuc = SSOT ? path.join(SSOT, thuMucTuongDoi) : null;
-  const daCo = thuMuc && fs.existsSync(path.join(thuMuc, TEP_CHON));
-  if (daCo) { boQua++; continue; }
+const dong: string[] = [
+  `# CHỌN ẢNH LÊN TV`,
+  `#`,
+  `# Mỗi chủ đề một mục. Bỏ dấu # ở ĐÚNG BA dòng bạn muốn chiếu.`,
+  `# Thứ tự trên xuống là thứ tự chiếu.`,
+  `# Dấu ← là ba tấm máy đang tự chọn — để nguyên cũng được.`,
+  `#`,
+  `# Chỉ liệt kê ${canChon.length} chủ đề có hơn 3 ảnh; các chủ đề khác lấy hết, không cần chọn.`,
+  `# Sửa xong khởi động lại server là có hiệu lực.`,
+  ``,
+];
 
+for (const t of canChon) {
   const dangChon = new Set((t.anhChon || []).map((p: string) => path.basename(p)));
-  const dong = [
-    `# ${t.name} — ${t.images.length} ảnh`,
-    `# Bỏ dấu # ở ĐÚNG BA dòng bạn muốn chiếu lên TV. Thứ tự trên xuống là thứ tự chiếu.`,
-    `# Dấu ← là ba tấm máy đang tự chọn.`,
-    "",
-    ...t.images.map((p: string) => {
-      const ten = path.basename(p);
-      return `# ${ten}${dangChon.has(ten) ? "   ←" : ""}`;
-    }),
-  ].join("\n") + "\n";
-
-  se++;
-  if (GHI && thuMuc) {
-    fs.writeFileSync(path.join(thuMuc, TEP_CHON), dong, "utf8");
-    console.log(`  đã tạo: ${thuMucTuongDoi}/${TEP_CHON}`);
-  } else {
-    console.log(`  sẽ tạo: ${thuMucTuongDoi}/${TEP_CHON}  (${t.images.length} ảnh)`);
+  dong.push(`[${t.name}]`);
+  for (const p of t.images) {
+    const ten = path.basename(p);
+    dong.push(`# ${ten}${dangChon.has(ten) ? "   ←" : ""}`);
   }
+  dong.push("");
 }
 
-console.log();
-console.log(`${se} chủ đề cần chọn tay, ${boQua} chủ đề đã có ${TEP_CHON} (giữ nguyên)`);
-if (!GHI) console.log(`\nChưa ghi gì cả. Chạy lại với  --ghi  để tạo thật.`);
-if (!SSOT) console.log(`\nCần đặt SSOT_DIR trỏ tới thư mục SSOT thì mới ghi được.`);
+const noiDung = dong.join("\n");
+if (GHI) {
+  fs.writeFileSync(DICH, noiDung, "utf8");
+  console.log(`Đã tạo ${TEP_CHON} — ${canChon.length} chủ đề, ${canChon.reduce((s: number, t: any) => s + t.images.length, 0)} ảnh.`);
+  console.log(`Mở file lên, bỏ dấu # ở ba dòng mỗi mục.`);
+} else {
+  console.log(noiDung.split("\n").slice(0, 24).join("\n"));
+  console.log(`...`);
+  console.log(`\n${canChon.length} chủ đề cần chọn. Chưa ghi gì — thêm  -- --ghi  để tạo thật.`);
+}

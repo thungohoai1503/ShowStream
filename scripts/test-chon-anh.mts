@@ -1,5 +1,5 @@
 /**
- * Kiểm việc chọn 3 ảnh — chạy offline, tự dựng thư mục ảnh giả.
+ * Kiểm việc chọn 3 ảnh — chạy offline, tự dựng ảnh giả.
  *   npm run test:chon
  */
 import fs from "fs";
@@ -18,14 +18,13 @@ const kiem = (ten: string, thuc: unknown, mong: unknown) => {
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "chon-anh-"));
 moSoDiem(tmp);
 
-/** Vẽ một ảnh thật để sharp đọc được kích thước và độ sáng */
+/** Vẽ ảnh thật để sharp đọc được kích thước và độ sáng */
 async function ve(ten: string, w: number, h: number, xam: number) {
   await sharp({ create: { width: w, height: h, channels: 3, background: { r: xam, g: xam, b: xam } } })
     .jpeg().toFile(path.join(tmp, ten));
 }
 const that = (rel: string) => path.join(tmp, rel);
 
-// dung = ảnh đứng, ngang = ảnh ngang, toi/chay = hỏng sáng
 await ve("dung-1.jpg", 1000, 1800, 128);
 await ve("dung-2.jpg", 1000, 1800, 128);
 await ve("dung-3.jpg", 1000, 1800, 128);
@@ -37,47 +36,59 @@ await ve("1. so-mot.jpg", 1800, 1000, 128);
 await ve("2. so-hai.jpg", 1800, 1000, 128);
 await ve("9. so-chin.jpg", 1800, 1000, 128);
 
-// ─── Ít hơn hoặc bằng 3 thì lấy hết, không xáo trộn ───
-kiem("2 ảnh → giữ nguyên cả hai",
-  await chonAnh(["ngang-1.jpg", "dung-1.jpg"], null, that), ["ngang-1.jpg", "dung-1.jpg"]);
+// ═══ Đọc file chọn tay ═══
+const tepChon = path.join(tmp, TEP_CHON);
+fs.writeFileSync(tepChon, [
+  "# ghi chú đầu file", "",
+  "[Phòng khách]",
+  "ngang-1.jpg",
+  "chay-sang.jpg",
+  "ngang-2.jpg", "",
+  "# ghi chú giữa file",
+  "[Bếp]",
+  "dung-1.jpg", "",
+  "[Mục để trống]", "",
+].join("\n"));
 
-// ─── Máy chọn: ảnh đứng lên trước ───
-kiem("ảnh đứng được ưu tiên hơn ảnh ngang",
-  await chonAnh(["ngang-1.jpg", "ngang-2.jpg", "dung-1.jpg", "dung-2.jpg"], null, that),
-  ["dung-1.jpg", "dung-2.jpg", "ngang-1.jpg"]);
+const bang = docChonTay(tepChon);
+kiem("đọc đúng mục theo tên chủ đề", bang.get("Phòng khách"), ["ngang-1.jpg", "chay-sang.jpg", "ngang-2.jpg"]);
+kiem("  mục sau không lẫn vào mục trước", bang.get("Bếp"), ["dung-1.jpg"]);
+kiem("  mục để trống coi như chưa chọn", bang.has("Mục để trống"), false);
+kiem("  chủ đề không có trong file", bang.has("Chưa ai chọn"), false);
+kiem("  ghi chú không bị hiểu là tên ảnh", bang.get("Bếp")!.includes("# ghi chú giữa file"), false);
+kiem("file không tồn tại → bảng rỗng", docChonTay(path.join(tmp, "khong-co.txt")).size, 0);
 
-// ─── Ảnh cháy sáng và tối thui bị đẩy xuống cuối ───
-kiem("ảnh cháy sáng / tối thui xuống cuối",
-  await chonAnh(["chay-sang.jpg", "toi-thui.jpg", "dung-1.jpg", "dung-2.jpg", "dung-3.jpg"], null, that),
-  ["dung-1.jpg", "dung-2.jpg", "dung-3.jpg"]);
-
-// ─── Tôn trọng số người đánh khi cùng hạng ───
-kiem("giữ thứ tự số người đánh ở đầu tên",
-  await chonAnh(["9. so-chin.jpg", "1. so-mot.jpg", "2. so-hai.jpg"], null, that),
-  ["9. so-chin.jpg", "1. so-mot.jpg", "2. so-hai.jpg"]);   // ≤3 nên giữ nguyên
-kiem("  hơn 3 thì sắp theo số người đánh",
-  await chonAnh(["9. so-chin.jpg", "1. so-mot.jpg", "2. so-hai.jpg", "ngang-1.jpg"], null, that),
-  ["1. so-mot.jpg", "2. so-hai.jpg", "9. so-chin.jpg"]);
-
-// ─── Người chọn thì máy nghe theo, kể cả khi trái với tiêu chí máy ───
-fs.writeFileSync(path.join(tmp, TEP_CHON), "# ba tấm tôi thích\nngang-1.jpg\nchay-sang.jpg\nngang-2.jpg\n");
-kiem("có chon.txt → dùng ĐÚNG ba tấm đó, đúng thứ tự",
-  await chonAnh(["dung-1.jpg", "dung-2.jpg", "dung-3.jpg", "ngang-1.jpg", "ngang-2.jpg", "chay-sang.jpg"], tmp, that),
+// ═══ Người chọn thì máy nghe theo, kể cả khi trái tiêu chí máy ═══
+kiem("người chọn → dùng ĐÚNG các tấm đó, đúng thứ tự",
+  await chonAnh(["dung-1.jpg", "dung-2.jpg", "dung-3.jpg", "ngang-1.jpg", "ngang-2.jpg", "chay-sang.jpg"],
+    bang.get("Phòng khách")!, that),
   ["ngang-1.jpg", "chay-sang.jpg", "ngang-2.jpg"]);
-kiem("  bỏ qua dòng ghi chú và dòng trống", docChonTay(tmp), ["ngang-1.jpg", "chay-sang.jpg", "ngang-2.jpg"]);
 
-// ─── chon.txt ghi tên không có thật → bỏ qua tên đó, bù bằng máy chọn ───
-fs.writeFileSync(path.join(tmp, TEP_CHON), "ngang-1.jpg\nkhong-ton-tai.jpg\n");
+// ═══ Ghi tên không có thật → bỏ tên đó, bù cho đủ ba ô ═══
 {
-  const ra = await chonAnh(["dung-1.jpg", "dung-2.jpg", "dung-3.jpg", "ngang-1.jpg"], tmp, that);
-  kiem("tên sai trong chon.txt → vẫn đủ 3 ô, tấm chọn tay đứng đầu",
-    [ra.length, ra[0]], [3, "ngang-1.jpg"]);
+  const ra = await chonAnh(["dung-1.jpg", "dung-2.jpg", "dung-3.jpg", "ngang-1.jpg"],
+    ["ngang-1.jpg", "khong-ton-tai.jpg"], that);
+  kiem("tên sai → vẫn đủ 3 ô, tấm chọn tay đứng đầu", [ra.length, ra[0]], [3, "ngang-1.jpg"]);
 }
 
-// ─── chon.txt rỗng → coi như chưa chọn, máy tự lo ───
-fs.writeFileSync(path.join(tmp, TEP_CHON), "# chưa chọn gì\n\n");
-kiem("chon.txt chỉ có ghi chú → máy tự chọn",
-  await chonAnh(["ngang-1.jpg", "dung-1.jpg", "dung-2.jpg", "dung-3.jpg"], tmp, that),
+// ═══ Máy chọn khi chưa ai chọn ═══
+kiem("2 ảnh → giữ nguyên cả hai",
+  await chonAnh(["ngang-1.jpg", "dung-1.jpg"], [], that), ["ngang-1.jpg", "dung-1.jpg"]);
+
+kiem("ảnh đứng được ưu tiên hơn ảnh ngang",
+  await chonAnh(["ngang-1.jpg", "ngang-2.jpg", "dung-1.jpg", "dung-2.jpg"], [], that),
+  ["dung-1.jpg", "dung-2.jpg", "ngang-1.jpg"]);
+
+kiem("ảnh cháy sáng / tối thui xuống cuối",
+  await chonAnh(["chay-sang.jpg", "toi-thui.jpg", "dung-1.jpg", "dung-2.jpg", "dung-3.jpg"], [], that),
+  ["dung-1.jpg", "dung-2.jpg", "dung-3.jpg"]);
+
+kiem("hơn 3 ảnh → sắp theo số người đánh ở đầu tên",
+  await chonAnh(["9. so-chin.jpg", "1. so-mot.jpg", "2. so-hai.jpg", "ngang-1.jpg"], [], that),
+  ["1. so-mot.jpg", "2. so-hai.jpg", "9. so-chin.jpg"]);
+
+kiem("chưa ai chọn → máy tự lo",
+  await chonAnh(["ngang-1.jpg", "dung-1.jpg", "dung-2.jpg", "dung-3.jpg"], [], that),
   ["dung-1.jpg", "dung-2.jpg", "dung-3.jpg"]);
 
 fs.rmSync(tmp, { recursive: true, force: true });

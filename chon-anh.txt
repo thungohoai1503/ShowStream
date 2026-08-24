@@ -1,0 +1,386 @@
+# CHỌN ẢNH LÊN TV
+#
+# Mỗi chủ đề một mục. Bỏ dấu # ở ĐÚNG BA dòng bạn muốn chiếu.
+# Thứ tự trên xuống là thứ tự chiếu.
+# Dấu ← là ba tấm máy đang tự chọn — để nguyên cũng được.
+#
+# Chỉ liệt kê 41 chủ đề có hơn 3 ảnh; các chủ đề khác lấy hết, không cần chọn.
+# Sửa xong khởi động lại server là có hiệu lực.
+
+[Cosmo Gen 2 - Tầng 1]
+# 1. gara_1.jpg
+# 1. gara_2.jpg
+# 2. phong-khach_2.jpg
+# 2. phong-khach_3.jpg   ←
+# 2. phong-khach_4.jpg   ←
+# 2. phong-khach_5.jpg
+# 2. phong-khach_6.jpg   ←
+
+[Cosmo Gen 2 - Tầng 1 - phòng khách]
+# 2. phong-khach_2.jpg
+# 2. phong-khach_3.jpg   ←
+# 2. phong-khach_4.jpg   ←
+# 2. phong-khach_5.jpg
+# 2. phong-khach_6.jpg   ←
+
+[Cosmo Gen 2 - Tầng 4]
+# 7. phong-tam-master-1.jpg
+# 7. phong-tam-master-2.jpg   ←
+# 6. master-bedroom-1.jpg   ←
+# 6. master-bedroom-2.jpg   ←
+# 6. master-bedroom-3.jpg
+
+[Cosmo Gen 2 - Tầng 5]
+# 8. phong-ngu-2-1.jpg   ←
+# 8. phong-ngu-2-2.jpg   ←
+# 10. phong-tam-2-4.jpg
+# 9. phong-ngu-3-1.jpg   ←
+# 9. phong-ngu-3-2.jpg
+
+[Cosmo Gen 2 - Tầng 3]
+# 4. bep-1.jpg   ←
+# 4. bep-2.jpg
+# 4. bep-3.jpg
+# 4. bep-4.jpg
+# 4. bep-5.jpg   ←
+# 5. phong-an-1.jpg
+# 5. phong-an-3.jpg
+# 5. phong-an-2.jpg   ←
+# 5. phong-an-4.jpg
+
+[Cosmo Gen 2 - Tầng 3 - bếp]
+# 4. bep-1.jpg   ←
+# 4. bep-2.jpg   ←
+# 4. bep-3.jpg
+# 4. bep-4.jpg
+# 4. bep-5.jpg   ←
+
+[Cosmo Gen 2 - Tầng 3 - phòng ăn]
+# 5. phong-an-1.jpg   ←
+# 5. phong-an-3.jpg   ←
+# 5. phong-an-2.jpg   ←
+# 5. phong-an-4.jpg
+
+[Cosmo Gen 2 - Tầng 2]
+# 3. tang-2phong-tam.jpg   ←
+# 3. tang-2-2.jpg   ←
+# 3. tang-2-3.jpg   ←
+# 3. tang-2_1.jpg
+# 3. tang-2-4.jpg
+
+[Cosmo Gen 2 - Tầng 2 - phòng ngủ ông bà]
+# 3. tang-2-2.jpg   ←
+# 3. tang-2-3.jpg   ←
+# 3. tang-2_1.jpg   ←
+# 3. tang-2-4.jpg
+
+[Cosmo Gen 1 - Tầng 4]
+# phong-tam-2_1.jpg
+# phong-tam-2_2.jpg   ←
+# phong-ngu-2_3.jpg   ←
+# phong-ngu-2_6.jpg   ←
+# phong-ngu-2_1.jpg
+# phong-ngu-2_2.jpg
+# phong-ngu-2_4.jpg
+# phong-ngu-2_5.jpg
+# phong-ngu-1_1.jpg
+# phong-ngu-1_2.jpg
+# phong-ngu-1_3.jpg
+# phong-ngu-1_6.jpg
+# phong-ngu-1_5.jpg
+# phong-ngu-1_4.jpg
+
+[Cosmo Gen 1 - Tầng 4 - phòng ngủ 2]
+# phong-ngu-2_3.jpg   ←
+# phong-ngu-2_6.jpg   ←
+# phong-ngu-2_1.jpg   ←
+# phong-ngu-2_2.jpg
+# phong-ngu-2_4.jpg
+# phong-ngu-2_5.jpg
+
+[Cosmo Gen 1 - Tầng 4 - phòng ngủ 1]
+# phong-ngu-1_1.jpg
+# phong-ngu-1_2.jpg   ←
+# phong-ngu-1_3.jpg
+# phong-ngu-1_6.jpg   ←
+# phong-ngu-1_5.jpg
+# phong-ngu-1_4.jpg   ←
+
+[Cosmo Gen 1 - Tầng 2]
+# bep_7.jpg   ←
+# bep_2.jpg   ←
+# bep_1.jpg
+# bep_3.jpg   ←
+# bep_6.jpg
+# bep_4.jpg
+# bep_8.jpg
+# bep_9.jpg
+# bep_5.jpg
+
+[Cosmo Gen 1 - Tầng 2 - bếp và phòng ăn]
+# bep_7.jpg   ←
+# bep_2.jpg   ←
+# bep_1.jpg
+# bep_3.jpg   ←
+# bep_6.jpg
+# bep_4.jpg
+# bep_8.jpg
+# bep_9.jpg
+# bep_5.jpg
+
+[Cosmo Gen 1 - Tầng 3]
+# phong-ngu-master_5.jpg   ←
+# phong-ngu-master_7.jpg
+# phong-ngu-master_4.jpg
+# phong-ngu-master_6.jpg   ←
+# phong-ngu-master_1.jpg
+# phong-ngu-master_10.jpg   ←
+# phong-ngu-master_2.jpg
+# phong-ngu-master_3.jpg
+# phong-ngu-master_9.jpg
+# phong-ngu-master_8.jpg
+# wc-master_1.jpg
+# wc-master_2.jpg
+# wc-master_3.jpg
+
+[Cosmo Gen 1 - Tầng 3 - phòng ngủ master]
+# phong-ngu-master_5.jpg   ←
+# phong-ngu-master_7.jpg
+# phong-ngu-master_4.jpg
+# phong-ngu-master_6.jpg   ←
+# phong-ngu-master_1.jpg
+# phong-ngu-master_10.jpg   ←
+# phong-ngu-master_2.jpg
+# phong-ngu-master_3.jpg
+# phong-ngu-master_9.jpg
+# phong-ngu-master_8.jpg
+
+[Cosmo Gen 1 - Tầng 1]
+# gara_1.jpg
+# gara_4.jpg
+# gara_2.jpg
+# gara_3.jpg
+# gara_5.jpg
+# phong-khach_1.jpg   ←
+# phong-khach_6.jpg
+# phong-khach_3.jpg   ←
+# phong-khach_4.jpg   ←
+# phong-khach_5.jpg
+# phong-khach_7.jpg
+# phong-khach_8.jpg
+# phong-khach_9.jpg
+# phòng-khach_2.jpg
+
+[Cosmo Gen 1 - Tầng 1 - garage]
+# gara_1.jpg   ←
+# gara_4.jpg   ←
+# gara_2.jpg   ←
+# gara_3.jpg
+# gara_5.jpg
+
+[Cosmo Gen 1 - Tầng 1 - phòng khách]
+# phong-khach_1.jpg   ←
+# phong-khach_6.jpg
+# phong-khach_3.jpg   ←
+# phong-khach_4.jpg   ←
+# phong-khach_5.jpg
+# phong-khach_7.jpg
+# phong-khach_8.jpg
+# phong-khach_9.jpg
+# phòng-khach_2.jpg
+
+[Fusion Gen 5 - Tầng 3]
+# 4. phong-an_1.jpg
+# 4. phong-an_3.jpg   ←
+# 4. phong-an_2.jpg   ←
+# 4. phong-an_4.jpg
+# 5. bep_1.jpg
+# 5. bep_2.jpg
+# 5. bep_3.jpg   ←
+# 5. bep_4.jpg
+# 5. bep_5.jpg
+# 5. bep_6.jpg
+# 5. bep_7.jpg
+# 5. bep_8.jpg
+# 5. bep_9.jpg
+
+[Fusion Gen 5 - Tầng 3 - phòng ăn]
+# 4. phong-an_1.jpg   ←
+# 4. phong-an_3.jpg   ←
+# 4. phong-an_2.jpg   ←
+# 4. phong-an_4.jpg
+
+[Fusion Gen 5 - Tầng 3 - bếp]
+# 5. bep_1.jpg
+# 5. bep_2.jpg
+# 5. bep_3.jpg   ←
+# 5. bep_4.jpg
+# 5. bep_5.jpg   ←
+# 5. bep_6.jpg   ←
+# 5. bep_7.jpg
+# 5. bep_8.jpg
+# 5. bep_9.jpg
+
+[Fusion Gen 5 - Tầng 4]
+# 6. sanh-master-bedroom_2.jpg   ←
+# 6. sanh-master-bedroom_1.jpg   ←
+# phong tam master 1.jpg
+# phong tam master 2.jpg   ←
+# 7. master-bedroom_1.jpg
+# 7. master-bedroom_2.jpg
+# 7. master-bedroom_3.jpg
+# 7. master-bedroom_4.jpg
+
+[Fusion Gen 5 - Tầng 4 - phòng ngủ master]
+# 7. master-bedroom_1.jpg   ←
+# 7. master-bedroom_2.jpg   ←
+# 7. master-bedroom_3.jpg   ←
+# 7. master-bedroom_4.jpg
+
+[Fusion Gen 5 - Tầng 5]
+# phong ngu con.jpg   ←
+# phong tam 2 1.jpg   ←
+# phong tam 2 2.jpg   ←
+# phong hoc.jpg
+
+[Fusion Gen 5 - Tầng 1]
+# phong khach 2.jpg   ←
+# phong khach 3.jpg   ←
+# phong khach 4.jpg   ←
+# phong khach 5.jpg
+# gara 1.jpg
+# cong.jpg
+# gara 2.jpg
+
+[Fusion Gen 5 - Tầng 1 - phòng khách]
+# phong khach 2.jpg   ←
+# phong khach 3.jpg   ←
+# phong khach 4.jpg   ←
+# phong khach 5.jpg
+
+[Fusion Gen 5 - Tầng 2]
+# phong tam 1-1.jpg   ←
+# phong tam 1-2.jpg   ←
+# phong tam 1-3.jpg   ←
+# phong ngu ong ba 1.jpg
+# phong ngu ong ba 2.jpg
+
+[Fusion Gen 4 - Tầng 1]
+# Garage 2.jpg
+# Garage 1.jpg
+# Garage 4.jpg
+# Garage 3.jpg
+# Phong khach 1.jpg   ←
+# Phong khach 2.jpg   ←
+# Phong khach 4.jpg
+# Phong khach 3.jpg   ←
+# Phong khach 5.jpg
+
+[Fusion Gen 4 - Tầng 1 - garage]
+# Garage 2.jpg   ←
+# Garage 1.jpg   ←
+# Garage 4.jpg   ←
+# Garage 3.jpg
+
+[Fusion Gen 4 - Tầng 1 - phòng khách]
+# Phong khach 1.jpg   ←
+# Phong khach 2.jpg   ←
+# Phong khach 4.jpg
+# Phong khach 3.jpg   ←
+# Phong khach 5.jpg
+
+[Fusion Gen 4 - Tầng 2]
+# Bep 1.jpg
+# Bep 2.jpg
+# Bep 3.jpg
+# Bep 5.jpg   ←
+# Bep 4.jpg
+# Bep 6.jpg   ←
+# Bep 7.jpg
+# Phong an 1.jpg   ←
+# Phong an 2.jpg
+# Phong an 4.jpg
+# Phong an 3.jpg
+
+[Fusion Gen 4 - Tầng 2 - bếp]
+# Bep 1.jpg   ←
+# Bep 2.jpg
+# Bep 3.jpg
+# Bep 5.jpg   ←
+# Bep 4.jpg
+# Bep 6.jpg   ←
+# Bep 7.jpg
+
+[Fusion Gen 4 - Tầng 2 - phòng ăn]
+# Phong an 1.jpg   ←
+# Phong an 2.jpg   ←
+# Phong an 4.jpg   ←
+# Phong an 3.jpg
+
+[Fusion Gen 4 - Tầng 3]
+# Phong tam 1 1.jpg   ←
+# Phong tam 1 2.jpg   ←
+# Phong tam 1 3.jpg   ←
+# Phong ngu master 1.jpg
+# Phong ngu master 3.jpg
+# Phong ngu master 2.jpg
+# Phong ngu master 4.jpg
+# Phong ngu master 5.jpg
+# Phong ngu master 6.jpg
+# Phong ngu master 7.jpg
+# Sanh master 1.jpg
+# Sanh master 2.jpg
+# Sanh master 3.jpg
+# Sanh master 4.jpg
+# Sanh master 5.jpg
+# Sanh master 6.jpg
+
+[Fusion Gen 4 - Tầng 3 - phòng ngủ master]
+# Phong ngu master 1.jpg   ←
+# Phong ngu master 3.jpg   ←
+# Phong ngu master 2.jpg   ←
+# Phong ngu master 4.jpg
+# Phong ngu master 5.jpg
+# Phong ngu master 6.jpg
+# Phong ngu master 7.jpg
+
+[Fusion Gen 4 - Tầng 3 - sảnh master]
+# Sanh master 1.jpg   ←
+# Sanh master 2.jpg   ←
+# Sanh master 3.jpg
+# Sanh master 4.jpg
+# Sanh master 5.jpg
+# Sanh master 6.jpg   ←
+
+[Fusion Gen 4 - Tầng 4]
+# Phong ngu 1 2b.jpg   ←
+# Phong ngu 1 1.jpg
+# Phong ngu 1 3.jpg
+# Phong ngu 1 4.jpg
+# Phong tam 2 2.jpg   ←
+# Phong tam 2 1.jpg   ←
+# Phong ngu 2 1.jpg
+# Phong ngu 2 2.jpg
+# Phong ngu 2 4.jpg
+# Phong ngu 2 3.jpg
+# Phong ngu 2 5.jpg
+
+[Fusion Gen 4 - Tầng 4 - phòng ngủ 1]
+# Phong ngu 1 2b.jpg   ←
+# Phong ngu 1 1.jpg   ←
+# Phong ngu 1 3.jpg   ←
+# Phong ngu 1 4.jpg
+
+[Fusion Gen 4 - Tầng 4 - phòng ngủ 2]
+# Phong ngu 2 1.jpg   ←
+# Phong ngu 2 2.jpg   ←
+# Phong ngu 2 4.jpg   ←
+# Phong ngu 2 3.jpg
+# Phong ngu 2 5.jpg
+
+[Cầu thang xoắn - thang xoắn]
+# 1.jpg   ←
+# 2.jpg
+# 3.jpg
+# 5.jpg   ←
+# 4.jpg   ←

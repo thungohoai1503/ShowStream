@@ -1,9 +1,19 @@
 /**
  * Chọn 3 ảnh đưa lên TV cho mỗi chủ đề.
  *
- * NGƯỜI CHỌN TRƯỚC, MÁY CHỌN SAU. Đặt file `chon.txt` trong thư mục ảnh của chủ
- * đề, mỗi dòng một tên file, thứ tự trên xuống là thứ tự chiếu. Có file thì máy
- * dùng đúng ba tấm đó, không bàn thêm.
+ * NGƯỜI CHỌN TRƯỚC, MÁY CHỌN SAU. Mở file `chon-anh.txt` ở thư mục dự án, mỗi
+ * chủ đề một mục, mỗi dòng một tên ảnh — thứ tự trên xuống là thứ tự chiếu:
+ *
+ *     [Cosmo Gen 1 - Tầng 1]
+ *     phong-khach_3.jpg
+ *     phong-khach_1.jpg
+ *     phong-khach_7.jpg
+ *
+ * Có mục cho chủ đề nào thì máy dùng đúng các tấm đó, không bàn thêm.
+ *
+ * Vì sao một file chung chứ không phải chon.txt cạnh ảnh: thư mục SSOT trên
+ * Google Drive là CHỈ ĐỌC — đã thử ghi, trả về EPERM ở cả thư mục gốc lẫn thư
+ * mục con. Đổi lại thì sửa một file dễ hơn mở 41 thư mục.
  *
  * Vì sao ưu tiên người, đo được chứ không phải cảm tính:
  *
@@ -27,8 +37,8 @@ import path from "path";
 import crypto from "crypto";
 import sharp from "sharp";
 
-/** Tên file người dùng đặt trong thư mục ảnh để tự chọn */
-export const TEP_CHON = "chon.txt";
+/** File người dùng sửa để tự chọn ảnh, nằm ở thư mục dự án */
+export const TEP_CHON = "chon-anh.txt";
 
 export interface DiemAnh {
   dung: boolean;    // ảnh đứng hay ngang
@@ -51,18 +61,31 @@ function luuSoDiem() {
 }
 
 /**
- * Đọc lựa chọn tay. Trả mảng RỖNG khi không có file — gọi bên ngoài phân biệt
- * được "chưa ai chọn" với "chọn rồi nhưng rỗng".
+ * Đọc toàn bộ lựa chọn tay từ chon-anh.txt.
  *
- * Bỏ qua dòng trống và dòng bắt đầu bằng # để người ghi chú được.
+ * Định dạng: `[Tên chủ đề]` mở một mục, các dòng sau là tên ảnh cho mục đó.
+ * Dòng bắt đầu bằng # là ghi chú, dòng trống bỏ qua.
+ *
+ * Dùng `[...]` cho tên chủ đề thay vì `#` để phân biệt rạch ròi với ghi chú —
+ * nếu cả hai cùng dùng `#` thì bỏ dấu # ở một dòng ảnh có thể vô tình biến nó
+ * thành tên chủ đề.
  */
-export function docChonTay(thuMucAnh: string): string[] {
-  try {
-    return fs.readFileSync(path.join(thuMucAnh, TEP_CHON), "utf8")
-      .split(/\r?\n/)
-      .map(d => d.trim())
-      .filter(d => d && !d.startsWith("#"));
-  } catch { return []; }
+export function docChonTay(tepChon: string): Map<string, string[]> {
+  const bang = new Map<string, string[]>();
+  let mucHienTai: string | null = null;
+  let noiDung: string;
+  try { noiDung = fs.readFileSync(tepChon, "utf8"); } catch { return bang; }
+
+  for (const dongTho of noiDung.split(/\r?\n/)) {
+    const dong = dongTho.trim();
+    if (!dong || dong.startsWith("#")) continue;
+    const mo = dong.match(/^\[(.+)\]$/);
+    if (mo) { mucHienTai = mo[1].trim(); bang.set(mucHienTai, []); continue; }
+    if (mucHienTai) bang.get(mucHienTai)!.push(dong);
+  }
+  // Mục mở ra nhưng không liệt kê ảnh nào → coi như chưa chọn, để máy tự lo
+  for (const [k, v] of bang) if (!v.length) bang.delete(k);
+  return bang;
 }
 
 /** Chấm điểm một ảnh, có nhớ theo mtime nên chỉ tính một lần cho mỗi bản ảnh. */
@@ -104,37 +127,34 @@ function soNguoiDanh(tep: string): number {
 /**
  * Chọn tối đa `soLuong` ảnh cho một chủ đề.
  *
- * `thuMucAnh` là thư mục thật trên đĩa để tìm chon.txt; truyền null khi không
- * xác định được, lúc đó chỉ còn phần tự động.
+ * `tenTayChon` là danh sách tên ảnh người đã chọn cho ĐÚNG chủ đề này, lấy từ
+ * docChonTay(). Rỗng nghĩa là chưa ai chọn, lúc đó chỉ còn phần tự động.
  */
 export async function chonAnh(
   danhSach: string[],
-  thuMucAnh: string | null,
+  tenTayChon: string[],
   duongDanThat: (rel: string) => string,
   soLuong = 3,
 ): Promise<string[]> {
   if (danhSach.length <= soLuong) return danhSach;
 
   // ── Người chọn ──
-  if (thuMucAnh) {
-    const tay = docChonTay(thuMucAnh);
-    if (tay.length) {
-      const theoTen = new Map(danhSach.map(p => [path.basename(p).toLowerCase(), p]));
-      const ra: string[] = [];
-      for (const ten of tay) {
-        const khop = theoTen.get(ten.toLowerCase());
-        if (khop) ra.push(khop);
-        else console.warn(`[Chọn ảnh] ${TEP_CHON} ghi "${ten}" nhưng chủ đề không có ảnh đó`);
+  if (tenTayChon.length) {
+    const theoTen = new Map(danhSach.map(p => [path.basename(p).toLowerCase(), p]));
+    const ra: string[] = [];
+    for (const ten of tenTayChon) {
+      const khop = theoTen.get(ten.toLowerCase());
+      if (khop) ra.push(khop);
+      else console.warn(`[Chọn ảnh] ${TEP_CHON} ghi "${ten}" nhưng chủ đề không có ảnh đó`);
+    }
+    if (ra.length) {
+      if (ra.length < soLuong) {
+        // Thiếu thì bù bằng phần tự động, KHÔNG bỏ trống ô trên màn hình
+        const con = danhSach.filter(p => !ra.includes(p));
+        const bu = await chonAnh(con, [], duongDanThat, soLuong - ra.length);
+        return [...ra, ...bu];
       }
-      if (ra.length) {
-        if (ra.length < soLuong) {
-          // Thiếu thì bù bằng phần tự động, KHÔNG bỏ trống ô trên màn hình
-          const con = danhSach.filter(p => !ra.includes(p));
-          const bu = await chonAnh(con, null, duongDanThat, soLuong - ra.length);
-          return [...ra, ...bu];
-        }
-        return ra.slice(0, soLuong);
-      }
+      return ra.slice(0, soLuong);
     }
   }
 
