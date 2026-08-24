@@ -70,11 +70,31 @@ export default function App() {
   const dg = useDeepgram();
   const topics = useTopics();
   const thamSo = new URLSearchParams(location.search);
-  /** Góc quay lấy từ đường dẫn: ?xoay=90 hoặc ?xoay=270. Chỉ nhận hai giá trị đó,
-   *  gõ sai thì coi như không quay chứ không dựng bố cục nửa vời. */
+  /**
+   * Có xoay nội dung 90 độ không.
+   *
+   * Mặc định: TỰ XOAY khi khung nhìn nằm NGANG. Lý do — vào chế độ TV trên một
+   * màn ngang gần như luôn nghĩa là màn đó đang treo dọc mà hệ điều hành không
+   * xoay được. Màn vốn đã dọc thì không có gì phải sửa, nên không xoay.
+   *
+   * Ép bằng đường dẫn khi cần:
+   *   ?xoay=90    quay theo chiều kim đồng hồ
+   *   ?xoay=270   quay ngược lại
+   *   ?xoay=0     KHÔNG xoay, và nhớ luôn cho máy này
+   *
+   * Cần ?xoay=0 vì lúc xem thử trên laptop — cũng là màn ngang — tự xoay sẽ làm
+   * nội dung nằm nghiêng, phải nghiêng đầu mới đọc được. Đặt một lần là máy nhớ.
+   */
+  const KHOA_KHONG_XOAY = "nyah.khongXoay";
   const lopXoay = (() => {
     const g = thamSo.get("xoay");
-    return g === "90" ? "tv-xoay-90" : g === "270" ? "tv-xoay-270" : "";
+    if (g === "0") { try { localStorage.setItem(KHOA_KHONG_XOAY, "1"); } catch {} return ""; }
+    if (g === "90") return "tv-xoay-90";
+    if (g === "270") return "tv-xoay-270";
+    if (g !== null) return "";                       // gõ sai → không xoay
+    try { if (localStorage.getItem(KHOA_KHONG_XOAY)) return ""; } catch {}
+    // Không chỉ định gì → tự quyết theo hình dạng màn
+    return window.innerWidth > window.innerHeight ? "tv-xoay-90" : "";
   })();
   /**
    * Mở thẳng chế độ TV bằng đường dẫn:  ?tv=1  hoặc  ?xoay=90
@@ -83,7 +103,7 @@ export default function App() {
    * xoay chỉ có nghĩa với màn chiếu cho khách. Lần đầu tôi tách hai thứ này, kết
    * quả là mở ?xoay=90 vẫn ra bảng điều khiển nằm ngang và trông như hỏng.
    */
-  const [tvMode, setTvMode] = useState(() => thamSo.has("tv") || !!lopXoay);
+  const [tvMode, setTvMode] = useState(() => thamSo.has("tv") || thamSo.has("xoay"));
   const [slideIdx, setSlideIdx] = useState(0);
   const [prevSlideIdx, setPrevSlideIdx] = useState(-1);
   const [activeTopic, setActiveTopic] = useState<Topic | null>(null);
