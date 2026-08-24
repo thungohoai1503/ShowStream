@@ -353,12 +353,34 @@ export default function App() {
     transcriptEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [dg.transcript, dg.interim]);
 
+  /**
+   * Nhờ server xoay MÀN HÌNH THẬT sang dọc, và trả về ngang khi thoát.
+   *
+   * Trang web không tự làm được — không có API nào cho phép xoay màn hình, và đó
+   * là điều đúng đắn. Server chạy ngay trên máy nên gọi được Win32.
+   *
+   * Chỉ chạy khi .env có khai báo MAN_TV. Không khai thì lặng lẽ bỏ qua và dùng
+   * cách xoay bằng CSS — vẫn xem được, chỉ là chuột không quay theo.
+   */
+  const xoayManThat = useCallback(async (huong: "doc" | "ngang") => {
+    try {
+      const r = await fetch("/api/man-hinh/xoay", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ huong }),
+      });
+      const j = await r.json();
+      if (!j.coCauHinh) return false;          // chưa khai MAN_TV → để CSS lo
+      if (!j.ok) console.warn("[Màn hình]", j.loi);
+      return !!j.ok;
+    } catch { return false; }
+  }, []);
+
   // TV fullscreen
   const toggleTV = useCallback(() => {
-    if (!tvMode) containerRef.current?.requestFullscreen?.();
-    else document.exitFullscreen?.();
+    if (!tvMode) { containerRef.current?.requestFullscreen?.(); xoayManThat("doc"); }
+    else { document.exitFullscreen?.(); xoayManThat("ngang"); }
     setTvMode(!tvMode);
-  }, [tvMode]);
+  }, [tvMode, xoayManThat]);
 
   useEffect(() => {
     const h = () => setTvMode(!!document.fullscreenElement);

@@ -10,6 +10,7 @@ import chokidar from "chokidar";
 import { WebSocketServer, WebSocket } from "ws";
 import http from "http";
 import { createRequire } from "module";
+import { spawn, spawnSync } from "child_process";
 import { isJunkUtterance } from "./junk-filter.ts";
 import { needsSmartModel, phuThuocNguCanh, phuThuocKhachHang } from "./model-router.ts";
 import { MAX_DISPLAY_IMAGES } from "./shared-config.ts";
@@ -1978,6 +1979,61 @@ async function startServer() {
 
   // Xoá bộ nhớ đệm câu trả lời. Danh mục đổi thì tự xoá rồi, cái này để dùng khi
   // thấy một câu trả lời sai bị lưu lại: curl -X POST .../api/answer-cache/clear
+  /**
+   * Xoay màn hình thật sang dọc hoặc ngang.
+   *
+   * Trang web KHÔNG làm được việc này — không có API nào cho phép, và đó là điều
+   * đúng đắn: một trang bất kỳ mà xoay được màn hình người dùng thì rất nguy
+   * hiểm. Nhưng server chạy ngay trên máy nên gọi được Win32.
+   *
+   * PHẢI khai báo MAN_TV trong .env, ví dụ MAN_TV=\\.\DISPLAY6. Cố ý không tự
+   * đoán: đoán nhầm là xoay đúng cái màn người dùng đang nhìn, và họ sẽ phải mò
+   * mẫm với một màn hình nằm nghiêng để sửa lại.
+   */
+  const MAN_TV = process.env.MAN_TV || "";
+  let huongDaDoi = false;   // đã xoay chưa, để lúc tắt server còn trả về ngang
+
+  function xoayMan(huong: "doc" | "ngang"): Promise<{ ok: boolean; loi?: string }> {
+    return new Promise(resolve => {
+      if (!MAN_TV) return resolve({ ok: false, loi: "Chưa khai báo MAN_TV trong .env" });
+      const ps = spawn("powershell", [
+        "-NoProfile", "-ExecutionPolicy", "Bypass",
+        "-File", path.join(import.meta.dirname, "xoay-man-hinh.ps1"),
+        "-Man", MAN_TV, "-Huong", huong,
+      ]);
+      let ra = "";
+      ps.stdout.on("data", d => { ra += d; });
+      ps.stderr.on("data", d => { ra += d; });
+      ps.on("close", ma => {
+        const dong = ra.trim().split(/\r?\n/).pop() || "";
+        if (ma === 0) { huongDaDoi = huong === "doc"; console.log(`[Màn hình] ${dong}`); resolve({ ok: true }); }
+        else { console.warn(`[Màn hình] ${dong}`); resolve({ ok: false, loi: dong }); }
+      });
+      ps.on("error", e => resolve({ ok: false, loi: e.message }));
+    });
+  }
+
+  app.post("/api/man-hinh/xoay", async (req, res) => {
+    const huong = req.body?.huong === "doc" ? "doc" : "ngang";
+    const kq = await xoayMan(huong);
+    res.json({ ...kq, coCauHinh: !!MAN_TV });
+  });
+
+  // Tắt server mà để màn nằm nghiêng thì lần sau mở máy rất khó chịu
+  for (const tin of ["SIGINT", "SIGTERM"]) {
+    process.on(tin as NodeJS.Signals, () => {
+      if (huongDaDoi && MAN_TV) {
+        console.log("[Màn hình] Trả về ngang trước khi thoát...");
+        try {
+          spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass",
+            "-File", path.join(import.meta.dirname, "xoay-man-hinh.ps1"),
+            "-Man", MAN_TV, "-Huong", "ngang"]);
+        } catch {}
+      }
+      process.exit(0);
+    });
+  }
+
   app.post("/api/answer-cache/clear", (_req, res) => {
     const n = xoaAnswerCache();
     console.log(`[Cache trả lời] Đã xoá ${n} câu theo yêu cầu`);
