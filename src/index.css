@@ -151,7 +151,9 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
   position:absolute; inset:0; z-index:0;
   background-size:cover;
   background-position:center;
-  filter:blur(20px) brightness(0.35);
+  /* 0.9cqw ≈ 20px trên màn 2160 — giữ đúng độ mờ cũ. Để nguyên 20px thì màn
+     1080 sẽ mờ gấp đôi tương đối, vì bán kính không co theo khung. */
+  filter:blur(0.9cqw) brightness(0.35);
   transform:scale(1.1);
   will-change:opacity;
 }
@@ -192,7 +194,7 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
 .tv-no-images-desc { font-size:3cqw; font-weight:300; color:#ffffff88; margin:0 0 3cqh; line-height:1.5; }
 .tv-no-images-hint { font-size:2cqw; opacity:0.25; margin:0; }
 .tv-pulse-ring {
-  width:12cqw; height:12cqw; border:2px solid #ffffff22; border-radius:50%;
+  width:12cqw; height:12cqw; border:0.1cqw solid #ffffff22; border-radius:50%;
   margin:0 auto 3cqh; animation:tvPulse 2.5s ease-out infinite;
 }
 @keyframes tvPulse { from{transform:scale(0.8);opacity:0.6} to{transform:scale(1.4);opacity:0} }
@@ -408,15 +410,34 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
 .thumb-wrap.khoi-1, .tv-thumb.khoi-1 { --vien: #60a5fa; }  /* xanh lam nhạt */
 .thumb-wrap.khoi-2, .tv-thumb.khoi-2 { --vien: #4ade80; }  /* xanh lá nhạt */
 
+/* Phần dùng chung: chỉ màu và độ mờ, không dính kích thước.
+   Kích thước phải tách đôi vì HAI NƠI đo bằng hai hệ khác nhau — chỉ .tv-root
+   có container-type, nên cqw trong bảng điều khiển sẽ tính theo cửa sổ trình
+   duyệt chứ không theo khung, ra sai hoàn toàn. */
 .thumb-wrap[class*="khoi-"], .tv-thumb[class*="khoi-"] {
-  border: 2px solid var(--vien);
-  border-radius: 4px;
   opacity: 0.55;                       /* nhóm cũ mờ đi, nhóm đang chọn sáng lên */
   transition: opacity 0.2s;
 }
-.thumb-wrap[class*="khoi-"].active, .tv-thumb[class*="khoi-"].active {
-  opacity: 1;
+.thumb-wrap[class*="khoi-"].active, .tv-thumb[class*="khoi-"].active { opacity: 1; }
+
+/* Bảng điều khiển: thumbnail cố định 52px nên viền tính bằng px mới đúng tỷ lệ */
+.thumb-wrap[class*="khoi-"] {
+  border: 2px solid var(--vien);
+  border-radius: 4px;
+}
+.thumb-wrap[class*="khoi-"].active {
   box-shadow: 0 0 0 2px var(--vien), 0 0 12px color-mix(in srgb, var(--vien) 60%, transparent);
+}
+
+/* TV: mọi thứ theo phần trăm khung, để màn 29 inch dọc và màn 75 inch dọc ra
+   cùng một bố cục, chỉ khác kích thước vật lý.
+   0.1cqw ≈ 2px trên màn 2160 — giữ đúng dáng cũ, nhưng nay co giãn được. */
+.tv-thumb[class*="khoi-"] {
+  border: 0.1cqw solid var(--vien);
+  border-radius: 0.2cqw;
+}
+.tv-thumb[class*="khoi-"].active {
+  box-shadow: 0 0 0 0.1cqw var(--vien), 0 0 0.55cqw color-mix(in srgb, var(--vien) 60%, transparent);
 }
 .thumb-wrap.dau-nhom, .tv-thumb.dau-nhom { margin-left: 1.4cqw; }
 .thumb-strip .thumb-wrap.dau-nhom { margin-left: 14px; }
