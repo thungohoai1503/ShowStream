@@ -500,3 +500,36 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
   opacity:0.85;
   pointer-events:none;
 }
+
+/* ══════════════════════════════════════════
+   TỰ XOAY 90 ĐỘ
+   ══════════════════════════════════════════
+   Dùng khi treo màn dọc nhưng Windows hoặc driver không cho đặt hướng Portrait.
+   Mở  localhost:3000/?xoay=90  (hoặc 270 nếu ngược đầu).
+
+   Cách làm: dựng khung ĐÚNG KÍCH THƯỚC ĐÃ HOÁN ĐỔI — rộng bằng chiều cao màn,
+   cao bằng chiều rộng màn — rồi quay cả khung quanh góc trên trái và đẩy về
+   đúng chỗ. Bên trong không phải sửa gì: mọi kích thước vẫn tính theo khung
+   chứa, mà khung chứa nay đã là khung dọc.
+
+   Vì sao đẩy sau khi quay: quay 90 độ quanh góc trên trái làm cả khối văng sang
+   trái ngoài màn hình, phải dịch phải đúng bằng chiều cao của nó mới về chỗ.
+
+   Chuột và bàn phím KHÔNG quay theo — chúng vẫn đi theo hướng gốc của hệ điều
+   hành. Màn TV thì không sao vì sales điều khiển từ máy bên kia. */
+.tv-root.tv-xoay-90,
+.tv-root.tv-xoay-270 {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vh;        /* hoán đổi: rộng của khung = cao của màn */
+  height: 100vw;       /* cao của khung  = rộng của màn */
+  max-width: none;
+  aspect-ratio: auto;  /* đã cho cả hai chiều nên khoá tỷ lệ là thừa */
+  transform-origin: 0 0;
+}
+.tv-root.tv-xoay-90  { transform: translate(100vw, 0) rotate(90deg); }
+.tv-root.tv-xoay-270 { transform: translate(0, 100vh) rotate(-90deg); }
+
+/* Quay xong khung tràn ra ngoài mép, trình duyệt sẽ hiện thanh cuộn nếu không chặn */
+body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }

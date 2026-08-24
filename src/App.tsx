@@ -70,6 +70,12 @@ export default function App() {
   const dg = useDeepgram();
   const topics = useTopics();
   const [tvMode, setTvMode] = useState(false);
+  /** Góc quay lấy từ đường dẫn: ?xoay=90 hoặc ?xoay=270. Chỉ nhận hai giá trị đó,
+   *  gõ sai thì coi như không quay chứ không dựng bố cục nửa vời. */
+  const lopXoay = (() => {
+    const g = new URLSearchParams(location.search).get("xoay");
+    return g === "90" ? "tv-xoay-90" : g === "270" ? "tv-xoay-270" : "";
+  })();
   const [slideIdx, setSlideIdx] = useState(0);
   const [prevSlideIdx, setPrevSlideIdx] = useState(-1);
   const [activeTopic, setActiveTopic] = useState<Topic | null>(null);
@@ -483,6 +489,19 @@ export default function App() {
   // ── TV Mode ──
   if (tvMode) {
     const cH = containerRef.current?.clientHeight || window.innerHeight;
+    /**
+     * Tự xoay nội dung khi Windows không xoay được màn hình.
+     *
+     *   localhost:3000/?xoay=90    quay theo chiều kim đồng hồ
+     *   localhost:3000/?xoay=270   quay ngược lại
+     *
+     * Dùng khi treo màn dọc nhưng driver hoặc hệ điều hành không cho đặt hướng
+     * Portrait. Ứng dụng tự dựng khung dọc rồi quay cả khung, nên bố cục bên
+     * trong không phải sửa gì — mọi kích thước vẫn tính theo khung chứa.
+     *
+     * Chuột và bàn phím KHÔNG quay theo, vẫn đi theo hướng gốc của hệ điều hành.
+     * Với màn TV thì không sao vì sales điều khiển từ máy bên kia.
+     */
     const cssVars = {
       "--tv-top": `${tvLayout.top}px`,
       "--tv-img-h": `${tvLayout.imgH || cH * 0.8}px`,
@@ -493,7 +512,7 @@ export default function App() {
     const prevSrc = prevImage ? `/images/${encodeURI(prevImage)}` : null;
 
     return (
-      <div ref={containerRef} className="tv-root" style={cssVars}>
+      <div ref={containerRef} className={`tv-root ${lopXoay}`} style={cssVars}>
         {/* Câu ngoài phạm vi dự án thì chỉ đổi phần chữ bên dưới, ảnh giữ nguyên —
             khách quay sang nói chuyện riêng vài câu mà TV tắt trắng thì sales mất
             luôn cái đang chỉ trỏ. Ảnh cũ cứ để đó, không ảnh hưởng gì. */}
