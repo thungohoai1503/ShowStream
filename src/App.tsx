@@ -154,7 +154,9 @@ export default function App() {
         console.warn(`[Ảnh mở đầu] Không tìm thấy "Cosmo Gen 2", dùng tạm "${def.name}". Kiểm tra lại tên chủ đề trong SSOT.`);
       }
       setActiveTopic(def);
-      setBang(themNhom([], def.name, capImages(def).images));   // nạp nhóm đầu vào băng
+      // Ảnh mở đầu cũng theo lựa chọn đã chốt, để màn hình lúc chờ khách cũng là
+      // ba tấm đẹp nhất chứ không phải ba tấm đầu thư mục.
+      setBang(themNhom([], def.name, def.anhChon?.length ? def.anhChon : capImages(def).images));
       setSlideIdx(0);
       defaultSetRef.current = true;
     } else {
@@ -198,7 +200,14 @@ export default function App() {
     setActiveTopic(matchedTopic);
     // Đưa chủ đề mới vào băng. So sánh nhiều mẫu thì tách thành nhiều nhóm —
     // nhồi 6 ảnh xen kẽ vào một nhóm 3 ô là mất một nửa phép so sánh.
-    const nhomMoi = tachTheoMau(matchedTopic.name, capImages(matchedTopic).images);
+    //
+    // anhChon là 3 tấm đã được chọn: người chọn qua chon.txt, hoặc server tự
+    // chọn. Chỉ dùng khi Claude KHÔNG tự chỉ định ảnh — Claude chỉ đích danh
+    // ảnh nào (so sánh, "cho xem cái bếp") thì phải tôn trọng lựa chọn đó.
+    const tuChon = !latestAnalysis?.images?.length && matchedTopic.anhChon?.length
+      ? { ...matchedTopic, images: matchedTopic.anhChon }
+      : capImages(matchedTopic);
+    const nhomMoi = tachTheoMau(matchedTopic.name, tuChon.images);
     setBang(cu => nhomMoi.length > 1
       // So sánh: dọn sạch băng, chỉ chừa đúng hai mẫu đang cân nhắc
       ? dungBangMoi(nhomMoi)

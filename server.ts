@@ -16,6 +16,7 @@ import { MAX_DISPLAY_IMAGES } from "./shared-config.ts";
 import { autocorrectSpeech } from "./autocorrect.ts";
 import { timTopicGanDung } from "./topic-name.ts";
 import { moSoChiTieu, ghiNhan, daTieu, hetTien, phaiTietKiem, loiNhac, TRAN_NGAY } from "./chi-tieu.ts";
+import { chonAnh, moSoDiem, TEP_CHON } from "./chon-anh.ts";
 import { layAnhVua, moBoNhoAnh, nauTruoc, DUOI_ANH } from "./image-cache.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
 const require = createRequire(import.meta.url);
@@ -179,6 +180,9 @@ interface Topic {
   description: string;
   caption: string;
   images: string[];
+  /** 3 ảnh đưa lên TV — người chọn qua chon.txt, không có thì máy chọn.
+   *  Xem chon-anh.ts. Giao diện dùng danh sách này thay cho images.slice(0,3). */
+  anhChon?: string[];
   knowledge: string[];
   hasKnowledge: boolean;
 }
@@ -768,6 +772,27 @@ function scanSSOT(): Topic[] {
 // scan() đã xoá — chỉ dùng để quét thư mục OneDrive, giờ không còn nguồn đó
 
 let topicsData: TopicsData | null = null;
+/**
+ * Tính 3 ảnh lên TV cho mọi chủ đề, rồi báo cho giao diện biết.
+ *
+ * Chạy nền sau khi quét xong: đọc chon.txt và chấm điểm ảnh mất vài giây, mà
+ * màn hình không nên chờ. Chưa xong thì giao diện tạm dùng 3 ảnh đầu như cũ.
+ */
+async function chonAnhChoMoiChuDe() {
+  if (!topicsData) return;
+  let tay = 0, may = 0;
+  for (const t of topicsData.topics) {
+    if (t.images.length <= 3) { t.anhChon = t.images; continue; }
+    const thuMuc = resolveSSOTDir(t);
+    const truoc = t.anhChon;
+    t.anhChon = await chonAnh(t.images, thuMuc, rel => path.join(SSOT_DIR, rel));
+    if (thuMuc && fs.existsSync(path.join(thuMuc, TEP_CHON))) tay++; else may++;
+    void truoc;
+  }
+  console.log(`[Chọn ảnh] ${tay} chủ đề do người chọn, ${may} chủ đề máy tự chọn`);
+  broadcast({ type: "topics-updated", data: topicsData });
+}
+
 function rebuild(): TopicsData {
   knowledgeBase = {};
   const allTopics: Topic[] = [];
@@ -782,6 +807,9 @@ function rebuild(): TopicsData {
   topicsData = { at: new Date().toISOString(), total: allTopics.length, totalImages, totalKnowledge, topics: allTopics };
   console.log(`[Scan] ${allTopics.length} topics, ${totalImages} images, ${totalKnowledge} knowledge docs`);
   warnDeadTopicRefs();
+  // Chọn 3 ảnh cho từng chủ đề, chạy nền: cần đọc chon.txt và chấm điểm ảnh nên
+  // hơi lâu, mà màn hình không phải chờ — chưa xong thì tạm dùng 3 ảnh đầu.
+  chonAnhChoMoiChuDe().catch(e => console.warn("[Chọn ảnh] lỗi:", e?.message));
   saveKnowledgeBase();
   // Danh mục vừa dựng lại (thêm ảnh, sửa .md...) → cache trả lời cũ có thể đã sai.
   // napAnswerCache tự so dấu vân tay danh mục, khác thì xoá sạch.
@@ -1499,6 +1527,9 @@ async function startServer() {
   });
 
   app.use(express.json({ limit: "10mb" }));
+  // Mở sổ điểm ảnh TRƯỚC rebuild: rebuild gọi chonAnhChoMoiChuDe, mà hàm đó cần
+  // sổ điểm để khỏi chấm lại cả kho mỗi lần khởi động.
+  moSoDiem(import.meta.dirname);
   loadCache();
   loadKnowledgeBase();
   rebuild();

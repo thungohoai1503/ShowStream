@@ -6,6 +6,10 @@ export interface Topic {
   description: string;
   caption: string;
   images: string[];
+  /** 3 ảnh đưa lên TV. Người chọn qua file chon.txt trong thư mục ảnh; không có
+   *  thì server tự chọn (ưu tiên ảnh đứng, bỏ ảnh cháy sáng, giữ số người đánh).
+   *  Chưa tính xong thì thiếu trường này, lúc đó dùng tạm 3 ảnh đầu. */
+  anhChon?: string[];
   knowledge: string[];
   hasKnowledge: boolean;
 }
