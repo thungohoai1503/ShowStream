@@ -15,6 +15,7 @@ import { needsSmartModel, phuThuocNguCanh, phuThuocKhachHang } from "./model-rou
 import { MAX_DISPLAY_IMAGES } from "./shared-config.ts";
 import { autocorrectSpeech } from "./autocorrect.ts";
 import { timTopicGanDung } from "./topic-name.ts";
+import { moSoChiTieu, ghiNhan, daTieu, hetTien, phaiTietKiem, loiNhac, TRAN_NGAY } from "./chi-tieu.ts";
 import { layAnhVua, moBoNhoAnh, nauTruoc, DUOI_ANH } from "./image-cache.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
 const require = createRequire(import.meta.url);
@@ -1289,11 +1290,22 @@ ${buildCatalog()}`;
     return { ...sanCo };
   }
 
+  // Hết ngân sách ngày → KHÔNG gọi API nữa. Trả null để tầng trên giữ nguyên
+  // màn hình và báo cho sales, thay vì im lặng hoặc tiêu tiếp không kiểm soát.
+  if (hetTien()) {
+    console.warn(`[Tiền] Đã chạm trần ${TRAN_NGAY}$/ngày — ngừng gọi API`);
+    return null;
+  }
+
   // Câu dễ (tra một con số đã có sẵn) đưa Haiku — rẻ hơn Opus 5 lần.
   // Câu so sánh / tư vấn / dựa vào ngữ cảnh vẫn để Opus.
-  const dungOpus = needsSmartModel(cauKhoa, conversation.length > 0);
+  //
+  // Qua ngưỡng mềm thì ép HẾT xuống Haiku. Hạ mô hình làm câu trả lời kém tinh
+  // hơn nhưng khách không nhận ra; tắt phụt giữa buổi tư vấn thì khách thấy ngay.
+  const tietKiem = phaiTietKiem();
+  const dungOpus = needsSmartModel(cauKhoa, conversation.length > 0) && !tietKiem;
   const modelDau = dungOpus ? CLAUDE_SMART : CLAUDE_FAST;
-  console.log(`[Model] ${dungOpus ? "KHÓ → Opus" : "dễ  → Haiku"}: "${question.slice(0, 50)}"`);
+  console.log(`[Model] ${dungOpus ? "KHÓ → Opus" : "dễ  → Haiku"}${tietKiem ? " (đang tiết kiệm)" : ""}: "${question.slice(0, 50)}"`);
 
   // Claude primary — bỏ qua hẳn khi đang đo Gemini
   try {
@@ -1317,6 +1329,9 @@ ${buildCatalog()}`;
         p = extractJson(text);
       }
       if (p?.answer) {
+        const tien = ghiNhan(modelDaDung, r.usage as any);
+        const so = daTieu();
+        console.log(`[Tiền] lượt này ${(tien * 100).toFixed(3)} xu — hôm nay ${so.do.toFixed(3)}$ / ${TRAN_NGAY}$ qua ${so.soLan} lượt`);
         const cacheInfo = (r.usage as any).cache_read_input_tokens ? `cache-read=${(r.usage as any).cache_read_input_tokens}` : `cache-write=${(r.usage as any).cache_creation_input_tokens || 0}`;
         const outTok = (r.usage as any).output_tokens ?? 0;
         const effortInfo = modelDaDung === CLAUDE_SMART && effortOk ? `, effort=${OPUS_EFFORT}` : "";
@@ -1447,6 +1462,42 @@ async function startServer() {
   // để so trực tiếp hai phiên bản trên hai tab.
   const PORT = Number(process.env.PORT) || 3000;
 
+  /**
+   * Chặn tải file dữ liệu qua HTTP.
+   *
+   * Vite ở chế độ phát triển phục vụ MỌI file trong thư mục dự án. Đo được:
+   * /knowledge-base.json (bảng giá), /topics-cache.json và /server.ts đều trả
+   * 200 cho bất kỳ máy nào trong mạng showroom.
+   *
+   * Dùng DANH SÁCH CHO PHÉP chứ không phải danh sách cấm: cấm thì mỗi lần thêm
+   * file dữ liệu mới lại quên chặn. Trình duyệt thật sự cần các đường dẫn dưới
+   * đây — /src/* là mã nguồn đã biên dịch, /@vite/* là bộ nạp lại nóng.
+   *
+   * KHÔNG chặn bằng mật khẩu: sales không phải người cần bị chặn, bắt họ đăng
+   * nhập mỗi sáng chỉ thêm một chỗ hỏng.
+   */
+  const DUONG_DAN_CHO_PHEP = [
+    "/src/", "/node_modules/", "/@vite", "/@react-refresh", "/@id/", "/@fs/",
+    "/images/", "/api/", "/ws", "/favicon",
+  ];
+  /**
+   * Ba module nằm ở thư mục GỐC nhưng giao diện có nhập thật (`from "../..."`),
+   * nên trình duyệt phải tải được. Các file .ts gốc còn lại — server.ts,
+   * chi-tieu.ts, answer-cache.ts... — vẫn bị chặn.
+   *
+   * Liệt kê từng tên thay vì cho phép cả "*.ts ở gốc": thêm module backend mới
+   * là nó tự lọt ra ngoài mà không ai nhận ra.
+   */
+  const MODULE_GOC_CHO_PHEP = new Set(["/shared-config.ts", "/topic-reel.ts", "/types.ts"]);
+  app.use((req, res, next) => {
+    const p = req.path;
+    if (p === "/" || !p.includes(".")) return next();   // là trang, không phải file
+    if (MODULE_GOC_CHO_PHEP.has(p)) return next();
+    if (DUONG_DAN_CHO_PHEP.some(d => p.startsWith(d))) return next();
+    console.warn(`[Chặn] Từ chối tải file: ${p}`);
+    return res.sendStatus(404);
+  });
+
   app.use(express.json({ limit: "10mb" }));
   loadCache();
   loadKnowledgeBase();
@@ -1454,6 +1505,8 @@ async function startServer() {
   // Nấu sẵn ảnh thu nhỏ, chạy nền để không chặn lúc mở máy. Không có bước này
   // thì tấm nào cũng bị thu nhỏ ngay lần đầu chiếu — khách ngồi trước màn hình
   // phải chờ đúng vào lúc không được chờ.
+  moSoChiTieu(import.meta.dirname);
+  console.log(`💰  Trần chi tiêu AI ${TRAN_NGAY}$/ngày — hôm nay đã dùng ${daTieu().do.toFixed(2)}$`);
   moBoNhoAnh(path.join(import.meta.dirname, ".img-cache"));
   if (SSOT_DIR) {
     const batDau = Date.now();
@@ -1784,7 +1837,9 @@ async function startServer() {
             // Claude lỗi/hết quota → giữ nguyên màn hình, đừng để TV trống
             console.warn(`[Phân tích] Claude không trả kết quả cho: "${questionText.slice(0, 60)}"`);
             ws.send(JSON.stringify({ type: "analysis", engine: "error", topic: ctx || "", summary: "", keywords: [], confidence: 0, knowledge: [], answer: lotFact, answerOnly: true, phase: "final",
-              ghiChu: "AI không trả lời được — giữ nguyên màn hình, thử hỏi lại" }));
+              // Hết ngân sách và AI lỗi là hai chuyện khác nhau — sales cần biết
+              // đúng cái nào để xử: một cái chờ mai, một cái hỏi lại ngay.
+              ghiChu: loiNhac() || "AI không trả lời được — giữ nguyên màn hình, thử hỏi lại" }));
             addToMemory(ws, questionText, ctx || "");
             return;
           }
