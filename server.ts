@@ -1991,6 +1991,9 @@ async function startServer() {
    * mẫm với một màn hình nằm nghiêng để sửa lại.
    */
   const MAN_TV = process.env.MAN_TV || "";
+  /** 90 hay 270, tuỳ màn treo quay về phía nào. Chọn nhầm thì hình ngược đầu —
+   *  thanh tab trình duyệt nằm dưới đáy thay vì trên đỉnh. */
+  const MAN_TV_GOC = process.env.MAN_TV_GOC === "270" ? "270" : "90";
   let huongDaDoi = false;   // đã xoay chưa, để lúc tắt server còn trả về ngang
 
   function xoayMan(huong: "doc" | "ngang"): Promise<{ ok: boolean; loi?: string }> {
@@ -1999,7 +2002,7 @@ async function startServer() {
       const ps = spawn("powershell", [
         "-NoProfile", "-ExecutionPolicy", "Bypass",
         "-File", path.join(import.meta.dirname, "xoay-man-hinh.ps1"),
-        "-Man", MAN_TV, "-Huong", huong,
+        "-Man", MAN_TV, "-Huong", huong, "-Goc", MAN_TV_GOC,
       ]);
       let ra = "";
       ps.stdout.on("data", d => { ra += d; });

@@ -12,6 +12,9 @@
 param(
   [Parameter(Mandatory=$true)][string]$Man,
   [Parameter(Mandatory=$true)][ValidateSet("doc","ngang")][string]$Huong,
+  # 90 hay 270 tuy man treo quay ve phia nao. Chon nham thi hinh nguoc dau:
+  # thanh tab trinh duyet nam duoi day thay vi tren dinh.
+  [ValidateSet("90","270")][string]$Goc = "90",
   [switch]$ChiThu
 )
 
@@ -44,16 +47,26 @@ if (-not [XoayMan]::EnumDisplaySettings($Man, -1, [ref]$dm)) {
   exit 2
 }
 
-$dangDoc = ($dm.dmDisplayOrientation -eq 1 -or $dm.dmDisplayOrientation -eq 3)
+# DMDO_DEFAULT = 0, DMDO_90 = 1, DMDO_270 = 3
 $muonDoc = ($Huong -eq "doc")
-if ($dangDoc -eq $muonDoc -and -not $ChiThu) {
-  Write-Output "BOQUA: $Man da o huong $Huong roi"
+$huongMuon = if ($muonDoc) { if ($Goc -eq "270") { 3 } else { 1 } } else { 0 }
+$huongDang = $dm.dmDisplayOrientation
+
+# So ĐÚNG giá trị hướng, không chỉ so "dọc hay ngang". Lần đầu tôi chỉ so dọc/ngang,
+# hậu quả là đang ở 90 mà muốn đổi sang 270 thì bị bỏ qua — người dùng sửa cấu hình
+# xong chạy lại vẫn thấy hình ngược đầu, không hiểu vì sao.
+if ($huongDang -eq $huongMuon -and -not $ChiThu) {
+  Write-Output "BOQUA: $Man da o dung huong roi ($Huong $Goc)"
   exit 0
 }
 
-# Xoay thì phải hoán đổi chiều rộng và chiều cao, nếu không driver từ chối
-$dm.dmDisplayOrientation = if ($muonDoc) { 1 } else { 0 }
-$w = $dm.dmPelsWidth; $dm.dmPelsWidth = $dm.dmPelsHeight; $dm.dmPelsHeight = $w
+# Đổi giữa dọc và ngang thì phải hoán đổi chiều rộng/cao; đổi 90 sang 270 thì
+# KHÔNG, vì cả hai đều dọc — hoán đổi nữa là quay về ngang.
+$dm.dmDisplayOrientation = $huongMuon
+$dangDoc = ($huongDang -eq 1 -or $huongDang -eq 3)
+if ($dangDoc -ne $muonDoc) {
+  $w = $dm.dmPelsWidth; $dm.dmPelsWidth = $dm.dmPelsHeight; $dm.dmPelsHeight = $w
+}
 $dm.dmFields = $dm.dmFields -bor 0x00000080     # DM_DISPLAYORIENTATION
 
 # CDS_TEST=0x02 chỉ hỏi; CDS_UPDATEREGISTRY=0x01 áp dụng và ghi nhớ
