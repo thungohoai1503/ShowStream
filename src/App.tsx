@@ -69,13 +69,21 @@ function cornerIsLight(img: HTMLImageElement): boolean {
 export default function App() {
   const dg = useDeepgram();
   const topics = useTopics();
-  const [tvMode, setTvMode] = useState(false);
+  const thamSo = new URLSearchParams(location.search);
   /** Góc quay lấy từ đường dẫn: ?xoay=90 hoặc ?xoay=270. Chỉ nhận hai giá trị đó,
    *  gõ sai thì coi như không quay chứ không dựng bố cục nửa vời. */
   const lopXoay = (() => {
-    const g = new URLSearchParams(location.search).get("xoay");
+    const g = thamSo.get("xoay");
     return g === "90" ? "tv-xoay-90" : g === "270" ? "tv-xoay-270" : "";
   })();
+  /**
+   * Mở thẳng chế độ TV bằng đường dẫn:  ?tv=1  hoặc  ?xoay=90
+   *
+   * ?xoay cũng tự vào chế độ TV vì không có lý do nào để xoay bảng điều khiển —
+   * xoay chỉ có nghĩa với màn chiếu cho khách. Lần đầu tôi tách hai thứ này, kết
+   * quả là mở ?xoay=90 vẫn ra bảng điều khiển nằm ngang và trông như hỏng.
+   */
+  const [tvMode, setTvMode] = useState(() => thamSo.has("tv") || !!lopXoay);
   const [slideIdx, setSlideIdx] = useState(0);
   const [prevSlideIdx, setPrevSlideIdx] = useState(-1);
   const [activeTopic, setActiveTopic] = useState<Topic | null>(null);
