@@ -475,7 +475,25 @@ export default function App() {
 
   // Keyboard nav
   useEffect(() => {
-    if (laManChieu) return;   // phím do sales bấm ở bảng điều khiển, màn chiếu không nghe
+    /**
+     * MÀN CHIẾU: không tự xử lý phím, mà CHUYỂN TIẾP sang bảng điều khiển.
+     *
+     * Trình duyệt chỉ giao phím cho cửa sổ đang được chọn — giới hạn cứng, không
+     * lách được. Nếu màn chiếu chỉ lặng lẽ bỏ qua thì sales lỡ bấm chuột vào nó
+     * một cái là từ đó bấm phím không ăn gì, mà chẳng có dấu hiệu nào báo vì sao.
+     *
+     * Chuyển tiếp thì bấm ở cửa sổ nào cũng được, nhưng việc XỬ LÝ vẫn chỉ xảy ra
+     * ở bảng điều khiển — một nơi quyết định, không có chuyện hai bên lệch nhau.
+     */
+    if (laManChieu) {
+      const chuyen = (e: KeyboardEvent) => {
+        if (e.key === "Escape") return;        // Escape là để thoát chính cửa sổ này
+        kenhRef.current?.postMessage({ loai: "phim", key: e.key });
+        e.preventDefault();
+      };
+      window.addEventListener("keydown", chuyen);
+      return () => window.removeEventListener("keydown", chuyen);
+    }
     const h = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (tvMode) {
@@ -526,8 +544,20 @@ export default function App() {
         showToast(`⏸ phím ${phim} — ${bang[o.nhomIdx]?.ten ?? ""}`.trim());
       }
     };
+    // Phím màn chiếu chuyển sang — dựng lại thành sự kiện giả rồi cho đi qua ĐÚNG
+    // một đường xử lý với phím bấm tại chỗ, khỏi phải chép logic thành hai bản
+    // rồi một hôm sửa một bên quên bên kia.
+    const tuManChieu = (e: MessageEvent) => {
+      if (e.data?.loai !== "phim") return;
+      h({ key: e.data.key, preventDefault() {} } as KeyboardEvent);
+    };
+    const kenh = kenhRef.current;
     window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
+    kenh?.addEventListener("message", tuManChieu);
+    return () => {
+      window.removeEventListener("keydown", h);
+      kenh?.removeEventListener("message", tuManChieu);
+    };
   }, [activeTopic, tvMode, slideIdx, goToSlide, showToast, bang, oAnh]);
 
   const currentImage = displayTopic?.images[slideIdx];
