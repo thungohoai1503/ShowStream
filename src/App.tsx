@@ -104,6 +104,17 @@ export default function App() {
    * quả là mở ?xoay=90 vẫn ra bảng điều khiển nằm ngang và trông như hỏng.
    */
   const [tvMode, setTvMode] = useState(() => thamSo.has("tv") || thamSo.has("xoay"));
+  /**
+   * Cửa sổ này là MÀN CHIẾU CHO KHÁCH hay BẢNG ĐIỀU KHIỂN của sales?
+   *
+   * Mở bằng ?tv hoặc ?xoay là màn chiếu: nó chỉ vẽ lại những gì bảng điều khiển
+   * đẩy sang, không tự chạy slideshow, không bắt phím, không tự đổi chủ đề.
+   * Hai cửa sổ mà mỗi bên tự quyết thì chỉ vài phút là lệch nhau.
+   *
+   * Bấm nút TV Mode trên chính bảng điều khiển thì KHÔNG thành màn chiếu — đó
+   * vẫn là cửa sổ đang lái, chỉ là đang xem toàn màn hình.
+   */
+  const laManChieu = thamSo.has("tv") || thamSo.has("xoay");
   const [slideIdx, setSlideIdx] = useState(0);
   const [prevSlideIdx, setPrevSlideIdx] = useState(-1);
   const [activeTopic, setActiveTopic] = useState<Topic | null>(null);
@@ -129,7 +140,25 @@ export default function App() {
   const containerRef = useRef<HTMLDivElement>(null);
   const transcriptEndRef = useRef<HTMLDivElement>(null);
 
-  const latestAnalysis = dg.analyses[0] as Analysis | undefined;
+  /**
+   * Kênh nối hai cửa sổ trên CÙNG MỘT MÁY.
+   *
+   * Không qua server: hai cửa sổ cùng trình duyệt nói chuyện thẳng với nhau,
+   * đo được độ trễ 1ms. Server chỉ trả lời câu hỏi, không phải làm bưu tá.
+   *
+   * Giới hạn: chỉ chạy khi hai cửa sổ cùng một trình duyệt trên cùng một máy —
+   * đúng với cách lắp laptop cắm HDMI. Nếu sau này màn chiếu là máy riêng thì
+   * phải chuyển đường truyền qua server, phần giao diện giữ nguyên.
+   */
+  const kenhRef = useRef<BroadcastChannel | null>(null);
+  if (!kenhRef.current && typeof BroadcastChannel !== "undefined") {
+    kenhRef.current = new BroadcastChannel("showstream-man");
+  }
+  /** Kết quả phân tích do bảng điều khiển đẩy sang — chỉ dùng ở màn chiếu */
+  const [phanTichNhan, setPhanTichNhan] = useState<Analysis | null>(null);
+  const latestAnalysis = (laManChieu && phanTichNhan
+    ? phanTichNhan
+    : dg.analyses[0]) as Analysis | undefined;
 
   /**
    * Chấm nhỏ trên TV cho biết AI nào vừa trả lời.
@@ -174,6 +203,7 @@ export default function App() {
   //  màn hình mở lên trống trơn chứ không phải hiện sai chủ đề.)
   const defaultSetRef = useRef(false);
   useEffect(() => {
+    if (laManChieu) return;   // chờ bảng điều khiển đẩy sang, đừng tự chọn ảnh mở đầu
     if (defaultSetRef.current || !topics.data?.topics.length) return;
     const list = topics.data.topics;
     // Ba tầng dự phòng — mỗi tầng chỉ dùng khi tầng trên không còn tồn tại,
@@ -230,6 +260,7 @@ export default function App() {
    * của người dùng, phải được ưu tiên hơn trạng thái tạm dừng.
    */
   useEffect(() => {
+    if (laManChieu) return;   // màn chiếu chỉ vẽ lại, không tự đổi chủ đề
     if (!matchedTopic || matchedTopic.id === activeTopic?.id) return;
     setActiveTopic(matchedTopic);
     // Đưa chủ đề mới vào băng. So sánh nhiều mẫu thì tách thành nhiều nhóm —
@@ -302,6 +333,50 @@ export default function App() {
     return () => clearTimeout(t);
   }, [latestAnalysis]);
 
+  /**
+   * BẢNG ĐIỀU KHIỂN đẩy trạng thái màn hình sang cửa sổ màn chiếu.
+   *
+   * Đẩy nguyên trạng thái chứ không đẩy "sự kiện": màn chiếu mở sau, tải lại
+   * giữa chừng, hay lỡ một tin nhắn thì vẫn khớp lại được ở lần đẩy kế tiếp.
+   * Đẩy sự kiện thì lệch một lần là lệch mãi.
+   */
+  useEffect(() => {
+    if (laManChieu || !kenhRef.current) return;
+    kenhRef.current.postMessage({
+      loai: "man",
+      bang,
+      slideIdx,
+      phanTich: latestAnalysis ?? null,
+      tenChuDe: activeTopic?.name ?? null,
+      dangTim: dg.analyzing,
+    });
+  }, [laManChieu, bang, slideIdx, latestAnalysis, activeTopic, dg.analyzing]);
+
+  /**
+   * MÀN CHIẾU nhận và vẽ lại. Mở sau thì xin một lần cho khỏi phải chờ câu kế tiếp.
+   */
+  useEffect(() => {
+    const k = kenhRef.current;
+    if (!k) return;
+    const nhan = (e: MessageEvent) => {
+      const m = e.data;
+      if (laManChieu && m?.loai === "man") {
+        setBang(m.bang || []);
+        setSlideIdx(m.slideIdx || 0);
+        setPhanTichNhan(m.phanTich || null);
+        if (m.tenChuDe) {
+          const t = topics.data?.topics.find(x => x.name === m.tenChuDe);
+          setActiveTopic(t || ({ name: m.tenChuDe, images: [] } as unknown as Topic));
+        }
+      }
+      // Bảng điều khiển nghe tiếng "xin" của màn chiếu mới mở → đẩy lại ngay
+      if (!laManChieu && m?.loai === "xin") setBang(b => [...b]);
+    };
+    k.addEventListener("message", nhan);
+    if (laManChieu) k.postMessage({ loai: "xin" });
+    return () => k.removeEventListener("message", nhan);
+  }, [laManChieu, topics.data]);
+
   // Sync activeTopic to speech analysis context
   useEffect(() => {
     dg.setCurrentTopic(activeTopic?.name || null);
@@ -338,6 +413,7 @@ export default function App() {
    */
   useEffect(() => {
     if (timerRef.current) clearInterval(timerRef.current);
+    if (laManChieu) return;   // slideshow do bảng điều khiển chạy, đẩy slideIdx sang
     const nhomDangXem = oAnh[slideIdx]?.nhomIdx;
     const oCungNhom = oAnh.reduce<number[]>((ds, o, i) => (o.nhomIdx === nhomDangXem ? [...ds, i] : ds), []);
     if (!autoSlide || oCungNhom.length < 2) return;
@@ -399,6 +475,7 @@ export default function App() {
 
   // Keyboard nav
   useEffect(() => {
+    if (laManChieu) return;   // phím do sales bấm ở bảng điều khiển, màn chiếu không nghe
     const h = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (tvMode) {
