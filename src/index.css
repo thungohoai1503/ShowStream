@@ -533,3 +533,44 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
 
 /* Quay xong khung tràn ra ngoài mép, trình duyệt sẽ hiện thanh cuộn nếu không chặn */
 body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
+
+/* ══════════════════════════════════════════
+   NHẮC BÀI CHO SALES
+   ══════════════════════════════════════════
+   Chỉ có ở bảng điều khiển, không bao giờ lên TV — khách đọc được phần nhắc thì
+   hỏng cả buổi tư vấn.
+
+   Màu xanh lá tách bạch với câu trả lời (xanh lam) để mắt phân biệt ngay: cái
+   xanh lam là thứ khách đang thấy, cái xanh lá là thứ chỉ mình biết. */
+.nhac-bai {
+  background: linear-gradient(135deg, #0e1f14, #101c15);
+  border: 1px solid #22c55e33;
+  border-left: 3px solid #22c55e;
+  border-radius: 8px;
+  padding: 0.7rem 0.9rem;
+  flex-shrink: 0;
+}
+.nhac-bai-nhan {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #4ade80;
+  opacity: 0.75;
+  margin-bottom: 0.35rem;
+}
+.nhac-bai-dong {
+  font-size: 0.86rem;
+  line-height: 1.65;
+  color: #d7f5e1;
+  margin: 0 0 0.25rem;
+  padding-left: 0.85rem;
+  position: relative;
+}
+.nhac-bai-dong::before {
+  content: "▸";
+  position: absolute;
+  left: 0;
+  color: #22c55e;
+  opacity: 0.6;
+}
+.nhac-bai-dong:last-child { margin-bottom: 0; }

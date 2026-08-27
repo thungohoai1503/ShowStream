@@ -40,6 +40,8 @@ export interface Analysis {
   answerOnly?: boolean;
   /** Lời giải thích ngắn cho sales khi máy không làm được điều nó vừa định làm */
   ghiChu?: string;
+  /** Nhắc bài cho sales — rút từ tài liệu bán hàng. CHỈ hiện ở bảng điều khiển. */
+  goiY?: string;
   /** Danh sách file ảnh do Claude chọn — ghi đè ảnh của topic, có thể ghép nhiều topic */
   images?: string[];
   /** "fast" = kết quả heuristic hiện tạm, "final" = Claude đã chốt */

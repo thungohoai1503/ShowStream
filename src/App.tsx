@@ -985,6 +985,19 @@ export default function App() {
                 </div>
               )}
 
+              {/* Nhắc bài cho sales — rút từ kịch bản và Q&A do người trong nghề
+                  viết, nằm trong SSOT. CHỈ hiện ở bảng điều khiển: khách mà đọc
+                  được phần nhắc thì hỏng cả buổi tư vấn.
+                  Khung này không có trong nhánh TV, nên không cần thêm điều kiện. */}
+              {latestAnalysis?.goiY && !latestAnalysis?.outOfScope && (
+                <div className="nhac-bai">
+                  <div className="nhac-bai-nhan">Nhắc bài — chỉ bạn thấy</div>
+                  {latestAnalysis.goiY.split("\n").map((d, i) => (
+                    <p key={i} className="nhac-bai-dong">{d.replace(/^[-•*]\s*/, "")}</p>
+                  ))}
+                </div>
+              )}
+
               <div className="img-container">
                 {prevImage && (
                   <img

@@ -18,6 +18,7 @@ import { autocorrectSpeech } from "./autocorrect.ts";
 import { timTopicGanDung } from "./topic-name.ts";
 import { moSoChiTieu, ghiNhan, daTieu, hetTien, phaiTietKiem, loiNhac, TRAN_NGAY } from "./chi-tieu.ts";
 import { chonAnh, docChonTay, moSoDiem, TEP_CHON } from "./chon-anh.ts";
+import { quetTaiLieu, moKhoTaiLieu, type TaiLieu } from "./tai-lieu.ts";
 import { layAnhVua, moBoNhoAnh, nauTruoc, DUOI_ANH } from "./image-cache.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
 const require = createRequire(import.meta.url);
@@ -227,6 +228,8 @@ function saveCache() {
 
 // ─── Knowledge base (unified index) ───
 let knowledgeBase: Record<string, KnowledgeEntry[]> = {};
+/** Tài liệu bán hàng do người viết (.docx kịch bản, Q&A) — nguyên liệu nhắc bài cho sales */
+let taiLieuBanHang: TaiLieu[] = [];
 function loadKnowledgeBase() {
   try {
     if (fs.existsSync(KNOWLEDGE_FILE))
@@ -960,6 +963,14 @@ function buildCatalog(): string {
   for (const entries of Object.values(knowledgeBase)) {
     for (const e of entries) parts.push(`\n## ${e.title}\n${e.content}`);
   }
+  // 4. Tài liệu bán hàng do người viết — kịch bản, Q&A theo hành trình khách hàng.
+  //    Đây là nguyên liệu để nhắc bài cho sales, giọng người bán chứ không phải
+  //    giọng máy. Ba file .docx này nằm trong SSOT từ lâu mà chưa ai đọc tới, vì
+  //    bộ quét cũ chỉ nhận .md.
+  if (taiLieuBanHang.length) {
+    parts.push("\n# TÀI LIỆU BÁN HÀNG (dùng để gợi ý lời cho sales)");
+    for (const d of taiLieuBanHang) parts.push(`\n## ${d.ten}\n${d.chu}`);
+  }
   return parts.join("\n");
 }
 
@@ -1085,7 +1096,7 @@ const ANSWER_MAX_WORDS = 20;
  * bị chặn vì hỏi quá nhanh — màn hình cứ đứng yên, sales không có cách nào biết
  * nên bấm gì tiếp. Nó hiện rất kín ở góc dưới rồi tự tắt, khách không để ý.
  */
-interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[]; outOfScope: boolean; engine: string; ghiChu?: string }
+interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[]; outOfScope: boolean; engine: string; ghiChu?: string; goiY?: string }
 
 /**
  * Ép dùng một engine để ĐO SO SÁNH: QA_ENGINE=gemini npm run dev
@@ -1167,6 +1178,9 @@ function kiemDuyetDapAn(
     images: validImages,
     engine,
     ghiChu,
+    // Gợi ý nhắc bài cho sales. Cắt ở 400 ký tự — chỗ trên bảng điều khiển có
+    // hạn, và một gợi ý dài quá thì sales không kịp liếc giữa lúc đang nói.
+    goiY: typeof p.goiY === "string" ? p.goiY.trim().slice(0, 400) : undefined,
   };
   // CHỈ lưu đáp án của Claude, hai lý do:
   //  - Đang ép engine để đo thì lưu sẽ làm bẩn phép so sánh.
@@ -1296,8 +1310,17 @@ NGOÀI PHẠM VI:
   Lúc đó answer viết ngắn kiểu "Em chỉ có thông tin về dự án Ny'ah Phú Định.", topic = null.
 - Khách nói chuyện phiếm nhưng vẫn về nhà cửa/dự án thì KHÔNG phải ngoài phạm vi.
 
+NHẮC BÀI CHO SALES — trường "goiY":
+- Chỉ SALES thấy, khách KHÔNG thấy. Nên viết như nói nhỏ vào tai người bán.
+- Rút từ phần TÀI LIỆU BÁN HÀNG bên dưới: kịch bản, Q&A theo hành trình khách hàng.
+  Đó là lời do người trong nghề viết — dùng lại ý của họ, đừng tự nghĩ ra lời mới.
+- 1 đến 3 gạch đầu dòng, mỗi dòng dưới 25 chữ. Là Ý ĐỂ NÓI, không phải câu trả lời.
+- Ưu tiên thứ sales dễ quên: con số cụ thể, điểm khác biệt giữa gói AIR và MAX,
+  câu hỏi nên hỏi ngược để dẫn khách đi tiếp.
+- Tài liệu không có gì hợp thì để "" — thà trống còn hơn nhắc sai làm sales nói hớ.
+
 Trả về CHỈ MỘT khối JSON, không markdown:
-{"answer":"...","topic":"tên topic hoặc null","showImages":true|false,"images":["đường/dẫn/file.jpg"],"outOfScope":false}
+{"answer":"...","topic":"tên topic hoặc null","showImages":true|false,"images":["đường/dẫn/file.jpg"],"outOfScope":false,"goiY":"- ý 1\n- ý 2"}
 
 ${buildCatalog()}`;
 
@@ -1532,6 +1555,14 @@ async function startServer() {
   // Mở sổ điểm ảnh TRƯỚC rebuild: rebuild gọi chonAnhChoMoiChuDe, mà hàm đó cần
   // sổ điểm để khỏi chấm lại cả kho mỗi lần khởi động.
   moSoDiem(import.meta.dirname);
+  moKhoTaiLieu(import.meta.dirname);
+  // Nạp tài liệu bán hàng TRƯỚC rebuild: buildCatalog() đọc chúng để dựng prompt,
+  // nạp sau thì lượt hỏi đầu tiên không có gì để gợi ý cho sales.
+  if (SSOT_DIR) {
+    taiLieuBanHang = await quetTaiLieu(SSOT_DIR, pdfParse);
+    const kt = taiLieuBanHang.reduce((s, d) => s + d.chu.length, 0);
+    console.log(`📄  Tài liệu bán hàng: ${taiLieuBanHang.length} file, ${kt.toLocaleString()} ký tự`);
+  }
   loadCache();
   loadKnowledgeBase();
   rebuild();
@@ -1915,6 +1946,7 @@ async function startServer() {
             // Máy định chiếu ảnh mà không ra được ảnh nào → nói lý do. Còn "chỉ trả
             // lời bằng chữ" là chuyện bình thường (hỏi giá, hỏi diện tích), đừng báo.
             ghiChu: smart.ghiChu || (smart.showImages && answerOnly ? "Không tìm được ảnh cho câu này" : undefined),
+            goiY: smart.goiY || undefined,
             outOfScope: smart.outOfScope,
             images: aiImages.length > 0 ? aiImages : undefined,
             compareOf: models.length > 1 ? models : undefined,
@@ -1973,6 +2005,7 @@ async function startServer() {
     res.json({
       ok: true, engine: smart.engine, topic: smart.topic, summary: smart.topic,
       answer: smart.answer, images: smart.images, outOfScope: smart.outOfScope,
+      goiY: smart.goiY,
       knowledge: searchKnowledge(text),
     });
   });
