@@ -138,6 +138,16 @@ export default function App() {
   const anhDaNap = useRef(new Map<string, HTMLImageElement>());
   const [topicKnowledge, setTopicKnowledge] = useState<{title: string; excerpt: string}[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  /**
+   * Ảnh đang chiếu, chữ ký băng ảnh, và hàm chuyển cảnh — giữ dạng ref.
+   *
+   * Người nhận tin bên màn chiếu cần cả ba, nhưng nếu đưa chúng vào danh sách
+   * phụ thuộc thì mỗi lần đổi ảnh là gỡ đăng ký rồi đăng ký lại. Tin nào rơi
+   * đúng kẽ hở đó là mất, mà mất một bản đẩy nghĩa là TV đứng lại ở ảnh cũ.
+   */
+  const slideIdxRef = useRef(0);
+  const chuKyBangRef = useRef("");
+  const goToSlideRef = useRef<(next: number, force?: boolean) => void>(() => {});
   const containerRef = useRef<HTMLDivElement>(null);
   const transcriptEndRef = useRef<HTMLDivElement>(null);
 
@@ -359,8 +369,28 @@ export default function App() {
     if (!k) return;
     const bo = k.nghe((m: any) => {
       if (laManChieu && m?.loai === "man") {
+        /**
+         * Đổi ảnh TRONG CÙNG một băng thì phải mờ chồng như bên bảng điều khiển.
+         *
+         * Trước đây chỗ này đặt thẳng setSlideIdx, tức bỏ qua cả hiệu ứng 600ms
+         * mà goToSlide dựng ra. Bảng điều khiển mờ chồng êm còn TV cắt phựt —
+         * hai màn chạy lệch nhau thấy rõ. Lỗi này sinh ra lúc tách hai cửa sổ:
+         * hồi còn một cửa sổ, TV chính là nơi gọi goToSlide.
+         *
+         * ĐỔI CẢ BĂNG thì vẫn đặt thẳng: nội dung mới hoàn toàn, mờ chồng từ một
+         * tấm không liên quan sang chỉ làm rối. Bảng điều khiển cũng xử lý y vậy.
+         *
+         * force = true vì trạng thái có thể tới dày hơn 600ms; chốt chặn hiệu ứng
+         * sẽ nuốt mất bản đẩy kế tiếp và TV đứng lại ở ảnh cũ.
+         */
+        const chuKy = (m.bang || []).map((n: any) => (n.anh || []).join("|")).join("#");
+        const doiBang = chuKy !== chuKyBangRef.current;
+        chuKyBangRef.current = chuKy;
+        const idxMoi = m.slideIdx || 0;
+
         setBang(m.bang || []);
-        setSlideIdx(m.slideIdx || 0);
+        if (doiBang || idxMoi === slideIdxRef.current) setSlideIdx(idxMoi);
+        else goToSlideRef.current(idxMoi, true);
         setPhanTichNhan(m.phanTich || null);
         if (m.tenChuDe) {
           const t = topics.data?.topics.find(x => x.name === m.tenChuDe);
@@ -395,6 +425,12 @@ export default function App() {
       setPrevSlideIdx(-1);
     }, 600);
   }, [slideIdx, transitioning]);
+
+  // Không có danh sách phụ thuộc: chạy sau MỌI lần vẽ, nên ref luôn là bản mới.
+  useEffect(() => {
+    slideIdxRef.current = slideIdx;
+    goToSlideRef.current = goToSlide;
+  });
 
   /**
    * Slideshow chạy vòng trong NHÓM ĐANG XEM, không bao giờ nhảy sang nhóm khác.
