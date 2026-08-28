@@ -9,6 +9,7 @@ import dotenv from "dotenv";
 import chokidar from "chokidar";
 import { WebSocketServer, WebSocket } from "ws";
 import http from "http";
+import os from "os";
 import { createRequire } from "module";
 import { spawn, spawnSync } from "child_process";
 import { isJunkUtterance } from "./junk-filter.ts";
@@ -1507,10 +1508,73 @@ async function startServer() {
 
   // Chặn cả WebSocket, không chỉ HTTP: middleware của Express không đụng tới
   // bước nâng cấp kết nối, để hở là người lạ vẫn hỏi được và đốt quota API.
-  const wss = new WebSocketServer({
-    server, path: "/ws",
-    ...(canDangNhap ? { verifyClient: (info: any) => dungMatKhau(info.req.headers.authorization) } : {}),
+  const wss = new WebSocketServer({ noServer: true });
+  /**
+   * BƯU TÁ ĐỒNG BỘ MÀN CHIẾU — chỉ cần khi màn chiếu nằm ở MÁY KHÁC.
+   *
+   * Dùng cho cách lắp không dây: TV tự mở http://<IP-máy-này>:3000/?tv=1 bằng
+   * trình duyệt của nó, thay vì nhận một luồng video quay lại màn laptop. Cast
+   * tab phải phóng cửa sổ 450×800 lên panel 4K — gấp 23 lần số điểm ảnh, nên
+   * nhòe. TV tự render thì nét đúng độ phân giải của nó.
+   *
+   * Tách hẳn khỏi /ws: /ws mang tiếng nói và bộ nhớ hội thoại riêng của từng
+   * kết nối. Trộn thêm việc chuyển tiếp trạng thái màn hình vào đó là buộc hai
+   * thứ không liên quan cùng chết chung khi một bên hỏng.
+   *
+   * Giữ lại tin "man" gần nhất: TV bật sau, hoặc rớt wifi rồi nối lại, là có
+   * ngay hình đúng — không phải đứng chờ khách nói câu kế tiếp.
+   */
+  const manClients = new Set<WebSocket>();
+  let manCuoi: string | null = null;
+  const wssMan = new WebSocketServer({ noServer: true });
+
+  /**
+   * TỰ ĐỊNH TUYẾN nâng cấp WebSocket theo đường dẫn.
+   *
+   * Thư viện ws chỉ cho MỘT WebSocketServer gắn thẳng vào http server: cái nào
+   * gắn trước, thấy đường dẫn không phải của mình là trả 400 và đóng socket,
+   * cái thứ hai không bao giờ được gọi. Đo được đúng như vậy — /man trả về
+   * "Unexpected server response: 400" khi còn để cả hai dùng { server, path }.
+   *
+   * Nên cả hai chuyển sang noServer và tự bắt sự kiện upgrade ở đây. Đổi lại
+   * được một cái lợi: kiểm tra đăng nhập gom về MỘT chỗ, thay vì mỗi
+   * WebSocketServer mang một bản verifyClient riêng rồi lệch nhau.
+   */
+  server.on("upgrade", (req, socket, head) => {
+    if (canDangNhap && !dungMatKhau(req.headers.authorization)) {
+      socket.write(
+        "HTTP/1.1 401 Unauthorized\r\n" +
+        'WWW-Authenticate: Basic realm="ShowStream"\r\n' +
+        "Connection: close\r\n\r\n"
+      );
+      socket.destroy();
+      return;
+    }
+    const duong = new URL(req.url || "/", "http://noi-bo").pathname;
+    const dich = duong === "/ws" ? wss : duong === "/man" ? wssMan : null;
+    if (!dich) { socket.destroy(); return; }
+    dich.handleUpgrade(req, socket, head, (ws) => dich.emit("connection", ws, req));
   });
+
+  wssMan.on("connection", (ws) => {
+    manClients.add(ws);
+    if (manCuoi) ws.send(manCuoi);
+    ws.on("message", (raw) => {
+      const data = raw.toString();
+      // Trạng thái màn hình chỉ vài KB. Chặn tin quá khổ để một tab hỏng không
+      // bơm được rác qua server sang TV trước mặt khách.
+      if (data.length > 256 * 1024) return;
+      let tin: any;
+      try { tin = JSON.parse(data); } catch { return; }
+      if (!tin || typeof tin !== "object") return;
+      if (tin.loai === "man") manCuoi = data;
+      for (const k of manClients) {
+        if (k !== ws && k.readyState === WebSocket.OPEN) k.send(data);
+      }
+    });
+    ws.on("close", () => manClients.delete(ws));
+  });
+
   // Cổng mặc định 3000. Đặt PORT=3001 khi muốn dựng thêm một bản chạy song song
   // để so trực tiếp hai phiên bản trên hai tab.
   const PORT = Number(process.env.PORT) || 3000;
@@ -1531,7 +1595,7 @@ async function startServer() {
    */
   const DUONG_DAN_CHO_PHEP = [
     "/src/", "/node_modules/", "/@vite", "/@react-refresh", "/@id/", "/@fs/",
-    "/images/", "/api/", "/ws", "/favicon",
+    "/images/", "/api/", "/ws", "/man", "/favicon",
   ];
   /**
    * Ba module nằm ở thư mục GỐC nhưng giao diện có nhập thật (`from "../..."`),
@@ -2140,6 +2204,15 @@ async function startServer() {
 
   server.listen(PORT, () => {
     console.log(`\n🚀  http://localhost:${PORT}`);
+    // Địa chỉ để GÕ VÀO TV. Máy có nhiều card mạng (wifi, ethernet, máy ảo) nên
+    // in hết ra, người lắp chọn cái cùng lớp mạng với TV — đoán hộ thì sai.
+    for (const [ten, dsach] of Object.entries(os.networkInterfaces())) {
+      for (const c of dsach || []) {
+        if (c.family === "IPv4" && !c.internal) {
+          console.log(`📺  http://${c.address}:${PORT}/?tv=1   (mở trên TV — ${ten})`);
+        }
+      }
+    }
     if (SSOT_DIR) console.log(`📁  ${SSOT_DIR} (SSOT)`);
     console.log(`🎙️  STT: ${DEEPGRAM_KEY ? "Deepgram Nova-2 ✓" : "Web Speech API (miễn phí)"}`);
     console.log(`🧠  Claude: ${process.env.ANTHROPIC_API_KEY ? "✓ (primary)" : "✗"}`);

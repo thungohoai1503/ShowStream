@@ -4,6 +4,7 @@ import { useTopics } from "./hooks/useTopics";
 import type { Topic, Analysis } from "./types";
 import { MAX_DISPLAY_IMAGES, NHIP_DOI_ANH, CAC_NHIP_DOI_ANH, KHOA_NHIP } from "../shared-config";
 import { LogoShowStream } from "./LogoShowStream";
+import { kenhMan, type KenhMan } from "./kenh-man";
 import { themNhom, dungBangMoi, traiPhang, tachTheoMau, ANH_MOI_NHOM, timTheoPhim, type NhomAnh } from "../topic-reel";
 
 // MAX_DISPLAY_IMAGES lấy từ shared-config.ts — server dùng chung đúng số này,
@@ -141,19 +142,17 @@ export default function App() {
   const transcriptEndRef = useRef<HTMLDivElement>(null);
 
   /**
-   * Kênh nối hai cửa sổ trên CÙNG MỘT MÁY.
+   * Kênh nối BẢNG ĐIỀU KHIỂN với MÀN CHIẾU.
    *
-   * Không qua server: hai cửa sổ cùng trình duyệt nói chuyện thẳng với nhau,
-   * đo được độ trễ 1ms. Server chỉ trả lời câu hỏi, không phải làm bưu tá.
+   * Cùng máy thì đi thẳng qua BroadcastChannel (1ms), khác máy thì đi vòng qua
+   * server. Chi tiết và lý do gửi cả hai đường: xem kenh-man.ts.
    *
-   * Giới hạn: chỉ chạy khi hai cửa sổ cùng một trình duyệt trên cùng một máy —
-   * đúng với cách lắp laptop cắm HDMI. Nếu sau này màn chiếu là máy riêng thì
-   * phải chuyển đường truyền qua server, phần giao diện giữ nguyên.
+   * Nhờ đường thứ hai mà TV có thể TỰ MỞ TRANG qua wifi thay vì nhận video quay
+   * lại màn laptop — cast tab phóng ảnh 450×800 lên panel 4K nên nhòe, còn TV tự
+   * render thì nét đúng độ phân giải của nó.
    */
-  const kenhRef = useRef<BroadcastChannel | null>(null);
-  if (!kenhRef.current && typeof BroadcastChannel !== "undefined") {
-    kenhRef.current = new BroadcastChannel("showstream-man");
-  }
+  const kenhRef = useRef<KenhMan | null>(null);
+  if (!kenhRef.current) kenhRef.current = kenhMan();
   /** Kết quả phân tích do bảng điều khiển đẩy sang — chỉ dùng ở màn chiếu */
   const [phanTichNhan, setPhanTichNhan] = useState<Analysis | null>(null);
   const latestAnalysis = (laManChieu && phanTichNhan
@@ -342,7 +341,7 @@ export default function App() {
    */
   useEffect(() => {
     if (laManChieu || !kenhRef.current) return;
-    kenhRef.current.postMessage({
+    kenhRef.current.gui({
       loai: "man",
       bang,
       slideIdx,
@@ -358,8 +357,7 @@ export default function App() {
   useEffect(() => {
     const k = kenhRef.current;
     if (!k) return;
-    const nhan = (e: MessageEvent) => {
-      const m = e.data;
+    const bo = k.nghe((m: any) => {
       if (laManChieu && m?.loai === "man") {
         setBang(m.bang || []);
         setSlideIdx(m.slideIdx || 0);
@@ -371,10 +369,9 @@ export default function App() {
       }
       // Bảng điều khiển nghe tiếng "xin" của màn chiếu mới mở → đẩy lại ngay
       if (!laManChieu && m?.loai === "xin") setBang(b => [...b]);
-    };
-    k.addEventListener("message", nhan);
-    if (laManChieu) k.postMessage({ loai: "xin" });
-    return () => k.removeEventListener("message", nhan);
+    });
+    if (laManChieu) k.gui({ loai: "xin" });
+    return bo;
   }, [laManChieu, topics.data]);
 
   // Sync activeTopic to speech analysis context
@@ -488,7 +485,7 @@ export default function App() {
     if (laManChieu) {
       const chuyen = (e: KeyboardEvent) => {
         if (e.key === "Escape") return;        // Escape là để thoát chính cửa sổ này
-        kenhRef.current?.postMessage({ loai: "phim", key: e.key });
+        kenhRef.current?.gui({ loai: "phim", key: e.key });
         e.preventDefault();
       };
       window.addEventListener("keydown", chuyen);
@@ -547,16 +544,15 @@ export default function App() {
     // Phím màn chiếu chuyển sang — dựng lại thành sự kiện giả rồi cho đi qua ĐÚNG
     // một đường xử lý với phím bấm tại chỗ, khỏi phải chép logic thành hai bản
     // rồi một hôm sửa một bên quên bên kia.
-    const tuManChieu = (e: MessageEvent) => {
-      if (e.data?.loai !== "phim") return;
-      h({ key: e.data.key, preventDefault() {} } as KeyboardEvent);
+    const tuManChieu = (m: any) => {
+      if (m?.loai !== "phim") return;
+      h({ key: m.key, preventDefault() {} } as KeyboardEvent);
     };
-    const kenh = kenhRef.current;
+    const boNghe = kenhRef.current?.nghe(tuManChieu);
     window.addEventListener("keydown", h);
-    kenh?.addEventListener("message", tuManChieu);
     return () => {
       window.removeEventListener("keydown", h);
-      kenh?.removeEventListener("message", tuManChieu);
+      boNghe?.();
     };
   }, [activeTopic, tvMode, slideIdx, goToSlide, showToast, bang, oAnh]);
 
