@@ -165,6 +165,8 @@ export default function App() {
   if (!kenhRef.current) kenhRef.current = kenhMan();
   /** Kết quả phân tích do bảng điều khiển đẩy sang — chỉ dùng ở màn chiếu */
   const [phanTichNhan, setPhanTichNhan] = useState<Analysis | null>(null);
+  /** Phát hiện có cửa sổ điều khiển thứ hai đang tranh nhau lái TV */
+  const [coBangThuHai, setCoBangThuHai] = useState(false);
   const latestAnalysis = (laManChieu && phanTichNhan
     ? phanTichNhan
     : dg.analyses[0]) as Analysis | undefined;
@@ -399,6 +401,26 @@ export default function App() {
       }
       // Bảng điều khiển nghe tiếng "xin" của màn chiếu mới mở → đẩy lại ngay
       if (!laManChieu && m?.loai === "xin") setBang(b => [...b]);
+
+      /**
+       * Bảng điều khiển mà NHẬN được tin "man" nghĩa là có bảng điều khiển THỨ HAI.
+       *
+       * Chỉ màn chiếu mới nghe tin này; bảng điều khiển là bên đẩy đi. Nhận được
+       * tức bên kia cũng đang đẩy — hai đồng hồ slideshow chạy song song, TV bị
+       * giằng qua giằng lại và vẫn nhảy hình dù bên này đã bấm dừng.
+       *
+       * Rơi vào cảnh này rất dễ: mở localhost:3000 rồi bấm nút TV Mode thì cửa sổ
+       * đó VẪN là bảng điều khiển — nút ấy chỉ bật toàn màn hình, không đổi vai
+       * trò. Vai trò quyết định bởi ?tv trên đường dẫn, xem chỗ khai laManChieu.
+       *
+       * Phép thử này không tốn thêm tin nào: dùng đúng luồng đã có.
+       *
+       * Bỏ qua bản server PHÁT LẠI lúc vừa nối (__luuLai): bản đó gửi cho mọi
+       * kết nối mới, kể cả bảng điều khiển duy nhất đang chạy — không đánh dấu
+       * thì mở một cửa sổ cũng bị báo có hai. Lần đầu tôi quên, và nó báo oan
+       * ngay ở phép thử đầu tiên.
+       */
+      if (!laManChieu && m?.loai === "man" && !m.__luuLai) setCoBangThuHai(true);
     });
     if (laManChieu) k.gui({ loai: "xin" });
     return bo;
@@ -829,6 +851,15 @@ export default function App() {
         {/* Keyboard toast */}
         {keyToast && <div className="tv-key-toast">{keyToast}</div>}
 
+        {/* Có bảng điều khiển thứ hai — xem chú thích ở chỗ bắt tin "man" */}
+        {coBangThuHai && !laManChieu && (
+          <div className="canh-bao-hai-bang">
+            <b>Đang có hai cửa sổ điều khiển.</b> Mỗi cửa sổ chạy đồng hồ riêng nên
+            TV sẽ nhảy hình cả khi bên này đã dừng. Đóng bớt một cửa sổ, và mở màn
+            chiếu bằng <code>?tv=1</code> chứ đừng bấm nút TV Mode.
+          </div>
+        )}
+
         {/* Listening indicator */}
         {dg.listening && (
           <div className="tv-mic-indicator">
@@ -861,6 +892,16 @@ export default function App() {
   // ── Dashboard ──
   return (
     <div ref={containerRef} className="dashboard">
+      {/* Cùng cảnh báo như ở nhánh TV. Phải có ở CẢ HAI nhánh: cửa sổ lái nhầm
+          có thể đang bật toàn màn hình (nhánh trên) hoặc là cửa sổ thường của
+          sales (nhánh này) — chỉ đặt một chỗ là nửa số trường hợp im lặng. */}
+      {coBangThuHai && !laManChieu && (
+        <div className="canh-bao-hai-bang">
+          <b>Đang có hai cửa sổ điều khiển.</b> Mỗi cửa sổ chạy đồng hồ riêng nên
+          TV sẽ nhảy hình cả khi bên này đã dừng. Đóng bớt một cửa sổ, và mở màn
+          chiếu bằng <code>?tv=1</code> chứ đừng bấm nút TV Mode.
+        </div>
+      )}
       <header className="header">
         <div className="header-left">
           <h1>Chatbot V3</h1>

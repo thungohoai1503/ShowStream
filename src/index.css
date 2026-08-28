@@ -574,3 +574,35 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   opacity: 0.6;
 }
 .nhac-bai-dong:last-child { margin-bottom: 0; }
+
+/* ══════════════════════════════════════════
+   HAI CỬA SỔ ĐIỀU KHIỂN CÙNG LÁI
+   ══════════════════════════════════════════
+   Chỉ hiện ở BẢNG ĐIỀU KHIỂN, không bao giờ lên TV — khách không cần biết
+   phòng máy đang mở dư một cửa sổ.
+
+   Đặt dưới đáy chứ không phải trên đỉnh: đỉnh màn hình đã có tiêu đề và huy
+   hiệu trạng thái, chồng thêm một dải nữa là đẩy trôi cả bố cục xuống. */
+.canh-bao-hai-bang {
+  position: fixed;
+  left: 50%;
+  bottom: 2rem;
+  transform: translateX(-50%);
+  z-index: 60;
+  max-width: min(46rem, 92vw);
+  padding: 0.85rem 1.15rem;
+  border-radius: 0.7rem;
+  border: 1px solid rgba(240, 170, 60, 0.55);
+  background: rgba(58, 40, 10, 0.94);
+  color: #f6e3c0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  box-shadow: 0 0.6rem 1.6rem rgba(0, 0, 0, 0.45);
+}
+.canh-bao-hai-bang b { color: #ffcf7a; }
+.canh-bao-hai-bang code {
+  padding: 0.05rem 0.35rem;
+  border-radius: 0.25rem;
+  background: rgba(255, 255, 255, 0.13);
+  font-size: 0.86em;
+}

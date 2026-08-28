@@ -1525,7 +1525,15 @@ async function startServer() {
    * ngay hình đúng — không phải đứng chờ khách nói câu kế tiếp.
    */
   const manClients = new Set<WebSocket>();
-  let manCuoi: string | null = null;
+  /**
+   * Trạng thái màn hình gần nhất, giữ dạng đã tách để còn gắn thêm dấu khi phát lại.
+   *
+   * Dấu __luuLai phân biệt "bản phát lại lúc vừa nối" với "bản vừa đẩy đi thật".
+   * Cần vì bảng điều khiển coi mọi tin "man" nhận được là bằng chứng có bảng thứ
+   * hai — mà bản phát lại thì gửi cho cả bảng điều khiển, nên không đánh dấu là
+   * nó báo oan ngay khi chỉ có đúng một cửa sổ. Đo được đúng vậy khi thử.
+   */
+  let manCuoi: any = null;
   const wssMan = new WebSocketServer({ noServer: true });
 
   /**
@@ -1558,7 +1566,7 @@ async function startServer() {
 
   wssMan.on("connection", (ws) => {
     manClients.add(ws);
-    if (manCuoi) ws.send(manCuoi);
+    if (manCuoi) ws.send(JSON.stringify({ ...manCuoi, __luuLai: true }));
     ws.on("message", (raw) => {
       const data = raw.toString();
       // Trạng thái màn hình chỉ vài KB. Chặn tin quá khổ để một tab hỏng không
@@ -1567,7 +1575,7 @@ async function startServer() {
       let tin: any;
       try { tin = JSON.parse(data); } catch { return; }
       if (!tin || typeof tin !== "object") return;
-      if (tin.loai === "man") manCuoi = data;
+      if (tin.loai === "man") manCuoi = tin;
       for (const k of manClients) {
         if (k !== ws && k.readyState === WebSocket.OPEN) k.send(data);
       }
