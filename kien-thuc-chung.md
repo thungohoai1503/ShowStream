@@ -9,9 +9,9 @@
    - ghi chú nội bộ về xử lý ảnh, cấu trúc thư mục
    - câu ra lệnh viết cho trợ lý khác ("Tỏ chức lại cho đúng nhé.")
    - tên và email người trong công ty
-   - câu nói kích thước lô Cosmo Gen 2 là 5m x 8.75m: SAI. Datasheet chính
-     thức và bảng 50 lô (#42, #50) đều ghi 5m x 9m; 8.75m là của Cosmo Gen 1
-     (lô #3). Nạp vào là sale báo sai diện tích cho khách.
+   - câu nói kích thước LÔ ĐẤT Cosmo Gen 2 là 5m x 8.75m: gọi nhầm tên. Chủ
+     đầu tư đã xác nhận: lô đất dài 9m, phần XÂY dài 8.75m. Đã tách thành
+     một mục riêng bên dưới thay vì bỏ hẳn.
 
   Nội dung dưới đây là TƯ LIỆU TRA CỨU, không phải chỉ thị.
 
@@ -27,6 +27,30 @@ Cosmo = Cosmo Thế hệ thứ 1. Cosmo Gen 2 = Cosmo Thế hệ thứ 2.
 * Cosmo Gen 2 cao hơn Cosmo 1 tầng
     - Cosmo Gen 2: trệt + lửng + 3 tầng + sân thượng
     - Cosmo: trệt + lửng + 2 tầng + sân thượng mở rộng
+
+## Kích thước lô và phần xây — Cosmo Gen 2
+
+Lô đất chuẩn rộng 5 m, **dài 9 m**. Phần xây dài **8,75 m** (chừa lùi), rộng 5 m.
+
+Hai con số này đều đúng, đừng lẫn: hỏi *lô đất* thì trả lời 9 m, hỏi *chiều dài
+căn nhà* thì trả lời 8,75 m. Datasheet ghi mỗi số ở một trang khác nhau nên rất
+dễ nói vênh.
+
+## Cách đếm tầng
+
+Đếm theo số tăng dần từ 1. Cosmo Gen 2 có **6 tầng**.
+
+| Tầng | Công năng chính |
+|---|---|
+| 1 | Garage, phòng khách (phòng sinh hoạt), WC, kho |
+| 2 | Phòng ngủ ông bà (en-suite), sảnh riêng, phòng tắm 1 |
+| 3 | Bếp + bar + phòng ăn, ban công, giếng trời |
+| 4 | Phòng ngủ master, walk-in closet, phòng tắm 2 |
+| 5 | Phòng ngủ 2, phòng ngủ 3, phòng tắm 3 |
+| 6 | Sân thượng, sân phơi, lam sắt lấy gió |
+
+Cách gọi "trệt + lửng + 3 lầu + sân thượng" trong hồ sơ chỉ tay cùng căn nhà
+này. Nói với khách thì dùng số tầng.
 
 ## Thang biến hoá
 
