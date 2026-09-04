@@ -1772,6 +1772,33 @@ async function startServer() {
     console.log(`[Auto-Learn] Done! ${done}/${needLearn.length} topics learned`);
   })();
 
+  /**
+   * Theo dõi kien-thuc-chung.md trong THƯ MỤC DỰ ÁN.
+   *
+   * Bộ theo dõi bên dưới chỉ canh SSOT, nên file này sửa xong mà server không
+   * hay biết — phải khởi động lại mới nạp. Đo được: sửa file, đợi 6 giây, API
+   * vẫn trả nội dung cũ.
+   *
+   * Đây là file NGƯỜI SỬA BẰNG TAY, mà lại sửa nhiều lần khi đang duyệt kiến
+   * thức. Bắt khởi động lại server sau mỗi lần sửa một dòng là cách chắc chắn
+   * khiến không ai buồn duyệt nữa.
+   */
+  {
+    const tepKT = path.join(import.meta.dirname, TEP_KIEN_THUC);
+    let hen: ReturnType<typeof setTimeout> | undefined;
+    chokidar.watch(tepKT, { ignoreInitial: true }).on("all", () => {
+      // Trình soạn thảo hay ghi làm nhiều nhịp; gom lại rồi nạp một lần.
+      clearTimeout(hen);
+      hen = setTimeout(() => {
+        console.log(`[Watch] ${TEP_KIEN_THUC} đổi — nạp lại kiến thức`);
+        readKnowledgeSSOT();
+        readKnowledgeDuAn();
+        rebuild();
+        broadcast({ type: "topics-updated", data: topicsData });
+      }, 400);
+    });
+  }
+
   // ── Theo dõi tài liệu .md/.pdf — CHỈ trong SSOT ──
   // Trước đây theo dõi hai thư mục OneDrive. Đã bỏ: kiến thức giờ chỉ lấy từ SSOT,
   // để watcher chạy trên OneDrive thì file cũ ở đó lại lén quay về knowledgeBase.
