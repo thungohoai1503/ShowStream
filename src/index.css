@@ -235,19 +235,13 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
   text-shadow:0 0 0.7cqw rgba(0,0,0,0.5);
 }
 
-/* Dải thumbnail đánh số + logo, nằm trong khoảng trống dưới.
-
-   Ép xuống SÁT MÉP DƯỚI (justify-content:flex-end) chứ không canh giữa như
-   trước: từ khi slogan canh giữa khoảng trống này theo quy định mới, hai thứ
-   cùng đòi chỗ giữa thì chồng lên nhau. Slogan là thứ khách đọc nên nó giữ chỗ
-   giữa; dải thumbnail chỉ để sales biết bấm phím nào, nằm mép dưới vẫn đủ. */
+/* Khoảng trống dưới. Nay chỉ còn giữ chỗ cho logo — dải thumbnail đánh số đã
+   bỏ khỏi TV (nó phục vụ sales, mà sales nhìn màn của mình chứ không nhìn TV).
+   Giữ khối này vì logo định vị tuyệt đối theo nó, và vì nó khoá đúng chiều cao
+   khoảng trống dưới để hai bên không đá nhau. */
 .tv-bottom-area {
   position:absolute; left:0; right:0; bottom:0;
   height:var(--tv-bottom, 20cqh);
-  display:flex; flex-direction:column;
-  align-items:flex-start; justify-content:flex-end;
-  padding:0 5cqw 2cqh;
-  gap:1cqh;
   z-index:2;
 }
 .tv-bottom-desc {
@@ -256,25 +250,6 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
   margin:0;
   line-height:1.5;
 }
-/* Thumbnail đánh số cho TV — sales bấm phím 1-9 để nhảy tới ảnh đối chiếu.
-   Dùng cqw để to nhỏ theo màn hình (75 inch dọc vẫn đọc được số từ xa). */
-.tv-thumbs { display:flex; gap:1cqw; align-items:center; }
-.tv-thumb { position:relative; width:9cqw; height:9cqw; flex-shrink:0; line-height:0; }
-.tv-thumb img {
-  width:100%; height:100%; object-fit:cover;
-  border-radius:0.8cqw; border:0.3cqw solid transparent;
-  opacity:0.45; transition:opacity 0.25s, border-color 0.25s;
-}
-.tv-thumb.active img { border-color:#2563eb; opacity:1; }
-.tv-thumb-num {
-  position:absolute; top:0.5cqw; left:0.5cqw;
-  min-width:2.6cqw; height:2.6cqw; padding:0 0.5cqw;
-  display:flex; align-items:center; justify-content:center;
-  background:rgba(0,0,0,0.7); color:#fff;
-  font-size:1.6cqw; font-weight:700; line-height:1;
-  border-radius:0.5cqw; font-variant-numeric:tabular-nums;
-}
-.tv-thumb.active .tv-thumb-num { background:#2563eb; }
 
 /* Dãy chấm tiến độ và bộ đếm "3/9" trên TV đã xoá — băng chủ đề đánh số 1-9 nói
    rõ hơn hẳn: nó cho biết đang ở ảnh nào VÀ thuộc chủ đề nào. */
@@ -424,19 +399,19 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
    4-6 luôn xanh lam, 7-9 luôn xanh lá. Nhờ vậy sales nhớ được "bếp là ô vàng"
    và màu không đổi dưới chân khi có chủ đề mới chen vào.
    Khoảng hở `dau-nhom` tách các nhóm cho mắt bắt nhanh từ xa. */
-.thumb-wrap.khoi-0, .tv-thumb.khoi-0 { --vien: #eab308; }  /* vàng */
-.thumb-wrap.khoi-1, .tv-thumb.khoi-1 { --vien: #60a5fa; }  /* xanh lam nhạt */
-.thumb-wrap.khoi-2, .tv-thumb.khoi-2 { --vien: #4ade80; }  /* xanh lá nhạt */
+.thumb-wrap.khoi-0 { --vien: #eab308; }  /* vàng */
+.thumb-wrap.khoi-1 { --vien: #60a5fa; }  /* xanh lam nhạt */
+.thumb-wrap.khoi-2 { --vien: #4ade80; }  /* xanh lá nhạt */
 
 /* Phần dùng chung: chỉ màu và độ mờ, không dính kích thước.
    Kích thước phải tách đôi vì HAI NƠI đo bằng hai hệ khác nhau — chỉ .tv-root
    có container-type, nên cqw trong bảng điều khiển sẽ tính theo cửa sổ trình
    duyệt chứ không theo khung, ra sai hoàn toàn. */
-.thumb-wrap[class*="khoi-"], .tv-thumb[class*="khoi-"] {
+.thumb-wrap[class*="khoi-"] {
   opacity: 0.55;                       /* nhóm cũ mờ đi, nhóm đang chọn sáng lên */
   transition: opacity 0.2s;
 }
-.thumb-wrap[class*="khoi-"].active, .tv-thumb[class*="khoi-"].active { opacity: 1; }
+.thumb-wrap[class*="khoi-"].active { opacity: 1; }
 
 /* Bảng điều khiển: thumbnail cố định 52px nên viền tính bằng px mới đúng tỷ lệ */
 .thumb-wrap[class*="khoi-"] {
@@ -447,21 +422,9 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
   box-shadow: 0 0 0 2px var(--vien), 0 0 12px color-mix(in srgb, var(--vien) 60%, transparent);
 }
 
-/* TV: mọi thứ theo phần trăm khung, để màn 29 inch dọc và màn 75 inch dọc ra
-   cùng một bố cục, chỉ khác kích thước vật lý.
-   0.1cqw ≈ 2px trên màn 2160 — giữ đúng dáng cũ, nhưng nay co giãn được. */
-.tv-thumb[class*="khoi-"] {
-  border: 0.1cqw solid var(--vien);
-  border-radius: 0.2cqw;
-}
-.tv-thumb[class*="khoi-"].active {
-  box-shadow: 0 0 0 0.1cqw var(--vien), 0 0 0.55cqw color-mix(in srgb, var(--vien) 60%, transparent);
-}
-.thumb-wrap.dau-nhom, .tv-thumb.dau-nhom { margin-left: 1.4cqw; }
 .thumb-strip .thumb-wrap.dau-nhom { margin-left: 14px; }
 
 /* Số hiện trên nền màu của nhóm để đọc được từ xa trên TV 75 inch */
-.tv-thumb[class*="khoi-"] .tv-thumb-num,
 .thumb-wrap[class*="khoi-"] .thumb-num {
   background: var(--vien);
   color: #111;
@@ -507,7 +470,11 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
    và cả dải bị đẩy lên đè lên ảnh. Phần tử absolute tự làm gốc toạ độ cho con. */
 .logo-goc {
   position:absolute;
-  right:5cqw; top:50%; transform:translateY(-50%);
+  /* Xuống GÓC DƯỚI PHẢI, không còn canh giữa dọc.
+     Hồi còn dải thumbnail thì logo đứng ngang hàng với chúng nên canh giữa là
+     đúng. Nay thumbnail đã bỏ và slogan chiếm đúng chỗ giữa — để logo ở đó là
+     một câu slogan dài sẽ chạy thẳng vào nó. */
+  right:5cqw; bottom:2cqh;
   /* Neo theo CHIỀU CAO chứ không bề ngang: biểu tượng hai chữ S cao gấp ba lần
      rộng (95x277), đặt width sẽ ra một vệt cao lêu nghêu. 4.5cqh ≈ 7.5cm trên
      màn 75 inch — thấp hơn ô thumbnail bên cạnh.

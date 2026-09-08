@@ -880,35 +880,12 @@ export default function App() {
           </div>
         )}
 
+        {/* Dải thumbnail đánh số đã BỎ khỏi TV.
+            Nó vốn để sales biết bấm phím nào — mà sales không nhìn TV, sales nhìn
+            màn của mình, nơi đã có lưới 9 ô đánh số to hơn hẳn. Trên TV nó chỉ
+            chiếm chỗ trong khoảng trống dưới và tranh chỗ với slogan.
+            Khách thì chẳng cần biết còn mấy tấm nữa. */}
         <div className="tv-bottom-area">
-          {activeTopic && (
-            <>
-              {/* [HIDDEN] caption tạm ẩn
-              {(activeTopic.caption || activeTopic.description) && !latestAnalysis?.answer && (
-                <p className="tv-bottom-desc">{activeTopic.caption || briefDesc(activeTopic.description)}</p>
-              )}
-              [END HIDDEN] */}
-              {/* capImages() đã giới hạn ≤9 ảnh nên luôn đánh số được theo phím 1-9 */}
-              {displayTopic && displayTopic.images.length > 1 && (
-                <div className="tv-thumbs">
-                  {oAnh.map((o, i) => (
-                    <div
-                      key={`${o.phim}-${o.anh}`}
-                      className={`tv-thumb khoi-${o.khoi} ${i === slideIdx ? "active" : ""} ${
-                        i > 0 && oAnh[i - 1].khoi !== o.khoi ? "dau-nhom" : ""}`}
-                      title={o.ten}
-                    >
-                      <img src={`/images/${encodeURI(o.anh)}`} alt="" loading="lazy" />
-                      <span className="tv-thumb-num">{o.phim}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-          {/* Logo thương hiệu — đặt cuối dải dưới, ngang hàng thumbnail. Dải này
-              rộng 405 điểm mà thumbnail chỉ chiếm 117, phía phải bỏ không. Không
-              đè lên ảnh mẫu nhà, và cao hơn chỉ báo micro ở góc dưới nên không đụng. */}
           <LogoShowStream className="logo-goc" />
         </div>
 
