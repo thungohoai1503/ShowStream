@@ -606,3 +606,204 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   background: rgba(255, 255, 255, 0.13);
   font-size: 0.86em;
 }
+
+/* ══════════════════════════════════════════
+   BỐ CỤC BA CỘT CHO SALES  (?bo-cuc=3cot)
+   ══════════════════════════════════════════
+   Lưới 9 ô đánh số | nhắc bài | ảnh khách đang xem.
+
+   Vì sao nhắc bài chiếm chỗ giữa chứ không phải ảnh: ảnh lớn thì khách đã xem
+   trên TV rồi, sales nhìn lại lần nữa không thêm được gì. Thứ sales cần trong
+   lúc đang nói là LỜI để nói.
+
+   Ba cột dùng fr chứ không phải px: màn sale có thể là 27" ngang hay chính màn
+   laptop, tỷ lệ giữ nguyên ở cả hai. */
+.dashboard.bc3 {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+.bc3-header { flex: 0 0 auto; }
+.bc3-logo { width: 1.6rem; height: 1.6rem; }
+
+.bc3-grid {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: 1.15fr 1.5fr 0.62fr;
+  gap: 0.9rem;
+  padding: 0.9rem;
+  min-height: 0;              /* cho phép ba cột tự cuộn thay vì đẩy tràn trang */
+}
+
+/* ── Cột trái: lưới 9 ô ── */
+.bc3-luoi {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  gap: 0.6rem;
+  min-height: 0;
+}
+.bc3-o {
+  position: relative;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 0.55rem;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  min-height: 0;
+}
+.bc3-o img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bc3-o.khoi-0 { border-color: #eab308; }   /* cùng bảng màu với dải thumbnail cũ */
+.bc3-o.khoi-1 { border-color: #60a5fa; }
+.bc3-o.khoi-2 { border-color: #4ade80; }
+/* Ô đang chiếu: sáng lên bằng quầng, KHÔNG đổi màu viền — màu viền là mã của
+   nhóm chủ đề, đổi nó đi là mất luôn ý nghĩa số đang gắn với chủ đề nào. */
+.bc3-o.dang-chieu { box-shadow: 0 0 0 3px rgba(255,255,255,0.85), 0 0 1.2rem rgba(255,255,255,0.35); }
+.bc3-o.trong { border-color: rgba(255,255,255,0.09); cursor: default; }
+
+.bc3-so {
+  position: absolute;
+  left: 0.35rem;
+  top: 0.3rem;
+  min-width: 1.35rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 0.3rem;
+  background: rgba(0, 0, 0, 0.68);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.bc3-o.trong .bc3-so { background: none; color: rgba(255,255,255,0.22); }
+
+/* ── Cột giữa: nhắc bài ── */
+.bc3-giua {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-height: 0;
+}
+.bc3-ten { margin: 0; font-size: 1.5rem; line-height: 1.25; }
+.bc3-sosanh { margin: 0; opacity: 0.75; font-size: 0.9rem; }
+.bc3-tra-loi {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.bc3-ngoai-pham-vi {
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.5rem;
+  border-left: 3px solid #f0ad4e;
+  background: rgba(240, 173, 78, 0.14);
+  color: #f6d9a5;
+  font-size: 0.92rem;
+}
+
+.bc3-nhac {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.55rem;
+  border-left: 3px solid #4ade80;
+  background: rgba(74, 222, 128, 0.09);
+}
+.bc3-nhac-nhan {
+  margin-bottom: 0.5rem;
+  color: #86efac;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Chữ nhắc bài to hơn hẳn chỗ khác: sales liếc chứ không đọc, và liếc từ khoảng
+   cách đứng nói chuyện với khách chứ không phải ngồi sát màn hình. */
+.bc3-nhac-dong { margin: 0 0 0.55rem; font-size: 1.12rem; line-height: 1.6; }
+.bc3-nhac-cho { margin: 0; opacity: 0.45; font-size: 0.95rem; }
+
+.bc3-loi-noi {
+  flex: 0 0 auto;
+  max-height: 5.5rem;
+  overflow-y: auto;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+.bc3-loi-dong { margin: 0 0 0.2rem; font-size: 0.82rem; opacity: 0.6; line-height: 1.45; }
+.bc3-loi-dong.tam { opacity: 0.32; font-style: italic; }
+
+/* ── Cột phải: ảnh khách đang xem ── */
+.bc3-anh {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-height: 0;
+}
+.bc3-anh-nhan {
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.bc3-anh-khung {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.55rem;
+  background: rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+}
+/* contain chứ không cover: đây là bản xem trước của màn TV, cắt xén đi thì sales
+   tưởng khách đang thấy khung khác với khung thật. */
+.bc3-anh-khung img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.bc3-anh-trong { opacity: 0.28; font-size: 0.85rem; }
+.bc3-dem {
+  flex: 0 0 auto;
+  text-align: center;
+  opacity: 0.55;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ở bố cục ba cột, dải cảnh báo KHÔNG được nổi đè lên nội dung: chỗ nó rơi vào
+   đúng là khung nhắc bài — thứ sales đang đọc để nói. Đo được: chụp màn hình
+   thấy nó che mất ba dòng giữa. Nên xếp nó thành một hàng riêng trên cùng. */
+.dashboard.bc3 .canh-bao-hai-bang {
+  position: static;
+  transform: none;
+  flex: 0 0 auto;
+  max-width: none;
+  margin: 0.6rem 0.9rem 0;
+  bottom: auto;
+  left: auto;
+}
+
+/* Nhãn vai trò — ba màn hình mở cùng lúc, cần một chữ nói thẳng đây là màn nào.
+   Không dựa vào việc "trông khác nhau là biết": lúc vội thì không ai nhìn kỹ. */
+.nhan-vai-tro {
+  padding: 0.12rem 0.5rem;
+  border-radius: 0.28rem;
+  background: rgba(255, 255, 255, 0.09);
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* Màn đang lái tô xanh lá — cùng màu với khung nhắc bài, tức "đây là chỗ làm việc" */
+.nhan-vai-tro.sale { background: rgba(74, 222, 128, 0.16); color: #86efac; }
+
+/* Trong màn admin, mọi thứ trông bấm được đều KHÔNG bấm được nữa. Phải nói ra
+   bằng con trỏ chuột, nếu không người ta bấm mãi rồi tưởng máy treo. */
+.dashboard:not(.bc3) .thumb-wrap,
+.dashboard:not(.bc3) .analysis-card { cursor: default; }
+.dashboard:not(.bc3) .topic-card[disabled] { cursor: default; opacity: 0.75; }

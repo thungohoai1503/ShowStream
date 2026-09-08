@@ -115,7 +115,32 @@ export default function App() {
    * Bấm nút TV Mode trên chính bảng điều khiển thì KHÔNG thành màn chiếu — đó
    * vẫn là cửa sổ đang lái, chỉ là đang xem toàn màn hình.
    */
-  const laManChieu = thamSo.has("tv") || thamSo.has("xoay");
+  /**
+   * BA VAI, MỖI VAI MỘT MÀN HÌNH.
+   *
+   *   sale  (mặc định)      — NGƯỜI LÁI. Có mic, có bàn phím, có nhắc bài. Chạy
+   *                           đồng hồ slideshow và đẩy trạng thái sang hai màn kia.
+   *   admin (?man=admin)    — CHỈ THEO DÕI. Xem lời nói, xem phân tích ra chủ đề
+   *                           gì, xem đang chiếu ảnh nào. Cộng vài nút bảo trì.
+   *   tv    (?tv / ?xoay)   — MÀN CHIẾU CHO KHÁCH. Chỉ vẽ lại.
+   *
+   * VÌ SAO CHỈ MỘT VAI ĐƯỢC LÁI. Mỗi cửa sổ lái sẽ chạy một đồng hồ slideshow
+   * riêng và cùng đẩy hình sang TV. Hai cái đẩy thì TV bị giằng qua giằng lại,
+   * và bấm dừng bên này thì bên kia vẫn chạy — đúng lỗi đã gặp thật. Nên admin
+   * KHÔNG lái, dù nó trông giống bảng điều khiển cũ.
+   */
+  const vaiTro: "sale" | "admin" | "tv" =
+    thamSo.has("tv") || thamSo.has("xoay") ? "tv"
+    : thamSo.get("man") === "admin" ? "admin"
+    : "sale";
+  /**
+   * Cửa sổ này KHÔNG lái — nhận trạng thái từ màn sale rồi vẽ lại.
+   *
+   * Trước đây biến này tên laManChieu vì chỉ có hai vai. Nay admin cũng không
+   * lái nhưng lại chẳng phải màn chiếu, nên tên cũ hoá sai. Đặt theo đúng thứ
+   * nó quyết định: có lái hay không.
+   */
+  const khongLai = vaiTro !== "sale";
   const [slideIdx, setSlideIdx] = useState(0);
   const [prevSlideIdx, setPrevSlideIdx] = useState(-1);
   const [activeTopic, setActiveTopic] = useState<Topic | null>(null);
@@ -167,7 +192,15 @@ export default function App() {
   const [phanTichNhan, setPhanTichNhan] = useState<Analysis | null>(null);
   /** Phát hiện có cửa sổ điều khiển thứ hai đang tranh nhau lái TV */
   const [coBangThuHai, setCoBangThuHai] = useState(false);
-  const latestAnalysis = (laManChieu && phanTichNhan
+  /**
+   * Lời nói và danh sách phân tích do màn sale đẩy sang — CHỈ màn admin dùng.
+   *
+   * Mic nằm ở màn sale, nên admin không tự nghe được gì. Muốn admin theo dõi
+   * được cuộc trò chuyện thì phải nhận qua kênh, không có đường nào khác.
+   */
+  const [loiNoiNhan, setLoiNoiNhan] = useState<typeof dg.transcript>([]);
+  const [phanTichListNhan, setPhanTichListNhan] = useState<Analysis[]>([]);
+  const latestAnalysis = (khongLai && phanTichNhan
     ? phanTichNhan
     : dg.analyses[0]) as Analysis | undefined;
 
@@ -214,7 +247,7 @@ export default function App() {
   //  màn hình mở lên trống trơn chứ không phải hiện sai chủ đề.)
   const defaultSetRef = useRef(false);
   useEffect(() => {
-    if (laManChieu) return;   // chờ bảng điều khiển đẩy sang, đừng tự chọn ảnh mở đầu
+    if (khongLai) return;   // chờ bảng điều khiển đẩy sang, đừng tự chọn ảnh mở đầu
     if (defaultSetRef.current || !topics.data?.topics.length) return;
     const list = topics.data.topics;
     // Ba tầng dự phòng — mỗi tầng chỉ dùng khi tầng trên không còn tồn tại,
@@ -271,7 +304,7 @@ export default function App() {
    * của người dùng, phải được ưu tiên hơn trạng thái tạm dừng.
    */
   useEffect(() => {
-    if (laManChieu) return;   // màn chiếu chỉ vẽ lại, không tự đổi chủ đề
+    if (khongLai) return;   // màn chiếu chỉ vẽ lại, không tự đổi chủ đề
     if (!matchedTopic || matchedTopic.id === activeTopic?.id) return;
     setActiveTopic(matchedTopic);
     // Đưa chủ đề mới vào băng. So sánh nhiều mẫu thì tách thành nhiều nhóm —
@@ -352,7 +385,7 @@ export default function App() {
    * Đẩy sự kiện thì lệch một lần là lệch mãi.
    */
   useEffect(() => {
-    if (laManChieu || !kenhRef.current) return;
+    if (khongLai || !kenhRef.current) return;
     kenhRef.current.gui({
       loai: "man",
       bang,
@@ -360,8 +393,18 @@ export default function App() {
       phanTich: latestAnalysis ?? null,
       tenChuDe: activeTopic?.name ?? null,
       dangTim: dg.analyzing,
+      /**
+       * Hai thứ dưới đây chỉ màn ADMIN dùng: nó cần xem khách nói gì và máy phân
+       * tích ra chủ đề nào, mà mic lại nằm ở màn sale nên admin không tự có.
+       *
+       * Cắt bớt trước khi gửi. Một buổi tư vấn dài có thể sinh hàng trăm dòng,
+       * đẩy trọn cả bản ghi qua mạng vài giây một lần là lãng phí — mà admin
+       * cũng chỉ nhìn phần gần đây.
+       */
+      loiNoi: dg.transcript.slice(-40),
+      cacPhanTich: dg.analyses.slice(0, 8),
     });
-  }, [laManChieu, bang, slideIdx, latestAnalysis, activeTopic, dg.analyzing]);
+  }, [khongLai, bang, slideIdx, latestAnalysis, activeTopic, dg.analyzing, dg.transcript, dg.analyses]);
 
   /**
    * MÀN CHIẾU nhận và vẽ lại. Mở sau thì xin một lần cho khỏi phải chờ câu kế tiếp.
@@ -370,7 +413,7 @@ export default function App() {
     const k = kenhRef.current;
     if (!k) return;
     const bo = k.nghe((m: any) => {
-      if (laManChieu && m?.loai === "man") {
+      if (khongLai && m?.loai === "man") {
         /**
          * Đổi ảnh TRONG CÙNG một băng thì phải mờ chồng như bên bảng điều khiển.
          *
@@ -394,13 +437,17 @@ export default function App() {
         if (doiBang || idxMoi === slideIdxRef.current) setSlideIdx(idxMoi);
         else goToSlideRef.current(idxMoi, true);
         setPhanTichNhan(m.phanTich || null);
+        if (vaiTro === "admin") {
+          setLoiNoiNhan(m.loiNoi || []);
+          setPhanTichListNhan(m.cacPhanTich || []);
+        }
         if (m.tenChuDe) {
           const t = topics.data?.topics.find(x => x.name === m.tenChuDe);
           setActiveTopic(t || ({ name: m.tenChuDe, images: [] } as unknown as Topic));
         }
       }
       // Bảng điều khiển nghe tiếng "xin" của màn chiếu mới mở → đẩy lại ngay
-      if (!laManChieu && m?.loai === "xin") setBang(b => [...b]);
+      if (!khongLai && m?.loai === "xin") setBang(b => [...b]);
 
       /**
        * Bảng điều khiển mà NHẬN được tin "man" nghĩa là có bảng điều khiển THỨ HAI.
@@ -411,7 +458,7 @@ export default function App() {
        *
        * Rơi vào cảnh này rất dễ: mở localhost:3000 rồi bấm nút TV Mode thì cửa sổ
        * đó VẪN là bảng điều khiển — nút ấy chỉ bật toàn màn hình, không đổi vai
-       * trò. Vai trò quyết định bởi ?tv trên đường dẫn, xem chỗ khai laManChieu.
+       * trò. Vai trò quyết định bởi ?tv trên đường dẫn, xem chỗ khai khongLai.
        *
        * Phép thử này không tốn thêm tin nào: dùng đúng luồng đã có.
        *
@@ -420,11 +467,11 @@ export default function App() {
        * thì mở một cửa sổ cũng bị báo có hai. Lần đầu tôi quên, và nó báo oan
        * ngay ở phép thử đầu tiên.
        */
-      if (!laManChieu && m?.loai === "man" && !m.__luuLai) setCoBangThuHai(true);
+      if (!khongLai && m?.loai === "man" && !m.__luuLai) setCoBangThuHai(true);
     });
-    if (laManChieu) k.gui({ loai: "xin" });
+    if (khongLai) k.gui({ loai: "xin" });
     return bo;
-  }, [laManChieu, topics.data]);
+  }, [khongLai, topics.data]);
 
   // Sync activeTopic to speech analysis context
   useEffect(() => {
@@ -468,7 +515,7 @@ export default function App() {
    */
   useEffect(() => {
     if (timerRef.current) clearInterval(timerRef.current);
-    if (laManChieu) return;   // slideshow do bảng điều khiển chạy, đẩy slideIdx sang
+    if (khongLai) return;   // slideshow do bảng điều khiển chạy, đẩy slideIdx sang
     const nhomDangXem = oAnh[slideIdx]?.nhomIdx;
     const oCungNhom = oAnh.reduce<number[]>((ds, o, i) => (o.nhomIdx === nhomDangXem ? [...ds, i] : ds), []);
     if (!autoSlide || oCungNhom.length < 2) return;
@@ -540,7 +587,7 @@ export default function App() {
      * Chuyển tiếp thì bấm ở cửa sổ nào cũng được, nhưng việc XỬ LÝ vẫn chỉ xảy ra
      * ở bảng điều khiển — một nơi quyết định, không có chuyện hai bên lệch nhau.
      */
-    if (laManChieu) {
+    if (vaiTro === "tv") {
       const chuyen = (e: KeyboardEvent) => {
         if (e.key === "Escape") return;        // Escape là để thoát chính cửa sổ này
         kenhRef.current?.gui({ loai: "phim", key: e.key });
@@ -549,6 +596,14 @@ export default function App() {
       window.addEventListener("keydown", chuyen);
       return () => window.removeEventListener("keydown", chuyen);
     }
+    /**
+     * Màn admin KHÔNG bắt phím, cũng không chuyển tiếp.
+     *
+     * Không chuyển tiếp vì admin là chỗ ngồi theo dõi, có thể đang gõ ghi chú
+     * hay tìm kiếm — mỗi lần gõ mà ảnh trước mặt khách nhảy một cái thì hỏng.
+     * Cũng không xử lý tại chỗ, vì xử lý tại chỗ tức là lái, mà admin không lái.
+     */
+    if (vaiTro === "admin") return;
     const h = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         if (tvMode) {
@@ -852,7 +907,7 @@ export default function App() {
         {keyToast && <div className="tv-key-toast">{keyToast}</div>}
 
         {/* Có bảng điều khiển thứ hai — xem chú thích ở chỗ bắt tin "man" */}
-        {coBangThuHai && !laManChieu && (
+        {coBangThuHai && !khongLai && (
           <div className="canh-bao-hai-bang">
             <b>Đang có hai cửa sổ điều khiển.</b> Mỗi cửa sổ chạy đồng hồ riêng nên
             TV sẽ nhảy hình cả khi bên này đã dừng. Đóng bớt một cửa sổ, và mở màn
@@ -890,12 +945,142 @@ export default function App() {
   }
 
   // ── Dashboard ──
+  /**
+   * MÀN SALE — bố cục ba cột, là màn mặc định khi mở localhost:3000
+   *
+   * Theo bản vẽ tay: lưới 9 ô đánh số bên trái, nhắc bài chiếm giữa, ảnh đang
+   * chiếu thu nhỏ bên phải.
+   *
+   * Ý đồ khác hẳn bản cũ. Bản cũ đặt ẢNH LỚN ở giữa — nhưng ảnh lớn thì khách
+   * đã xem trên TV rồi, sales nhìn lại lần nữa không thêm được gì. Thứ sales
+   * thật sự cần trong lúc nói là LỜI NHẮC, nên nó chiếm chỗ giữa. Ảnh co về
+   * một cột hẹp, chỉ để biết khách đang nhìn tấm nào.
+   *
+   * Lưới 9 ô thay dải thumbnail: số phím trùng đúng vị trí ô (khối 0 → 1-3,
+   * khối 1 → 4-6, khối 2 → 7-9), nên sales nhớ được bằng vị trí tay chứ không
+   * phải dò theo hàng ngang.
+   */
+  if (vaiTro === "sale") {
+    const oTheoPhim = new Map(oAnh.map((o, i) => [o.phim, { ...o, idx: i }]));
+    return (
+      <div ref={containerRef} className="dashboard bc3">
+        {coBangThuHai && !khongLai && (
+          <div className="canh-bao-hai-bang">
+            <b>Đang có hai cửa sổ điều khiển.</b> Mỗi cửa sổ chạy đồng hồ riêng nên
+            TV sẽ nhảy hình cả khi bên này đã dừng. Đóng bớt một cửa sổ, và mở màn
+            chiếu bằng <code>?tv=1</code> chứ đừng bấm nút TV Mode.
+          </div>
+        )}
+
+        <header className="header bc3-header">
+          <div className="header-left">
+            <LogoShowStream className="bc3-logo" />
+            <h1>ShowStream</h1>
+            <span className="nhan-vai-tro sale">Sale — đang lái</span>
+            <span className={`status-dot ${dg.connected ? "on" : ""}`} />
+          </div>
+          <div className="header-right">
+            <button
+              className={`btn mic-btn ${dg.listening ? "active" : ""}`}
+              onClick={dg.listening ? dg.stopListening : dg.startListening}
+            >
+              {dg.listening ? "Dừng" : "Lắng nghe"}
+            </button>
+            <button className={`btn sm ${autoSlide ? "active" : ""}`} onClick={() => setAutoSlide(!autoSlide)}>
+              {autoSlide ? "Tạm dừng" : "Chạy tiếp"}
+            </button>
+            <button className="btn" onClick={toggleTV}>TV Mode</button>
+          </div>
+        </header>
+
+        {dg.error && <div className="error-bar">{dg.error}</div>}
+
+        <div className="bc3-grid">
+          {/* ── Cột trái: lưới 9 ô ── */}
+          <section className="bc3-luoi">
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(phim => {
+              const o = oTheoPhim.get(phim);
+              if (!o) return <div key={phim} className="bc3-o trong"><span className="bc3-so">{phim}</span></div>;
+              return (
+                <button
+                  key={phim}
+                  className={`bc3-o khoi-${o.khoi} ${o.idx === slideIdx ? "dang-chieu" : ""}`}
+                  title={`${o.ten} — phím ${phim}`}
+                  onClick={() => {
+                    if (timerRef.current) clearInterval(timerRef.current);
+                    goToSlide(o.idx, true);
+                    setAutoSlide(false);
+                  }}
+                >
+                  <img src={`/images/${encodeURI(o.anh)}`} alt="" loading="lazy" />
+                  <span className="bc3-so">{phim}</span>
+                </button>
+              );
+            })}
+          </section>
+
+          {/* ── Cột giữa: tên chủ đề + nhắc bài ── */}
+          <section className="bc3-giua">
+            <h2 className="bc3-ten">{currentTopicName || "Chưa có chủ đề"}</h2>
+            {latestAnalysis?.compareOf && (
+              <p className="bc3-sosanh">So sánh: {latestAnalysis.compareOf.join("  ↔  ")}</p>
+            )}
+
+            {latestAnalysis?.outOfScope && (
+              <div className="bc3-ngoai-pham-vi">Câu này nằm ngoài phạm vi tư vấn dự án.</div>
+            )}
+
+            {latestAnalysis?.answer && !latestAnalysis?.outOfScope && (
+              <p className="bc3-tra-loi">{latestAnalysis.answer}</p>
+            )}
+
+            <div className="bc3-nhac">
+              <div className="bc3-nhac-nhan">Nhắc bài — chỉ bạn thấy</div>
+              {latestAnalysis?.goiY && !latestAnalysis?.outOfScope ? (
+                latestAnalysis.goiY.split("\n").filter(Boolean).map((d, i) => (
+                  <p key={i} className="bc3-nhac-dong">{d.replace(/^[-•*]\s*/, "")}</p>
+                ))
+              ) : (
+                <p className="bc3-nhac-cho">
+                  {dg.analyzing ? "Đang nghĩ..." : "Chưa có gì để nhắc. Cứ nói chuyện với khách."}
+                </p>
+              )}
+            </div>
+
+            <div className="bc3-loi-noi">
+              {dg.transcript.slice(-3).map((t, i) => (
+                <p key={i} className="bc3-loi-dong">{t.text}</p>
+              ))}
+              {dg.interim && <p className="bc3-loi-dong tam">{dg.interim}</p>}
+              {!dg.transcript.length && !dg.interim && (
+                <p className="bc3-loi-dong tam">Nhấn "Lắng nghe" để bắt đầu…</p>
+              )}
+            </div>
+          </section>
+
+          {/* ── Cột phải: ảnh khách đang xem ── */}
+          <section className="bc3-anh">
+            <div className="bc3-anh-nhan">Khách đang xem</div>
+            <div className="bc3-anh-khung">
+              {currentImage
+                ? <img src={`/images/${encodeURI(currentImage)}`} alt={currentTopicName} />
+                : <span className="bc3-anh-trong">Chưa có ảnh</span>}
+            </div>
+            {displayTopic && displayTopic.images.length > 0 && (
+              <div className="bc3-dem">{slideIdx + 1}/{displayTopic.images.length}</div>
+            )}
+          </section>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div ref={containerRef} className="dashboard">
       {/* Cùng cảnh báo như ở nhánh TV. Phải có ở CẢ HAI nhánh: cửa sổ lái nhầm
           có thể đang bật toàn màn hình (nhánh trên) hoặc là cửa sổ thường của
           sales (nhánh này) — chỉ đặt một chỗ là nửa số trường hợp im lặng. */}
-      {coBangThuHai && !laManChieu && (
+      {coBangThuHai && !khongLai && (
         <div className="canh-bao-hai-bang">
           <b>Đang có hai cửa sổ điều khiển.</b> Mỗi cửa sổ chạy đồng hồ riêng nên
           TV sẽ nhảy hình cả khi bên này đã dừng. Đóng bớt một cửa sổ, và mở màn
@@ -904,7 +1089,11 @@ export default function App() {
       )}
       <header className="header">
         <div className="header-left">
-          <h1>Chatbot V3</h1>
+          <LogoShowStream className="bc3-logo" />
+          <h1>ShowStream</h1>
+          {/* Nhãn vai trò: ba màn hình trông khác nhau, nhưng lúc mở nhiều cửa sổ
+              vẫn cần một chữ nói thẳng đây là màn nào. */}
+          <span className="nhan-vai-tro">Admin — theo dõi</span>
           <span className={`status-dot ${dg.connected ? "on" : ""}`} />
         </div>
         <div className="header-right">
@@ -913,41 +1102,29 @@ export default function App() {
           {(topics.data as any)?.totalKnowledge > 0 && (
             <span className="header-stat">{(topics.data as any).totalKnowledge} tài liệu</span>
           )}
-          <button className="btn" onClick={toggleTV}>TV Mode</button>
         </div>
       </header>
 
       <div className="main-grid">
         {/* Left panel */}
         <div className="panel left-panel">
+          {/* Chỉ còn nút BẢO TRÌ. Mic, nút Xóa và mọi thứ điều khiển slideshow đã
+              chuyển hẳn sang màn sale — admin bấm được nghĩa là admin lái, mà hai
+              nơi cùng lái thì TV bị giằng. Hai nút dưới đây không đụng tới màn
+              chiếu nên để lại an toàn, và đây mới đúng là chỗ của chúng. */}
           <div className="controls">
-            <button
-              className={`btn mic-btn ${dg.listening ? "active" : ""}`}
-              onClick={dg.listening ? dg.stopListening : dg.startListening}
-            >
-              {dg.listening ? "Dừng" : "Lắng nghe"}
+            <button className="btn" onClick={topics.rescan} title="Đọc lại thư mục ảnh và tài liệu trong SSOT">
+              Quét lại
             </button>
-            <select
-              className="engine-select"
-              value={dg.sttEngine || "webspeech"}
-              onChange={(e) => dg.switchEngine(e.target.value as "deepgram" | "webspeech")}
-              disabled={dg.listening}
-              title="Google: miễn phí, dùng mặc định. Deepgram: nghe chính xác hơn nhưng tính tiền theo phút — chỉ bật khi thật sự cần."
-            >
-              <option value="webspeech">Google (miễn phí)</option>
-              <option value="deepgram">Deepgram (tính phí/phút)</option>
-            </select>
-            <button className="btn" onClick={dg.clearTranscript}>Xóa</button>
-            <button className="btn" onClick={topics.rescan}>Quét lại</button>
-            <button className="btn learn-btn" onClick={topics.learn}>AI Học</button>
+            <button className="btn learn-btn" onClick={topics.learn} title="Nhờ AI đọc và học lại từ khoá cho các chủ đề — có tính tiền">
+              AI Học
+            </button>
           </div>
-
-          {dg.error && <div className="error-bar">{dg.error}</div>}
 
           <div className="transcript-area">
             <h3>Nội dung hội thoại</h3>
             <div className="transcript-scroll">
-              {dg.transcript.map((t, i) => (
+              {loiNoiNhan.map((t, i) => (
                 <p key={i} className={`transcript-line${t.analyzed ? " analyzed" : ""}`}>
                   <span className="transcript-conf" title={`${Math.round(t.confidence * 100)}%`}>
                     {t.confidence >= 0.8 ? "●" : t.confidence >= 0.5 ? "◐" : "○"}
@@ -955,9 +1132,10 @@ export default function App() {
                   {t.text}
                 </p>
               ))}
-              {dg.interim && <p className="transcript-interim">{dg.interim}</p>}
-              {!dg.transcript.length && !dg.interim && (
-                <p className="transcript-empty">Nhấn "Lắng nghe" để bắt đầu...</p>
+              {!loiNoiNhan.length && (
+                <p className="transcript-empty">
+                  Chưa có gì. Bật "Lắng nghe" bên màn sale thì lời nói sẽ chảy sang đây.
+                </p>
               )}
               <div ref={transcriptEndRef} />
             </div>
@@ -965,14 +1143,10 @@ export default function App() {
 
           <div className="analysis-list">
             <h3>Phân tích {dg.analyzing && <span className="pulse">...</span>}</h3>
-            {dg.analyses.map((a, i) => (
+            {phanTichListNhan.map((a, i) => (
               <div
                 key={i}
                 className={`analysis-card ${activeTopic && a.topic === activeTopic.name ? "active" : ""}`}
-                onClick={() => {
-                  const t = topics.data?.topics.find((t) => t.name === a.topic);
-                  if (t) { setActiveTopic(t); setSlideIdx(0); setPrevSlideIdx(-1); }
-                }}
               >
                 <div className="analysis-header">
                   {/* So sánh nhiều mẫu → nêu tên cả hai, đừng hiện trơ trọi một mẫu
@@ -1014,32 +1188,14 @@ export default function App() {
                     </div>
                   )}
                 </div>
+                {/* Chỉ còn SỐ ĐẾM, không còn nút bấm.
+                    Cụm ←/→/tạm dừng/nhịp đã bỏ: mỗi nút trong đó đều là lái. Bấm
+                    một cái là admin giành quyền với sale, và ảnh trước mặt khách
+                    nhảy mà sale không hiểu vì sao. Số đếm thì vẫn cần, để biết
+                    khách đang xem tấm thứ mấy. */}
                 {displayTopic && displayTopic.images.length > 0 && (
                   <div className="slide-nav">
-                    <button className="btn sm" onClick={() => goToSlide((slideIdx - 1 + displayTopic.images.length) % displayTopic.images.length)}>
-                      &larr;
-                    </button>
                     <span className="slide-counter">{slideIdx + 1}/{displayTopic.images.length}</span>
-                    <button className="btn sm" onClick={() => goToSlide((slideIdx + 1) % displayTopic.images.length)}>
-                      &rarr;
-                    </button>
-                    <button className={`btn sm ${autoSlide ? "active" : ""}`} onClick={() => setAutoSlide(!autoSlide)}>
-                      {autoSlide ? "||" : ">"}
-                    </button>
-                    <select
-                      className="speed-select"
-                      value={slideInterval}
-                      title="Bao lâu đổi một tấm ảnh"
-                      onChange={(e) => {
-                        const n = Number(e.target.value);
-                        setSlideInterval(n);
-                        try { localStorage.setItem(KHOA_NHIP, String(n)); } catch {}
-                      }}
-                    >
-                      {CAC_NHIP_DOI_ANH.map(n => (
-                        <option key={n} value={n}>{n}s</option>
-                      ))}
-                    </select>
                   </div>
                 )}
               </div>
@@ -1064,7 +1220,10 @@ export default function App() {
                   Khung này không có trong nhánh TV, nên không cần thêm điều kiện. */}
               {latestAnalysis?.goiY && !latestAnalysis?.outOfScope && (
                 <div className="nhac-bai">
-                  <div className="nhac-bai-nhan">Nhắc bài — chỉ bạn thấy</div>
+                  {/* Khung này nay chỉ còn ở màn admin, nên đổi chữ: "chỉ bạn
+                      thấy" là câu nói với sales, ở đây thành sai. Admin xem để
+                      biết máy đang mách sales điều gì. */}
+                  <div className="nhac-bai-nhan">Nhắc bài đang gợi cho sale</div>
                   {latestAnalysis.goiY.split("\n").map((d, i) => (
                     <p key={i} className="nhac-bai-dong">{d.replace(/^[-•*]\s*/, "")}</p>
                   ))}
@@ -1107,8 +1266,7 @@ export default function App() {
                     key={`${o.phim}-${o.anh}`}
                     className={`thumb-wrap khoi-${o.khoi} ${i === slideIdx ? "active" : ""} ${
                       i > 0 && oAnh[i - 1].khoi !== o.khoi ? "dau-nhom" : ""}`}
-                    onClick={() => { if (timerRef.current) clearInterval(timerRef.current); goToSlide(i, true); setAutoSlide(false); }}
-                    title={`${o.ten} — bấm phím ${o.phim}`}
+                    title={`${o.ten} — phím ${o.phim} (bấm bên màn sale)`}
                   >
                     <img src={`/images/${encodeURI(o.anh)}`} alt="" className="thumb" loading="lazy" />
                     <span className="thumb-num">{o.phim}</span>
@@ -1128,7 +1286,7 @@ export default function App() {
                     <button
                       key={t.id}
                       className="topic-card"
-                      onClick={() => { setActiveTopic(t); setSlideIdx(0); setPrevSlideIdx(-1); }}
+                      disabled
                     >
                       {t.images[0] && (
                         <img src={`/images/${encodeURI(t.images[0])}`} alt="" className="topic-card-thumb" loading="lazy" />
