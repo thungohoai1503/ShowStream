@@ -235,13 +235,18 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
   text-shadow:0 0 0.7cqw rgba(0,0,0,0.5);
 }
 
-/* Bottom area — topic name + description, left-aligned */
+/* Dải thumbnail đánh số + logo, nằm trong khoảng trống dưới.
+
+   Ép xuống SÁT MÉP DƯỚI (justify-content:flex-end) chứ không canh giữa như
+   trước: từ khi slogan canh giữa khoảng trống này theo quy định mới, hai thứ
+   cùng đòi chỗ giữa thì chồng lên nhau. Slogan là thứ khách đọc nên nó giữ chỗ
+   giữa; dải thumbnail chỉ để sales biết bấm phím nào, nằm mép dưới vẫn đủ. */
 .tv-bottom-area {
   position:absolute; left:0; right:0; bottom:0;
   height:var(--tv-bottom, 20cqh);
   display:flex; flex-direction:column;
-  align-items:flex-start; justify-content:center;
-  padding:0 5cqw;
+  align-items:flex-start; justify-content:flex-end;
+  padding:0 5cqw 2cqh;
   gap:1cqh;
   z-index:2;
 }
@@ -290,14 +295,21 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
    nhỏ .tv-engine-dot ở góc dưới trái, sales liếc là thấy còn khách thì không. */
 
 /* TV Answer overlay */
+/* Slogan — CANH GIỮA trong khoảng trống bên dưới, cả dọc lẫn ngang.
+
+   Trước đây nó neo ở bottom:var(--tv-bottom), tức nằm NGAY TRÊN khoảng trống
+   chứ không ở trong: nó đè lên chân ảnh, và phải có một dải chuyển màu đen thì
+   chữ mới không chìm vào ảnh. Quy định mới nói canh giữa TRONG khoảng trống,
+   nên nó vào hẳn bên trong — đã không đè ảnh thì cũng bỏ luôn dải nền. */
 .tv-answer-area {
   position:absolute;
-  bottom:var(--tv-bottom, 20cqh);
+  bottom:0;
   left:0; right:0;
-  padding:2cqh 5cqw;
-  /* Nền và chữ đều nhạt hơn mặc định: ảnh mẫu nhà mới là thứ bán hàng, chữ chỉ
-     đi kèm. Dải đen quá đặc thì cắt mất chân ảnh trên màn 75 inch dựng đứng. */
-  background:linear-gradient(transparent, rgba(0,0,0,0.6) 15%);
+  height:var(--tv-bottom, 20cqh);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0 5cqw;
   z-index:2;
   animation:tvAnswerIn 0.5s ease;
 }
@@ -306,11 +318,17 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
   color:#ffffffb3;
   line-height:1.6;
   margin:0;
+  text-align:center;
   text-shadow:0 0.1cqw 0.5cqw rgba(0,0,0,0.5);
 }
+/* CHỈ mờ dần, KHÔNG nhích vị trí.
+   Bản trước có translateY(1cqh). Đo được: hộp slogan đứng yên ở
+   transform matrix(1,0,0,1,0,9.6) — tức bị đẩy xuống 9,6px và ở luôn đó, làm
+   lệch đúng phép canh giữa mà quy định đòi hỏi (trên màn 4K là gần 20px).
+   Thứ phải nằm chính giữa thì đừng lấy vị trí của nó ra làm hiệu ứng. */
 @keyframes tvAnswerIn {
-  from { opacity:0; transform:translateY(1cqh); }
-  to { opacity:1; transform:translateY(0); }
+  from { opacity:0; }
+  to { opacity:1; }
 }
 
 /* Mic indicator — bottom right pulsing waves */

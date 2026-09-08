@@ -721,20 +721,34 @@ export default function App() {
     const scale = Math.min(B / img.naturalWidth, maxImgH / img.naturalHeight);
     const h2 = img.naturalHeight * scale;
 
+    /**
+     * CHIA KHOẢNG TRỐNG ĐỨNG theo quy định của chủ đầu tư.
+     *
+     * Đáy LUÔN giữ tối thiểu H/5. Phần dôi ra ngoài mức tối thiểu gọi là `du`,
+     * và ba luật dưới đây quyết định chia `du` thế nào:
+     *
+     *   du ≤ H/15        → dồn hết xuống đáy, không chừa trên.
+     *   H/15 < du ≤ 4H/15 → chừa trên đúng H/15, còn lại xuống đáy.
+     *   du > 4H/15        → chia phần dôi: 1/4 lên trên, 3/4 xuống đáy.
+     *
+     * BẢN TRƯỚC CÓ LỖI: luật 1 xét theo `du` nhưng luật 3 lại xét theo tổng
+     * khoảng trống. Hai điều kiện đó tương đương nhau (du > H/15 ⟺ gap > 4H/15)
+     * nên nhánh giữa KHÔNG BAO GIỜ chạy — đo được: mọi chiều cao ảnh thử đều rơi
+     * vào luật 1 hoặc luật 3, không cái nào vào luật 2.
+     *
+     * Luật 3 chia phần DÔI chứ không chia tổng khoảng trống. Chia tổng thì mức
+     * sàn H/5 ở đáy mất ý nghĩa, và ba luật không còn nối liền nhau. Chia phần
+     * dôi thì tại du = 4H/15 cả hai luật cùng cho trên = H/15, đáy = 2H/5 —
+     * khớp nhau, không nhảy.
+     */
     const gap = H - h2;
-    const extra = gap - minH1;
+    const du = gap - minH1;
 
-    let top: number, bottom: number;
-    if (extra <= H / 15) {
-      top = 0;
-      bottom = gap;
-    } else if (gap <= 4 * H / 15) {
-      top = H / 15;
-      bottom = gap - top;
-    } else {
-      top = gap / 4;
-      bottom = (gap * 3) / 4;
-    }
+    let top: number;
+    if (du <= H / 15) top = 0;
+    else if (du <= (4 * H) / 15) top = H / 15;
+    else top = du / 4;
+    const bottom = gap - top;
 
     layoutRef.current = { top, imgH: H - top - bottom, bottom };
     setTvLayout(layoutRef.current);
