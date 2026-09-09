@@ -627,14 +627,26 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 
    Ba cột dùng fr chứ không phải px: màn sale có thể là 27" ngang hay chính màn
    laptop, tỷ lệ giữ nguyên ở cả hai. */
+/* Màn sale dùng CÙNG CƠ CHẾ với màn TV: mọi kích thước tính theo phần trăm
+   khung, không phải pixel cố định.
+
+   Trước đây màn này dùng rem, tức chữ đứng yên ở 40px trên mọi màn. Đo được hậu
+   quả: khung nhắc bài chứa 8 dòng trên laptop 1280×800 nhưng 20 dòng trên màn
+   2K 2560×1440 — cùng một giao diện mà hai trải nghiệm khác hẳn, và trên màn
+   nhỏ thì dễ tràn còn trên màn to thì chữ nhỏ đi so với khoảng cách ngồi.
+
+   Đổi sang cqw thì tỷ lệ giữ nguyên ở mọi kích thước, y như màn TV đã làm.
+   Quy đổi rất gọn: ở khung rộng 1600px thì 1cqw = 16px = đúng 1rem, nên chỉ
+   thay đơn vị mà giữ nguyên con số — bố cục ở 1600×900 không xê dịch pixel nào. */
 .dashboard.bc3 {
   display: flex;
   flex-direction: column;
   height: 100vh;
   overflow: hidden;
+  container-type: size;
 }
 .bc3-header { flex: 0 0 auto; }
-.bc3-logo { width: 1.6rem; height: 1.6rem; }
+.bc3-logo { width: 1.6cqw; height: 1.6cqw; }
 
 .bc3-grid {
   flex: 1 1 auto;
@@ -648,8 +660,8 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
      bên phải chỉ để sales biết khách đang nhìn tấm nào, không phải để ngắm —
      khách mới là người xem ảnh, trên màn TV. Nhắc bài mới là thứ sales đọc. */
   grid-template-columns: 0.92fr 1.854fr 0.496fr;
-  gap: 0.9rem;
-  padding: 0.9rem;
+  gap: 0.9cqw;
+  padding: 0.9cqw;
   min-height: 0;              /* cho phép ba cột tự cuộn thay vì đẩy tràn trang */
 }
 
@@ -658,14 +670,14 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
-  gap: 0.6rem;
+  gap: 0.6cqw;
   min-height: 0;
 }
 .bc3-o {
   position: relative;
   padding: 0;
   border: 2px solid transparent;
-  border-radius: 0.55rem;
+  border-radius: 0.55cqw;
   overflow: hidden;
   background: rgba(255, 255, 255, 0.04);
   cursor: pointer;
@@ -677,19 +689,19 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 .bc3-o.khoi-2 { border-color: #4ade80; }
 /* Ô đang chiếu: sáng lên bằng quầng, KHÔNG đổi màu viền — màu viền là mã của
    nhóm chủ đề, đổi nó đi là mất luôn ý nghĩa số đang gắn với chủ đề nào. */
-.bc3-o.dang-chieu { box-shadow: 0 0 0 3px rgba(255,255,255,0.85), 0 0 1.2rem rgba(255,255,255,0.35); }
+.bc3-o.dang-chieu { box-shadow: 0 0 0 3px rgba(255,255,255,0.85), 0 0 1.2cqw rgba(255,255,255,0.35); }
 .bc3-o.trong { border-color: rgba(255,255,255,0.09); cursor: default; }
 
 .bc3-so {
   position: absolute;
-  left: 0.35rem;
-  top: 0.3rem;
-  min-width: 1.35rem;
-  padding: 0.05rem 0.35rem;
-  border-radius: 0.3rem;
+  left: 0.35cqw;
+  top: 0.3cqw;
+  min-width: 1.35cqw;
+  padding: 0.05cqw 0.35cqw;
+  border-radius: 0.3cqw;
   background: rgba(0, 0, 0, 0.68);
   color: #fff;
-  font-size: 0.95rem;
+  font-size: 0.95cqw;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.5;
@@ -700,73 +712,73 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 .bc3-giua {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 0.6cqw;
   min-height: 0;
 }
-.bc3-ten { margin: 0; font-size: 1.5rem; line-height: 1.25; }
-.bc3-sosanh { margin: 0; opacity: 0.75; font-size: 0.9rem; }
+.bc3-ten { margin: 0; font-size: 1.5cqw; line-height: 1.25; }
+.bc3-sosanh { margin: 0; opacity: 0.75; font-size: 0.9cqw; }
 .bc3-tra-loi {
   margin: 0;
-  padding: 0.6rem 0.75rem;
-  border-radius: 0.5rem;
+  padding: 0.6cqw 0.75cqw;
+  border-radius: 0.5cqw;
   background: rgba(255, 255, 255, 0.06);
-  font-size: 1rem;
+  font-size: 1cqw;
   line-height: 1.55;
 }
 .bc3-ngoai-pham-vi {
-  padding: 0.55rem 0.75rem;
-  border-radius: 0.5rem;
+  padding: 0.55cqw 0.75cqw;
+  border-radius: 0.5cqw;
   border-left: 3px solid #f0ad4e;
   background: rgba(240, 173, 78, 0.14);
   color: #f6d9a5;
-  font-size: 0.92rem;
+  font-size: 0.92cqw;
 }
 
 .bc3-nhac {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 0.75rem 0.9rem;
-  border-radius: 0.55rem;
+  padding: 0.75cqw 0.9cqw;
+  border-radius: 0.55cqw;
   border-left: 3px solid #4ade80;
   background: rgba(74, 222, 128, 0.09);
 }
 .bc3-nhac-nhan {
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.5cqw;
   color: #86efac;
-  font-size: 0.72rem;
+  font-size: 0.72cqw;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 /* Chữ nhắc bài to hơn hẳn chỗ khác: sales liếc chứ không đọc, và liếc từ khoảng
    cách đứng nói chuyện với khách chứ không phải ngồi sát màn hình. */
-/* 1.12 → 1.68 → 2.52rem: hai lượt gấp rưỡi, tổng cộng to gấp 2,25 lần bản đầu.
+/* 1.12 → 1.68 → 2.52cqw: hai lượt gấp rưỡi, tổng cộng to gấp 2,25 lần bản đầu.
    Sales liếc từ khoảng cách đứng nói chuyện với khách chứ không ngồi sát màn,
    nên chữ nhắc bài là chỗ đáng to nhất màn này. */
-.bc3-nhac-dong { margin: 0 0 0.85rem; font-size: 2.52rem; line-height: 1.4; }
-.bc3-nhac-cho { margin: 0; opacity: 0.45; font-size: 0.95rem; }
+.bc3-nhac-dong { margin: 0 0 0.85cqw; font-size: 2.52cqw; line-height: 1.4; }
+.bc3-nhac-cho { margin: 0; opacity: 0.45; font-size: 0.95cqw; }
 
 .bc3-loi-noi {
   flex: 0 0 auto;
-  max-height: 5.5rem;
+  max-height: 5.5cqw;
   overflow-y: auto;
-  padding-top: 0.5rem;
+  padding-top: 0.5cqw;
   border-top: 1px solid rgba(255, 255, 255, 0.09);
 }
-.bc3-loi-dong { margin: 0 0 0.2rem; font-size: 0.82rem; opacity: 0.6; line-height: 1.45; }
+.bc3-loi-dong { margin: 0 0 0.2cqw; font-size: 0.82cqw; opacity: 0.6; line-height: 1.45; }
 .bc3-loi-dong.tam { opacity: 0.32; font-style: italic; }
 
 /* ── Cột phải: ảnh khách đang xem ── */
 .bc3-anh {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.45cqw;
   min-height: 0;
 }
 .bc3-anh-nhan {
   color: rgba(255, 255, 255, 0.45);
-  font-size: 0.7rem;
+  font-size: 0.7cqw;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -777,19 +789,19 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 0.55rem;
+  border-radius: 0.55cqw;
   background: rgba(255, 255, 255, 0.04);
   overflow: hidden;
 }
 /* contain chứ không cover: đây là bản xem trước của màn TV, cắt xén đi thì sales
    tưởng khách đang thấy khung khác với khung thật. */
 .bc3-anh-khung img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.bc3-anh-trong { opacity: 0.28; font-size: 0.85rem; }
+.bc3-anh-trong { opacity: 0.28; font-size: 0.85cqw; }
 .bc3-dem {
   flex: 0 0 auto;
   text-align: center;
   opacity: 0.55;
-  font-size: 0.85rem;
+  font-size: 0.85cqw;
   font-variant-numeric: tabular-nums;
 }
 
@@ -801,7 +813,7 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   transform: none;
   flex: 0 0 auto;
   max-width: none;
-  margin: 0.6rem 0.9rem 0;
+  margin: 0.6cqw 0.9cqw 0;
   bottom: auto;
   left: auto;
 }
@@ -827,3 +839,25 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 .dashboard:not(.bc3) .thumb-wrap,
 .dashboard:not(.bc3) .analysis-card { cursor: default; }
 .dashboard:not(.bc3) .topic-card[disabled] { cursor: default; opacity: 0.75; }
+
+/* Phần đầu màn SALE cũng theo cqw. Các lớp .header/.btn/.nhan-vai-tro dùng chung
+   với màn admin nên không sửa gốc — chỉ ghi đè trong phạm vi .dashboard.bc3.
+   Không làm bước này thì thân màn co giãn theo khung còn thanh đầu đứng yên,
+   trên màn 2K thanh đầu teo lại thành một dải chữ li ti. */
+.dashboard.bc3 .header { padding: 0.6cqw 1.25cqw; }
+.dashboard.bc3 .header-left,
+.dashboard.bc3 .header-right { gap: 0.6cqw; }
+.dashboard.bc3 .header h1 { font-size: 1cqw; }
+.dashboard.bc3 .header-stat { font-size: 0.72cqw; }
+.dashboard.bc3 .nhan-vai-tro { padding: 0.12cqw 0.5cqw; border-radius: 0.28cqw; font-size: 0.68cqw; }
+.dashboard.bc3 .btn { padding: 0.35cqw 0.75cqw; border-radius: 0.375cqw; font-size: 0.8cqw; }
+.dashboard.bc3 .btn.sm { padding: 0.2cqw 0.45cqw; font-size: 0.72cqw; }
+.dashboard.bc3 .status-dot { width: 0.44cqw; height: 0.44cqw; }
+.dashboard.bc3 .error-bar { padding: 0.4cqw 0.65cqw; border-radius: 0.375cqw; font-size: 0.75cqw; }
+.dashboard.bc3 .canh-bao-hai-bang {
+  margin: 0.6cqw 0.9cqw 0;
+  padding: 0.85cqw 1.15cqw;
+  border-radius: 0.7cqw;
+  font-size: 0.9cqw;
+}
+.dashboard.bc3 .canh-bao-hai-bang code { padding: 0.05cqw 0.35cqw; border-radius: 0.25cqw; }
