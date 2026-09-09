@@ -25,6 +25,9 @@ Cosmo = Cosmo Thế hệ thứ 1. Cosmo Gen 2 = Cosmo Thế hệ thứ 2.
 * Cosmo Gen 2 có thang máy
 * Cosmo không có thang máy
 * Cosmo Gen 2 cao hơn Cosmo 1 tầng
+  (Nói cho chuẩn: dự án làm **sẵn hố thang máy 6 điểm dừng** lên tận sân thượng;
+  THIẾT BỊ thang máy đặt riêng theo từng lô. Đừng nói gọn "nhà có thang máy" —
+  khách sẽ hiểu là đã bao gồm thiết bị. Nguồn: ba tài liệu kịch bản trong SSOT.)
     - Cosmo Gen 2: trệt + lửng + 3 tầng + sân thượng
     - Cosmo: trệt + lửng + 2 tầng + sân thượng mở rộng
 

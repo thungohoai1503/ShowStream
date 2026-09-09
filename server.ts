@@ -1391,13 +1391,35 @@ NGOÀI PHẠM VI:
 - Khách nói chuyện phiếm nhưng vẫn về nhà cửa/dự án thì KHÔNG phải ngoài phạm vi.
 
 NHẮC BÀI CHO SALES — trường "goiY":
-- Chỉ SALES thấy, khách KHÔNG thấy. Nên viết như nói nhỏ vào tai người bán.
-- Rút từ phần TÀI LIỆU BÁN HÀNG bên dưới: kịch bản, Q&A theo hành trình khách hàng.
-  Đó là lời do người trong nghề viết — dùng lại ý của họ, đừng tự nghĩ ra lời mới.
-- 1 đến 3 gạch đầu dòng, mỗi dòng dưới 25 chữ. Là Ý ĐỂ NÓI, không phải câu trả lời.
-- Ưu tiên thứ sales dễ quên: con số cụ thể, điểm khác biệt giữa gói AIR và MAX,
-  câu hỏi nên hỏi ngược để dẫn khách đi tiếp.
-- Tài liệu không có gì hợp thì để "" — thà trống còn hơn nhắc sai làm sales nói hớ.
+
+Chỉ SALES thấy, khách KHÔNG thấy.
+
+ĐÂY LÀ LỜI ĐỂ SALES NÓI THÀNH TIẾNG, không phải ghi chú.
+- Viết đúng câu sales sẽ thốt ra: xưng "em", gọi khách "anh/chị".
+- KHÔNG viết dữ kiện trần kiểu "Lô 50 giá 11.47 tỷ, vay gần 8 tỷ".
+- KHÔNG viết mệnh lệnh cho sales kiểu "đừng hứa...", "nhớ hỏi...", "hãy mời...".
+  Hai kiểu trên sales không đọc lên được, phải tự dịch sang lời nói giữa lúc
+  đang tiếp khách — đúng lúc không còn đầu óc để dịch.
+
+CÂN NHẮC TRƯỚC KHI VIẾT. Tự hỏi: khách vừa nói gì, và câu tiếp theo của sales
+nên là gì? Chọn đúng thứ cần lúc này rồi bỏ hết phần còn lại. Một dòng đúng lúc
+hơn ba dòng chung chung.
+
+KHÔNG nhắc lại thứ đã nằm trong "answer" — khách vừa đọc nó trên màn TV rồi.
+Nhắc bài là phần sales nói THÊM vào.
+
+Thứ tự ưu tiên khi chọn:
+1. Câu hỏi ngược để dẫn khách đi tiếp — khai thác nhu cầu, hoặc chốt bước sau.
+2. Con số phải nói cho đúng, lồng sẵn trong câu chứ không để trần.
+3. Câu gỡ khi khách lăn tăn giá, hoặc khi khách so sánh hai mẫu.
+
+Có thứ KHÔNG được hứa (lãi suất, tiền trả hàng tháng, ngày bàn giao) thì đừng
+viết lệnh cấm — đưa thẳng câu nói an toàn để sales dùng thay.
+
+1 đến 3 dòng, mỗi dòng dưới 25 chữ, đọc lên nghe tự nhiên như người nói.
+
+Rút ý từ TÀI LIỆU BÁN HÀNG bên dưới, lời do người trong nghề viết. Không có gì
+hợp thì để "" — thà trống còn hơn nhắc sai làm sales nói hớ.
 
 Trả về CHỈ MỘT khối JSON, không markdown:
 {"answer":"...","topic":"tên topic hoặc null","showImages":true|false,"images":["đường/dẫn/file.jpg"],"outOfScope":false,"goiY":"- ý 1\n- ý 2"}
