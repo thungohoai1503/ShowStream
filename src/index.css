@@ -1,4 +1,12 @@
 @import "tailwindcss";
+/* Inter cho slogan trên TV — NHÚNG KÈM, không tải từ Google Fonts.
+   Showroom mất mạng buổi sáng thì font tải về hỏng, chữ lặng lẽ rơi về font hệ
+   thống mà không ai nhận ra cho tới lúc khách đã ngồi trước màn hình. Gói
+   @fontsource nằm trong node_modules nên đóng gói cùng ứng dụng, chạy ngoại
+   tuyến. Có sẵn subset vietnamese — slogan đầy dấu nên đây là điều kiện bắt buộc.
+   Chỉ nạp ĐÚNG độ đậm đang dùng — 300 cho slogan. Thêm 400 "phòng khi cần" là
+   bắt mọi máy tải một bộ font không ai dùng. */
+@import "@fontsource/inter/300.css";
 html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09090b; color:#f4f4f5; font-family:system-ui,sans-serif; }
 * { box-sizing:border-box; }
 ::-webkit-scrollbar { width:5px; }
@@ -289,9 +297,11 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
   animation:tvAnswerIn 0.5s ease;
 }
 .tv-answer-text {
-  /* 3.1cqw thay cho 2.8cqw — to hơn khoảng 10% theo yêu cầu. Vẫn tính bằng cqw
-     nên màn 27 inch và màn 75 inch cho ra cùng một tỷ lệ chữ trên khung. */
-  font-size:3.1cqw; font-weight:300;
+  /* 2.8 → 3.1 (+10%) → 3.72cqw (×1.2 nữa). Vẫn tính bằng cqw nên màn 27 inch và
+     màn 75 inch cho ra cùng một tỷ lệ chữ trên khung.
+     Inter nhúng kèm ở đầu file; vẫn để dự phòng phía sau phòng khi font hỏng. */
+  font-family:"Inter", system-ui, sans-serif;
+  font-size:3.72cqw; font-weight:300;
   color:#ffffffb3;
   line-height:1.5;
   margin:0;
