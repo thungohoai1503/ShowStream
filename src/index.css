@@ -289,12 +289,22 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
   animation:tvAnswerIn 0.5s ease;
 }
 .tv-answer-text {
-  font-size:2.8cqw; font-weight:300;
+  /* 3.1cqw thay cho 2.8cqw — to hơn khoảng 10% theo yêu cầu. Vẫn tính bằng cqw
+     nên màn 27 inch và màn 75 inch cho ra cùng một tỷ lệ chữ trên khung. */
+  font-size:3.1cqw; font-weight:300;
   color:#ffffffb3;
-  line-height:1.6;
+  line-height:1.5;
   margin:0;
   text-align:center;
   text-shadow:0 0.1cqw 0.5cqw rgba(0,0,0,0.5);
+  /* Slogan gói trong 16 chữ. Không đủ một dòng thì tự xuống dòng thứ hai, và
+     DỪNG ở hai dòng: khoảng trống dưới cao cố định theo bố cục, dòng thứ ba sẽ
+     tràn ra ngoài rồi đè lên chân ảnh. Khối hai dòng vẫn nằm giữa vì khung cha
+     canh giữa theo flex, không phụ thuộc số dòng. */
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  overflow:hidden;
 }
 /* CHỈ mờ dần, KHÔNG nhích vị trí.
    Bản trước có translateY(1cqh). Đo được: hộp slogan đứng yên ở

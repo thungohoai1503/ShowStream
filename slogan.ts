@@ -22,6 +22,20 @@ import fs from "fs";
 export const TEP_SLOGAN = "slogan.txt";
 
 /**
+ * Slogan gói trong 16 chữ.
+ *
+ * Vì sao có mức này: khoảng trống dưới màn TV cao cố định theo bố cục, và chữ
+ * chỉ được phép tràn sang dòng thứ hai. Quá 16 chữ là chạm dòng thứ ba, mà dòng
+ * thứ ba thì bị cắt cụt — khách đọc một câu đứt giữa chừng trên màn 75 inch.
+ */
+export const SO_CHU_TOI_DA = 16;
+
+/** Đếm chữ, bỏ qua dấu gạch ngang và dấu câu đứng một mình. */
+export function demChu(cau: string): number {
+  return cau.split(/\s+/).filter(t => /[\p{L}\p{N}]/u.test(t)).length;
+}
+
+/**
  * Đọc file người soạn. Trả bảng "tên chủ đề → slogan".
  *
  * Định dạng, giống hệt chon-anh.txt cho khỏi phải học thêm cú pháp:

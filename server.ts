@@ -21,7 +21,7 @@ import { moSoChiTieu, ghiNhan, daTieu, hetTien, phaiTietKiem, loiNhac, TRAN_NGAY
 import { chonAnh, docChonTay, moSoDiem, TEP_CHON } from "./chon-anh.ts";
 import { quetTaiLieu, moKhoTaiLieu, type TaiLieu } from "./tai-lieu.ts";
 import { docKienThucChung, TEP_KIEN_THUC } from "./kien-thuc-chung.ts";
-import { docSlogan, sloganCuaChuDe, TEP_SLOGAN } from "./slogan.ts";
+import { docSlogan, sloganCuaChuDe, demChu, SO_CHU_TOI_DA, TEP_SLOGAN } from "./slogan.ts";
 import { layAnhVua, moBoNhoAnh, nauTruoc, DUOI_ANH } from "./image-cache.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
 const require = createRequire(import.meta.url);
@@ -914,6 +914,18 @@ function ganSlogan() {
     if (t.caption) co++;
   }
   console.log(`[Slogan] ${bang.size} câu người viết, phủ ${co}/${topicsData.topics.length} chủ đề`);
+
+  /**
+   * Báo câu quá dài, KHÔNG tự cắt.
+   *
+   * Cắt bớt thì màn 75 inch hiện một câu đứt giữa chừng trước mặt khách, còn tệ
+   * hơn câu dài. Người viết ra câu đó, để người sửa — việc của máy là nói cho
+   * biết, và nói ngay lúc lưu file chứ không đợi tới lúc có khách.
+   */
+  const qua = [...bang.entries()].filter(([, s]) => demChu(s) > SO_CHU_TOI_DA);
+  for (const [ten, s] of qua) {
+    console.warn(`[Slogan] "${ten}" dài ${demChu(s)} chữ, quá ${SO_CHU_TOI_DA} — TV chỉ hiện 2 dòng rồi cắt: "${s}"`);
+  }
 }
 
 function rebuild(): TopicsData {

@@ -1,6 +1,7 @@
 # SLOGAN CHO TỪNG CHỦ ĐỀ — câu hiện dưới đáy màn TV cho khách
 #
-# Một chủ đề đúng một slogan, một câu, không xuống dòng.
+# Một chủ đề đúng một slogan, một câu, không xuống dòng trong file.
+# TỐI ĐA 16 CHỮ. Dài hơn thì TV chỉ hiện 2 dòng rồi cắt cụt.
 # Chủ đề con để TRỐNG thì tự dùng slogan của mẫu nhà cha.
 # Dòng bắt đầu bằng # là ghi chú, máy bỏ qua.
 #

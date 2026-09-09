@@ -12,7 +12,7 @@
  */
 import fs from "fs";
 import path from "path";
-import { TEP_SLOGAN } from "../slogan.ts";
+import { TEP_SLOGAN, SO_CHU_TOI_DA } from "../slogan.ts";
 
 const GHI = process.argv.includes("--ghi");
 const DICH = path.join(import.meta.dirname, "..", TEP_SLOGAN);
@@ -48,7 +48,8 @@ const con = ds.filter(t => keThuaDuoc(t.name));
 const d: string[] = [];
 d.push(`# SLOGAN CHO TỪNG CHỦ ĐỀ — câu hiện dưới đáy màn TV cho khách`);
 d.push(`#`);
-d.push(`# Một chủ đề đúng một slogan, một câu, không xuống dòng.`);
+d.push(`# Một chủ đề đúng một slogan, một câu, không xuống dòng trong file.`);
+d.push(`# TỐI ĐA ${SO_CHU_TOI_DA} CHỮ. Dài hơn thì TV chỉ hiện 2 dòng rồi cắt cụt.`);
 d.push(`# Chủ đề con để TRỐNG thì tự dùng slogan của mẫu nhà cha.`);
 d.push(`# Dòng bắt đầu bằng # là ghi chú, máy bỏ qua.`);
 d.push(`#`);
