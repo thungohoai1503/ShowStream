@@ -887,18 +887,25 @@ export default function App() {
           </div>
         )}
 
-        {/* [OUT-OF-SCOPE] Thông báo ngoài phạm vi trên TV — xóa block này để tắt */}
-        {latestAnalysis?.outOfScope && (
+        {/**
+         * ĐÁY TV CHỈ CÒN SLOGAN, không còn câu trả lời của máy.
+         *
+         * Trước đây chỗ này in thẳng latestAnalysis.answer — tức chữ do máy viết
+         * lên màn 75 inch trước mặt khách mà không ai duyệt. Máy nói sai được:
+         * trong một buổi đã bắt được giá lệch vài tỷ, và câu "nhà có thang máy"
+         * trong khi dự án chỉ giao hố thang. Khách đọc rồi thì không rút lại kịp.
+         *
+         * Nay câu trả lời chỉ hiện ở MÀN SALE. Sales liếc, thấy đúng thì nói ra,
+         * thấy sai thì im — con người thành lớp lọc, và khách nghe người bán chứ
+         * không đọc máy. Đáy TV để slogan: câu người viết, cố định theo chủ đề.
+         *
+         * Câu "ngoài phạm vi" cũng bỏ khỏi TV: khách nói chuyện riêng vài câu mà
+         * màn hình xin lỗi thì vừa lạ vừa thừa. Ảnh cứ chạy, slogan cứ nằm đó.
+         * Sales vẫn thấy cảnh báo ngoài phạm vi ở màn của mình.
+         */}
+        {currentTopicInfo?.caption && (
           <div className="tv-answer-area">
-            <p className="tv-answer-text">Nội dung này nằm ngoài phạm vi tư vấn dự án Ny'ah Phú Định. Quý khách vui lòng hỏi về dự án để được hỗ trợ.</p>
-          </div>
-        )}
-        {/* [END OUT-OF-SCOPE] */}
-
-        {/* Answer overlay — shows AI answer on TV */}
-        {latestAnalysis?.answer && !latestAnalysis?.outOfScope && (
-          <div className="tv-answer-area">
-            <p className="tv-answer-text">{latestAnalysis.answer}</p>
+            <p className="tv-answer-text">{currentTopicInfo.caption}</p>
           </div>
         )}
 

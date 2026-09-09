@@ -21,6 +21,7 @@ import { moSoChiTieu, ghiNhan, daTieu, hetTien, phaiTietKiem, loiNhac, TRAN_NGAY
 import { chonAnh, docChonTay, moSoDiem, TEP_CHON } from "./chon-anh.ts";
 import { quetTaiLieu, moKhoTaiLieu, type TaiLieu } from "./tai-lieu.ts";
 import { docKienThucChung, TEP_KIEN_THUC } from "./kien-thuc-chung.ts";
+import { docSlogan, sloganCuaChuDe, TEP_SLOGAN } from "./slogan.ts";
 import { layAnhVua, moBoNhoAnh, nauTruoc, DUOI_ANH } from "./image-cache.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
 const require = createRequire(import.meta.url);
@@ -897,6 +898,24 @@ async function chonAnhChoMoiChuDe() {
   broadcast({ type: "topics-updated", data: topicsData });
 }
 
+/**
+ * Gắn slogan vào từng chủ đề. Đây là chữ DUY NHẤT hiện dưới đáy màn TV.
+ *
+ * Đồng bộ, không như chonAnhChoMoiChuDe: chỉ là tra bảng trong bộ nhớ, không đọc
+ * ảnh, không gọi AI. Gọi thẳng trong rebuild để chủ đề có slogan ngay từ lượt
+ * đẩy đầu tiên — chậm một nhịp là TV chớp một cái trống rồi mới có chữ.
+ */
+function ganSlogan() {
+  if (!topicsData) return;
+  const bang = docSlogan(path.join(import.meta.dirname, TEP_SLOGAN));
+  let co = 0;
+  for (const t of topicsData.topics) {
+    t.caption = sloganCuaChuDe(t.name, bang);
+    if (t.caption) co++;
+  }
+  console.log(`[Slogan] ${bang.size} câu người viết, phủ ${co}/${topicsData.topics.length} chủ đề`);
+}
+
 function rebuild(): TopicsData {
   knowledgeBase = {};
   const allTopics: Topic[] = [];
@@ -915,6 +934,7 @@ function rebuild(): TopicsData {
   warnDeadTopicRefs();
   // Chọn 3 ảnh cho từng chủ đề, chạy nền: cần đọc chon.txt và chấm điểm ảnh nên
   // hơi lâu, mà màn hình không phải chờ — chưa xong thì tạm dùng 3 ảnh đầu.
+  ganSlogan();
   chonAnhChoMoiChuDe().catch(e => console.warn("[Chọn ảnh] lỗi:", e?.message));
   saveKnowledgeBase();
   // Danh mục vừa dựng lại (thêm ảnh, sửa .md...) → cache trả lời cũ có thể đã sai.
@@ -1844,7 +1864,7 @@ async function startServer() {
    * khiến không ai buồn duyệt nữa.
    */
   {
-    const canh = [TEP_KIEN_THUC, TEP_KICH_BAN].map(t => path.join(import.meta.dirname, t));
+    const canh = [TEP_KIEN_THUC, TEP_KICH_BAN, TEP_SLOGAN].map(t => path.join(import.meta.dirname, t));
     let hen: ReturnType<typeof setTimeout> | undefined;
     chokidar.watch(canh, { ignoreInitial: true }).on("all", (_su, fp) => {
       // Trình soạn thảo hay ghi làm nhiều nhịp; gom lại rồi nạp một lần.

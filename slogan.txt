@@ -1,0 +1,161 @@
+# SLOGAN CHO TỪNG CHỦ ĐỀ — câu hiện dưới đáy màn TV cho khách
+#
+# Một chủ đề đúng một slogan, một câu, không xuống dòng.
+# Chủ đề con để TRỐNG thì tự dùng slogan của mẫu nhà cha.
+# Dòng bắt đầu bằng # là ghi chú, máy bỏ qua.
+#
+# Sửa xong LƯU LẠI là server tự nhận, không phải khởi động lại.
+#
+# Câu dưới đây là gợi ý của máy — sửa hết cho ra giọng của công ty.
+
+# ═══════════ MẪU NHÀ CHÍNH — nên viết cho hết ═══════════
+
+[Cosmo Gen 2]
+Cosmo Gen 2 — không gian sống dành cho gia đình bạn.
+
+[Cosmo Gen 1]
+Cosmo Gen 1 — không gian sống dành cho gia đình bạn.
+
+[Fusion Gen 5]
+Fusion Gen 5 — không gian sống dành cho gia đình bạn.
+
+[Fusion Gen 4]
+Fusion Gen 4 — không gian sống dành cho gia đình bạn.
+
+[Cầu thang xoắn - thang xoắn]
+Cầu thang xoắn - thang xoắn — không gian sống dành cho gia đình bạn.
+
+# ═══════════ CHỦ ĐỀ CON — để trống là kế thừa ═══════════
+#
+# 65 mục dưới đây đều đang trống. Chỉ điền khi muốn một câu
+# riêng cho đúng phòng đó, ví dụ bếp hay phòng ngủ master.
+
+[Cosmo Gen 2 - Tầng 1]
+
+[Cosmo Gen 2 - Tầng 1 - garage]
+
+[Cosmo Gen 2 - Tầng 1 - phòng khách]
+
+[Cosmo Gen 2 - Tầng 4]
+
+[Cosmo Gen 2 - Tầng 4 - phòng tắm master]
+
+[Cosmo Gen 2 - Tầng 4 - phòng ngủ master]
+
+[Cosmo Gen 2 - Tầng 5]
+
+[Cosmo Gen 2 - Tầng 5 - phòng ngủ 2]
+
+[Cosmo Gen 2 - Tầng 5 - phòng tắm 2]
+
+[Cosmo Gen 2 - Tầng 5 - phòng ngủ 3]
+
+[Cosmo Gen 2 - Tầng 3]
+
+[Cosmo Gen 2 - Tầng 3 - bếp]
+
+[Cosmo Gen 2 - Tầng 3 - phòng ăn]
+
+[Cosmo Gen 2 - Tầng 2]
+
+[Cosmo Gen 2 - Tầng 2 - phòng tắm 1]
+
+[Cosmo Gen 2 - Tầng 2 - phòng ngủ ông bà]
+
+[Cosmo Gen 1 - Tầng 5]
+
+[Cosmo Gen 1 - Tầng 5 - terrace]
+
+[Cosmo Gen 1 - Tầng 4]
+
+[Cosmo Gen 1 - Tầng 4 - phòng tắm 2]
+
+[Cosmo Gen 1 - Tầng 4 - phòng ngủ 2]
+
+[Cosmo Gen 1 - Tầng 4 - phòng ngủ 1]
+
+[Cosmo Gen 1 - Tầng 2]
+
+[Cosmo Gen 1 - Tầng 2 - bếp và phòng ăn]
+
+[Cosmo Gen 1 - Tầng 3]
+
+[Cosmo Gen 1 - Tầng 3 - phòng ngủ master]
+
+[Cosmo Gen 1 - Tầng 3 - phòng tắm master]
+
+[Cosmo Gen 1 - Tầng 1]
+
+[Cosmo Gen 1 - Tầng 1 - garage]
+
+[Cosmo Gen 1 - Tầng 1 - phòng khách]
+
+[Fusion Gen 5 - Tầng 3]
+
+[Fusion Gen 5 - Tầng 3 - phòng ăn]
+
+[Fusion Gen 5 - Tầng 3 - bếp]
+
+[Fusion Gen 5 - Tầng 4]
+
+[Fusion Gen 5 - Tầng 4 - sảnh master]
+
+[Fusion Gen 5 - Tầng 4 - phòng tắm master]
+
+[Fusion Gen 5 - Tầng 4 - phòng ngủ master]
+
+[Fusion Gen 5 - Tầng 5]
+
+[Fusion Gen 5 - Tầng 5 - phòng ngủ 2]
+
+[Fusion Gen 5 - Tầng 5 - phòng tắm 2]
+
+[Fusion Gen 5 - Tầng 5 - phòng học]
+
+[Fusion Gen 5 - Tầng 1]
+
+[Fusion Gen 5 - Tầng 1 - phòng khách]
+
+[Fusion Gen 5 - Tầng 1 - garage]
+
+[Fusion Gen 5 - Tầng 2]
+
+[Fusion Gen 5 - Tầng 2 - phòng tắm 1]
+
+[Fusion Gen 5 - Tầng 2 - phòng ngủ ông bà]
+
+[Fusion Gen 5 - Tầng 6]
+
+[Fusion Gen 5 - Tầng 6 - phòng thờ]
+
+[Fusion Gen 4 - Tầng 1]
+
+[Fusion Gen 4 - Tầng 1 - garage]
+
+[Fusion Gen 4 - Tầng 1 - phòng khách]
+
+[Fusion Gen 4 - Tầng 2]
+
+[Fusion Gen 4 - Tầng 2 - bếp]
+
+[Fusion Gen 4 - Tầng 2 - phòng ăn]
+
+[Fusion Gen 4 - Tầng 3]
+
+[Fusion Gen 4 - Tầng 3 - phòng tắm master]
+
+[Fusion Gen 4 - Tầng 3 - phòng ngủ master]
+
+[Fusion Gen 4 - Tầng 3 - sảnh master]
+
+[Fusion Gen 4 - Tầng 4]
+
+[Fusion Gen 4 - Tầng 4 - phòng ngủ 1]
+
+[Fusion Gen 4 - Tầng 4 - phòng tắm 2]
+
+[Fusion Gen 4 - Tầng 4 - phòng ngủ 2]
+
+[Fusion Gen 4 - Tầng 5]
+
+[Fusion Gen 4 - Tầng 5 - phòng thờ]
