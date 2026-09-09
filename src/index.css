@@ -635,7 +635,11 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 .bc3-grid {
   flex: 1 1 auto;
   display: grid;
-  grid-template-columns: 1.15fr 1.5fr 0.62fr;
+  /* Lưới 9 ô hẹp bớt 20% bề ngang (1.15 → 0.92fr), phần lấy ra dồn hết sang cột
+     nhắc bài (1.5 → 1.73fr). Tổng giữ nguyên 3.27 nên cột ảnh bên phải không
+     đổi. Lý do: lưới ô thường chỉ đầy 3/9 khi khách hỏi về một chủ đề, phần lớn
+     bề ngang của nó là ô đen; còn nhắc bài mới là thứ sales đọc. */
+  grid-template-columns: 0.92fr 1.73fr 0.62fr;
   gap: 0.9rem;
   padding: 0.9rem;
   min-height: 0;              /* cho phép ba cột tự cuộn thay vì đẩy tràn trang */
@@ -729,7 +733,9 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 }
 /* Chữ nhắc bài to hơn hẳn chỗ khác: sales liếc chứ không đọc, và liếc từ khoảng
    cách đứng nói chuyện với khách chứ không phải ngồi sát màn hình. */
-.bc3-nhac-dong { margin: 0 0 0.55rem; font-size: 1.12rem; line-height: 1.6; }
+/* 1.12 → 1.68rem, to gấp rưỡi. Sales liếc từ khoảng cách đứng nói chuyện với
+   khách chứ không ngồi sát màn, nên chữ nhắc bài là chỗ đáng to nhất màn này. */
+.bc3-nhac-dong { margin: 0 0 0.7rem; font-size: 1.68rem; line-height: 1.5; }
 .bc3-nhac-cho { margin: 0; opacity: 0.45; font-size: 0.95rem; }
 
 .bc3-loi-noi {
