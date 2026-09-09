@@ -10,9 +10,16 @@
   khách có 3–4 tỷ là "nắm chắc 50%", thực tế chỉ 30–45%.
 
   Đã bỏ những chi tiết KHÔNG có trong SSOT nên không xác nhận được: compound
-  khép kín, Smart Home ByteLife, khu vui chơi trẻ em nội khu, đại lộ Võ Văn
-  Kiệt. Datasheet chỉ ghi dự án tại 156 An Dương Vương, giáp đường An Dương
-  Vương và Trương Đình Hội, có công viên trong khu.
+  khép kín, Smart Home ByteLife, khu vui chơi trẻ em nội khu.
+
+  ĐÍNH CHÍNH: lần đầu tôi bỏ luôn cả "đại lộ Võ Văn Kiệt" với lý do không có
+  trong SSOT. Sai — tôi chỉ tra kiến thức chung và datasheet, quên ba file
+  .docx tài liệu bán hàng. Trong đó ghi rõ "gần Võ Văn Kiệt, 18 phút đến Quận
+  1" và "bán kính 2km đủ trường học, bệnh viện, trung tâm thương mại". Hai ý
+  đó dùng được, và không chép lại vào đây — chúng đã nằm sẵn trong tài liệu
+  bán hàng mà máy vẫn đọc, chép ra hai nơi là có ngày lệch nhau.
+
+  Địa chỉ chính thức: 58A Trương Đình Hội, P.16, Q.8 — xem kien-thuc-chung.md.
 
   Đây là NGUYÊN LIỆU NHẮC BÀI, không phải lời phải đọc nguyên văn.
   Giá luôn lấy từ hồ sơ 50 lô, đừng thuộc lòng con số trong file này.

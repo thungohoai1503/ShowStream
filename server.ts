@@ -632,6 +632,32 @@ function readKnowledgeSSOT() {
  *     bằng cách thường được đúng 0 ký tự trên 13 trang, tức là ảnh chụp chứ
  *     không có lớp văn bản.
  */
+export const TEP_KICH_BAN = "kich-ban-ban-hang.md";
+
+/**
+ * Nạp kịch bản bán hàng do người soạn, trong THƯ MỤC DỰ ÁN.
+ *
+ * Vào rổ taiLieuBanHang chứ không vào knowledgeBase: đây là LỜI để nói, không
+ * phải sự kiện để tra. Prompt tách hai mục riêng, và phần nhắc bài cho sales
+ * rút từ mục tài liệu bán hàng.
+ *
+ * Gỡ trước phần cũ rồi mới nạp lại, để gọi nhiều lần không nhân bản kịch bản
+ * lên thành hai ba bản trong prompt.
+ */
+function napKichBan() {
+  taiLieuBanHang = taiLieuBanHang.filter(d => d.nguon !== TEP_KICH_BAN);
+  try {
+    const chu = fs.readFileSync(path.join(import.meta.dirname, TEP_KICH_BAN), "utf-8")
+      .replace(/<!--[\s\S]*?-->/g, "").trim();
+    if (!chu) return;
+    taiLieuBanHang.push({ ten: "Kịch bản tư vấn 15 phút — Cosmo Gen 2", chu, nguon: TEP_KICH_BAN });
+    // In kèm TỔNG số tài liệu trong rổ: napKichBan chạy lại mỗi lần sửa file, và
+    // con số này là cách nhìn thấy ngay nếu phép gỡ-trước-khi-nạp hỏng và kịch
+    // bản bị chất chồng thành nhiều bản trong prompt.
+    console.log(`📄  Kịch bản bán hàng: ${chu.length.toLocaleString()} ký tự (rổ tài liệu: ${taiLieuBanHang.length} mục)`);
+  } catch { /* chưa có file thì thôi */ }
+}
+
 function readKnowledgeDuAn() {
   const thuMuc = import.meta.dirname;
 
@@ -1747,16 +1773,7 @@ async function startServer() {
    * này đã SỬA số liệu so với bản gốc, nên nó là tài sản của dự án phần mềm,
    * đi theo mã và theo git.
    */
-  {
-    const fpKB = path.join(import.meta.dirname, "kich-ban-ban-hang.md");
-    try {
-      const chu = fs.readFileSync(fpKB, "utf-8").replace(/<!--[\s\S]*?-->/g, "").trim();
-      if (chu) {
-        taiLieuBanHang.push({ ten: "Kịch bản tư vấn 15 phút — Cosmo Gen 2", chu, nguon: "kich-ban-ban-hang.md" });
-        console.log(`📄  Kịch bản bán hàng: ${chu.length.toLocaleString()} ký tự`);
-      }
-    } catch { /* chưa có file thì thôi */ }
-  }
+  napKichBan();
   loadCache();
   loadKnowledgeBase();
   rebuild();
@@ -1827,15 +1844,16 @@ async function startServer() {
    * khiến không ai buồn duyệt nữa.
    */
   {
-    const tepKT = path.join(import.meta.dirname, TEP_KIEN_THUC);
+    const canh = [TEP_KIEN_THUC, TEP_KICH_BAN].map(t => path.join(import.meta.dirname, t));
     let hen: ReturnType<typeof setTimeout> | undefined;
-    chokidar.watch(tepKT, { ignoreInitial: true }).on("all", () => {
+    chokidar.watch(canh, { ignoreInitial: true }).on("all", (_su, fp) => {
       // Trình soạn thảo hay ghi làm nhiều nhịp; gom lại rồi nạp một lần.
       clearTimeout(hen);
       hen = setTimeout(() => {
-        console.log(`[Watch] ${TEP_KIEN_THUC} đổi — nạp lại kiến thức`);
+        console.log(`[Watch] ${path.basename(fp || "")} đổi — nạp lại`);
         readKnowledgeSSOT();
         readKnowledgeDuAn();
+        napKichBan();
         rebuild();
         broadcast({ type: "topics-updated", data: topicsData });
       }, 400);

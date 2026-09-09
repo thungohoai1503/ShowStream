@@ -31,6 +31,22 @@ Cosmo = Cosmo Thế hệ thứ 1. Cosmo Gen 2 = Cosmo Thế hệ thứ 2.
     - Cosmo Gen 2: trệt + lửng + 3 tầng + sân thượng
     - Cosmo: trệt + lửng + 2 tầng + sân thượng mở rộng
 
+## Địa chỉ dự án
+
+**Địa chỉ chính thức: 58A Trương Đình Hội, Phường 16, Quận 8, TP.HCM.**
+Đưa khách địa chỉ này, và đây cũng là phía có cổng vào.
+
+Khu đất giáp hai mặt đường. Sơ đồ phân lô trong datasheet ghi **"156 An Dương
+Vương"** — đó là mặt đường phía bên kia, KHÔNG phải địa chỉ để đưa khách. Chủ
+đầu tư đã xác nhận 58A Trương Đình Hội mới là địa chỉ chính thức.
+
+Ghi lại ở đây vì hai con số cùng nằm trong kho: tài liệu bán hàng ghi 58A, còn
+datasheet ghi 156. Không nói rõ thì máy sẽ lúc đọc số này lúc số kia, mà khách
+hỏi địa chỉ là để nhập bản đồ — sai một lần là khách đi lạc.
+
+Ranh giới theo datasheet: An Dương Vương phía trên, Trương Đình Hội phía dưới,
+công viên bên phải và ở khu trung tâm.
+
 ## Kích thước lô và phần xây — Cosmo Gen 2
 
 Lô đất chuẩn rộng 5 m, **dài 9 m**. Phần xây dài **8,75 m** (chừa lùi), rộng 5 m.
