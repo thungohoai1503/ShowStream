@@ -756,7 +756,22 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 /* 1.12 → 1.68 → 2.52cqw: hai lượt gấp rưỡi, tổng cộng to gấp 2,25 lần bản đầu.
    Sales liếc từ khoảng cách đứng nói chuyện với khách chứ không ngồi sát màn,
    nên chữ nhắc bài là chỗ đáng to nhất màn này. */
-.bc3-nhac-dong { margin: 0 0 0.85cqw; font-size: 2.52cqw; line-height: 1.4; }
+.bc3-nhac-dong {
+  margin: 0 0 0.85cqw;
+  font-size: 2.52cqw;
+  line-height: 1.4;
+  /* CHỐT CỨNG 3 dòng cho MỖI Ý.
+     Máy được phép trả tối đa 3 ý, nên trần là 9 dòng — khung chứa 11–12 dòng ở
+     mọi kích thước màn, tức luôn còn dư. Không chốt thì một ý dài bất thường sẽ
+     đẩy ý thứ ba xuống dưới mép và sales mất nó mà không biết: khung có
+     overflow-y:auto nên nó cuộn chứ không tràn, mà cuộn thì lặng lẽ hơn cả tràn.
+     Chỉ chốt được sau khi màn này chuyển sang cqw — hồi còn rem, laptop
+     1280×800 chỉ chứa 8 dòng nên chốt 3 dòng mỗi ý là cắt ngay ý thứ ba. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
 .bc3-nhac-cho { margin: 0; opacity: 0.45; font-size: 0.95cqw; }
 
 .bc3-loi-noi {
