@@ -1122,6 +1122,25 @@ function buildCatalog(): string {
   //    bộ quét cũ chỉ nhận .md.
   if (taiLieuBanHang.length) {
     parts.push("\n# TÀI LIỆU BÁN HÀNG (dùng để gợi ý lời cho sales)");
+    /**
+     * THỨ TỰ ƯU TIÊN khi các tài liệu nói khác nhau.
+     *
+     * Rổ này nay có 6 tài liệu từ ba nguồn khác nhau, và chúng chồng lấn: hồ sơ
+     * 50 lô ghi 8,981 tỷ trong khi kịch bản .docx nói "từ 8.9 tỷ"; kịch bản
+     * .docx nhắc "lãi suất ưu đãi" trong khi file đã đối chiếu dặn đừng hứa lãi
+     * suất. Không nói rõ cái nào thắng thì máy tự trộn, và trộn kiểu nào cũng
+     * không ai đoán trước được.
+     */
+    parts.push(`
+Khi các tài liệu dưới đây nói khác nhau, theo đúng thứ tự này:
+1. SỐ LIỆU — giá, diện tích, tình trạng còn trống — LUÔN lấy từ hồ sơ 50 lô ở
+   mục KIẾN THỨC DỰ ÁN. Con số trong kịch bản chỉ là bản làm tròn để nói cho
+   xuôi ("từ 8.9 tỷ"), đừng dùng khi khách hỏi giá đúng của một lô cụ thể.
+2. LỜI THOẠI và CÁCH GỠ — lấy từ hai file đã đối chiếu: "Hội thoại mẫu tại nhà
+   bán hàng" và "Kịch bản tư vấn 15 phút". Hai file này đã sửa lại theo hồ sơ.
+3. Q&A CHI TIẾT về sản phẩm, gói nội thất, pháp lý — lấy từ các file .docx.
+4. Chỗ nào tài liệu DẶN ĐỪNG NÓI thì luật cấm thắng, kể cả khi một tài liệu
+   khác có nói. Ví dụ: đừng hứa lãi suất hay tiền trả hàng tháng.`);
     for (const d of taiLieuBanHang) parts.push(`\n## ${d.ten}\n${d.chu}`);
   }
   return parts.join("\n");
