@@ -633,7 +633,17 @@ function readKnowledgeSSOT() {
  *     bằng cách thường được đúng 0 ký tự trên 13 trang, tức là ảnh chụp chứ
  *     không có lớp văn bản.
  */
-export const TEP_KICH_BAN = "kich-ban-ban-hang.md";
+/**
+ * Các file kịch bản bán hàng do người soạn, trong thư mục dự án.
+ *
+ * Danh sách chứ không phải một tên: mỗi lần chủ đầu tư đưa thêm một kịch bản là
+ * thêm một dòng ở đây, khỏi phải sửa logic. Tất cả đều đã được đối chiếu và sửa
+ * số liệu trước khi đưa vào — xem phần chú thích cuối mỗi file.
+ */
+export const CAC_TEP_KICH_BAN = [
+  { tep: "kich-ban-ban-hang.md", ten: "Kịch bản tư vấn 15 phút — Cosmo Gen 2" },
+  { tep: "hoi-thoai-mau.md", ten: "Hội thoại mẫu tại nhà bán hàng — Cosmo Gen 2" },
+];
 
 /**
  * Nạp kịch bản bán hàng do người soạn, trong THƯ MỤC DỰ ÁN.
@@ -646,17 +656,22 @@ export const TEP_KICH_BAN = "kich-ban-ban-hang.md";
  * lên thành hai ba bản trong prompt.
  */
 function napKichBan() {
-  taiLieuBanHang = taiLieuBanHang.filter(d => d.nguon !== TEP_KICH_BAN);
-  try {
-    const chu = fs.readFileSync(path.join(import.meta.dirname, TEP_KICH_BAN), "utf-8")
-      .replace(/<!--[\s\S]*?-->/g, "").trim();
-    if (!chu) return;
-    taiLieuBanHang.push({ ten: "Kịch bản tư vấn 15 phút — Cosmo Gen 2", chu, nguon: TEP_KICH_BAN });
-    // In kèm TỔNG số tài liệu trong rổ: napKichBan chạy lại mỗi lần sửa file, và
-    // con số này là cách nhìn thấy ngay nếu phép gỡ-trước-khi-nạp hỏng và kịch
-    // bản bị chất chồng thành nhiều bản trong prompt.
-    console.log(`📄  Kịch bản bán hàng: ${chu.length.toLocaleString()} ký tự (rổ tài liệu: ${taiLieuBanHang.length} mục)`);
-  } catch { /* chưa có file thì thôi */ }
+  const dangGiu = new Set(CAC_TEP_KICH_BAN.map(k => k.tep));
+  taiLieuBanHang = taiLieuBanHang.filter(d => !dangGiu.has(d.nguon));
+  for (const k of CAC_TEP_KICH_BAN) {
+    try {
+      // Bỏ phần <!-- --> trước khi nạp: đó là ghi chú cho NGƯỜI sửa file — nguồn
+      // gốc, danh sách chỗ đã sửa và vì sao — không phải nội dung cho máy đọc.
+      const chu = fs.readFileSync(path.join(import.meta.dirname, k.tep), "utf-8")
+        .replace(/<!--[\s\S]*?-->/g, "").trim();
+      if (!chu) continue;
+      taiLieuBanHang.push({ ten: k.ten, chu, nguon: k.tep });
+      // In kèm TỔNG số tài liệu trong rổ: napKichBan chạy lại mỗi lần sửa file, và
+      // con số này là cách nhìn thấy ngay nếu phép gỡ-trước-khi-nạp hỏng và kịch
+      // bản bị chất chồng thành nhiều bản trong prompt.
+      console.log(`📄  ${k.tep}: ${chu.length.toLocaleString()} ký tự (rổ tài liệu: ${taiLieuBanHang.length} mục)`);
+    } catch { /* chưa có file thì thôi */ }
+  }
 }
 
 function readKnowledgeDuAn() {
@@ -1479,6 +1494,12 @@ viết lệnh cấm — đưa thẳng câu nói an toàn để sales dùng thay.
 Rút ý từ TÀI LIỆU BÁN HÀNG bên dưới, lời do người trong nghề viết. Không có gì
 hợp thì để "" — thà trống còn hơn nhắc sai làm sales nói hớ.
 
+ĐỪNG THÊM CHI TIẾT KỸ THUẬT KHÔNG CÓ TRONG TÀI LIỆU. Viết cho trôi câu rất dễ
+kéo theo một chi tiết nghe hợp lý mà không ai kiểm: bắt được thật một lần —
+"camera lưu trữ ngay vào đám mây", trong khi tài liệu chỉ nói camera nối vào app
+điện thoại. Sales đọc lên là hứa một tính năng có thể không tồn tại. Thiếu thông
+tin thì nói ít lại, đừng đắp thêm.
+
 Trả về CHỈ MỘT khối JSON, không markdown:
 {"answer":"...","topic":"tên topic hoặc null","showImages":true|false,"images":["đường/dẫn/file.jpg"],"outOfScope":false,"goiY":"- ý 1\n- ý 2"}
 
@@ -1876,7 +1897,8 @@ async function startServer() {
    * khiến không ai buồn duyệt nữa.
    */
   {
-    const canh = [TEP_KIEN_THUC, TEP_KICH_BAN, TEP_SLOGAN].map(t => path.join(import.meta.dirname, t));
+    const canh = [TEP_KIEN_THUC, TEP_SLOGAN, ...CAC_TEP_KICH_BAN.map(k => k.tep)]
+      .map(t => path.join(import.meta.dirname, t));
     let hen: ReturnType<typeof setTimeout> | undefined;
     chokidar.watch(canh, { ignoreInitial: true }).on("all", (_su, fp) => {
       // Trình soạn thảo hay ghi làm nhiều nhịp; gom lại rồi nạp một lần.
