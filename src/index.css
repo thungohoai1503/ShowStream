@@ -639,11 +639,15 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 .bc3-grid {
   flex: 1 1 auto;
   display: grid;
-  /* Lưới 9 ô hẹp bớt 20% bề ngang (1.15 → 0.92fr), phần lấy ra dồn hết sang cột
-     nhắc bài (1.5 → 1.73fr). Tổng giữ nguyên 3.27 nên cột ảnh bên phải không
-     đổi. Lý do: lưới ô thường chỉ đầy 3/9 khi khách hỏi về một chủ đề, phần lớn
-     bề ngang của nó là ô đen; còn nhắc bài mới là thứ sales đọc. */
-  grid-template-columns: 0.92fr 1.73fr 0.62fr;
+  /* Hai lượt thu hẹp, cả hai đều dồn sang cột nhắc bài. Tổng luôn giữ 3.27 nên
+     mỗi lần chỉ có đúng một cột nhả chỗ ra:
+       lưới 9 ô  1.15 → 0.92fr   (-20%)
+       cột ảnh   0.62 → 0.496fr  (-20%)
+       nhắc bài  1.5  → 1.854fr  (nhận cả hai phần)
+     Lý do: lưới ô thường chỉ đầy 3/9 nên phần lớn bề ngang là ô đen; còn ảnh
+     bên phải chỉ để sales biết khách đang nhìn tấm nào, không phải để ngắm —
+     khách mới là người xem ảnh, trên màn TV. Nhắc bài mới là thứ sales đọc. */
+  grid-template-columns: 0.92fr 1.854fr 0.496fr;
   gap: 0.9rem;
   padding: 0.9rem;
   min-height: 0;              /* cho phép ba cột tự cuộn thay vì đẩy tràn trang */
@@ -737,9 +741,10 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 }
 /* Chữ nhắc bài to hơn hẳn chỗ khác: sales liếc chứ không đọc, và liếc từ khoảng
    cách đứng nói chuyện với khách chứ không phải ngồi sát màn hình. */
-/* 1.12 → 1.68rem, to gấp rưỡi. Sales liếc từ khoảng cách đứng nói chuyện với
-   khách chứ không ngồi sát màn, nên chữ nhắc bài là chỗ đáng to nhất màn này. */
-.bc3-nhac-dong { margin: 0 0 0.7rem; font-size: 1.68rem; line-height: 1.5; }
+/* 1.12 → 1.68 → 2.52rem: hai lượt gấp rưỡi, tổng cộng to gấp 2,25 lần bản đầu.
+   Sales liếc từ khoảng cách đứng nói chuyện với khách chứ không ngồi sát màn,
+   nên chữ nhắc bài là chỗ đáng to nhất màn này. */
+.bc3-nhac-dong { margin: 0 0 0.85rem; font-size: 2.52rem; line-height: 1.4; }
 .bc3-nhac-cho { margin: 0; opacity: 0.45; font-size: 0.95rem; }
 
 .bc3-loi-noi {
