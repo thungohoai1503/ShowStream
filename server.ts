@@ -1714,6 +1714,27 @@ async function startServer() {
     const kt = taiLieuBanHang.reduce((s, d) => s + d.chu.length, 0);
     console.log(`📄  Tài liệu bán hàng: ${taiLieuBanHang.length} file, ${kt.toLocaleString()} ký tự`);
   }
+  /**
+   * Kịch bản bán hàng do người soạn, nằm trong THƯ MỤC DỰ ÁN.
+   *
+   * Vào cùng rổ taiLieuBanHang chứ không vào knowledgeBase: đây là LỜI để nói,
+   * không phải sự kiện để tra. Prompt tách hai mục riêng, và phần nhắc bài cho
+   * sales rút từ mục tài liệu bán hàng.
+   *
+   * Không đặt trong SSOT được vì ổ G: chỉ đọc. Cũng đúng hơn về bản chất: bản
+   * này đã SỬA số liệu so với bản gốc, nên nó là tài sản của dự án phần mềm,
+   * đi theo mã và theo git.
+   */
+  {
+    const fpKB = path.join(import.meta.dirname, "kich-ban-ban-hang.md");
+    try {
+      const chu = fs.readFileSync(fpKB, "utf-8").replace(/<!--[\s\S]*?-->/g, "").trim();
+      if (chu) {
+        taiLieuBanHang.push({ ten: "Kịch bản tư vấn 15 phút — Cosmo Gen 2", chu, nguon: "kich-ban-ban-hang.md" });
+        console.log(`📄  Kịch bản bán hàng: ${chu.length.toLocaleString()} ký tự`);
+      }
+    } catch { /* chưa có file thì thôi */ }
+  }
   loadCache();
   loadKnowledgeBase();
   rebuild();
