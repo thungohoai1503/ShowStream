@@ -67,6 +67,23 @@ function cornerIsLight(img: HTMLImageElement): boolean {
   }
 }
 
+/**
+ * Đúng những phím mà bảng điều khiển có xử lý — xem hàm bắt phím trong App.
+ *
+ * Cần một danh sách đóng vì màn chiếu CHUYỂN TIẾP phím rồi gọi preventDefault.
+ * Chuyển tiếp tất tật thì nuốt luôn phím của trình duyệt: F11 không bung được
+ * toàn màn hình, F5 không tải lại. Người dùng báo đúng lỗi này.
+ *
+ * Sửa danh sách ở đây thì nhớ sửa cả hàm xử lý — hai chỗ lệch nhau thì phím bấm
+ * ở màn chiếu sẽ im lặng không ăn, mà chẳng có gì báo vì sao.
+ */
+function laPhimCuaUngDung(k: string): boolean {
+  return /^[0-9]$/.test(k)
+    || k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown"
+    || k === " " || k === "p" || k === "P"
+    || k === "Insert" || k === "Home" || k === "End";
+}
+
 export default function App() {
   const dg = useDeepgram();
   const topics = useTopics();
@@ -590,6 +607,11 @@ export default function App() {
     if (vaiTro === "tv") {
       const chuyen = (e: KeyboardEvent) => {
         if (e.key === "Escape") return;        // Escape là để thoát chính cửa sổ này
+        // Có Ctrl/Alt/Cmd là phím của trình duyệt hay hệ điều hành, không phải của
+        // ứng dụng: Ctrl+1 chuyển tab Chrome, Alt+Tab đổi cửa sổ.
+        if (e.ctrlKey || e.altKey || e.metaKey) return;
+        // Phím lạ thì để yên cho trình duyệt — F11 bung toàn màn hình, F5 tải lại.
+        if (!laPhimCuaUngDung(e.key)) return;
         kenhRef.current?.gui({ loai: "phim", key: e.key });
         e.preventDefault();
       };
