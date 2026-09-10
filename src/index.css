@@ -651,27 +651,32 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 .bc3-grid {
   flex: 1 1 auto;
   display: grid;
-  /* Hai lượt thu hẹp, cả hai đều dồn sang cột nhắc bài. Tổng luôn giữ 3.27 nên
-     mỗi lần chỉ có đúng một cột nhả chỗ ra:
-       lưới 9 ô  1.15 → 0.92fr   (-20%)
-       cột ảnh   0.62 → 0.496fr  (-20%)
-       nhắc bài  1.5  → 1.854fr  (nhận cả hai phần)
-     Lý do: lưới ô thường chỉ đầy 3/9 nên phần lớn bề ngang là ô đen; còn ảnh
-     bên phải chỉ để sales biết khách đang nhìn tấm nào, không phải để ngắm —
-     khách mới là người xem ảnh, trên màn TV. Nhắc bài mới là thứ sales đọc. */
-  grid-template-columns: 0.92fr 1.854fr 0.496fr;
+  /* CÒN HAI CỘT. Cột "khách đang xem" đã bỏ: nó chỉ để sales biết khách đang
+     nhìn tấm nào, mà ô đang chiếu trong lưới 9 ô đã nói đúng điều đó rồi — nay
+     còn viền đỏ dày nên nhìn ra ngay từ xa.
+
+     Cột lưới dùng `auto`, tức rộng đúng bằng thứ nó chứa. Lưới tự tính bề ngang
+     từ CHIỀU CAO (xem .bc3-luoi), nên `auto` là cách để cột co theo nó thay vì
+     áp một tỷ lệ cứng. Cột nhắc bài lấy hết phần còn lại. */
+  grid-template-columns: auto 1fr;
   gap: 0.9cqw;
   padding: 0.9cqw;
-  min-height: 0;              /* cho phép ba cột tự cuộn thay vì đẩy tràn trang */
+  min-height: 0;              /* cho phép hai cột tự cuộn thay vì đẩy tràn trang */
 }
 
-/* ── Cột trái: lưới 9 ô ── */
+/* ── Cột trái: lưới 9 ô VUÔNG ──
+   aspect-ratio 1 cộng height 100%: lưới cao bằng khung rồi tự suy ra bề ngang
+   đúng bằng chiều cao. Ba hàng ba cột chia đều một hình vuông, khoảng hở dọc và
+   ngang bằng nhau, nên mỗi ô cũng vuông — không cần đặt aspect-ratio cho từng ô
+   và cũng không phải tính tay theo cỡ màn. */
 .bc3-luoi {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
   gap: 0.6cqw;
   min-height: 0;
+  height: 100%;
+  aspect-ratio: 1;
 }
 .bc3-o {
   position: relative;
@@ -684,27 +689,28 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   min-height: 0;
 }
 .bc3-o img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.bc3-o.khoi-0 { border-color: #eab308; }   /* cùng bảng màu với dải thumbnail cũ */
-.bc3-o.khoi-1 { border-color: #60a5fa; }
-.bc3-o.khoi-2 { border-color: #4ade80; }
-/* Ô đang chiếu: sáng lên bằng quầng, KHÔNG đổi màu viền — màu viền là mã của
-   nhóm chủ đề, đổi nó đi là mất luôn ý nghĩa số đang gắn với chủ đề nào. */
-.bc3-o.dang-chieu { box-shadow: 0 0 0 3px rgba(255,255,255,0.85), 0 0 1.2cqw rgba(255,255,255,0.35); }
-.bc3-o.trong { border-color: rgba(255,255,255,0.09); cursor: default; }
+
+/* Viền màu theo nhóm chủ đề đã BỎ. Nay chỉ còn đúng một thứ có viền là ô đang
+   chiếu, nên nhìn vào lưới là biết ngay khách đang xem tấm nào — không phải lọc
+   qua ba màu vàng/lam/lục nữa. Số 1-9 vẫn nói được ảnh thuộc nhóm nào. */
+.bc3-o.dang-chieu { border-color: #ef4444; border-width: 0.35cqw; }
+.bc3-o.trong { cursor: default; }
 
 .bc3-so {
   position: absolute;
   left: 0.35cqw;
   top: 0.3cqw;
-  min-width: 1.35cqw;
-  padding: 0.05cqw 0.35cqw;
-  border-radius: 0.3cqw;
-  background: rgba(0, 0, 0, 0.68);
+  min-width: 3.4cqw;
+  padding: 0.05cqw 0.6cqw;
+  border-radius: 0.4cqw;
+  /* Nền mờ 0.5 — nhạt hơn trước để không đè lên ảnh, nhưng số đã to gấp 2,5 lần
+     nên vẫn đọc rõ. */
+  background: rgba(0, 0, 0, 0.5);
   color: #fff;
-  font-size: 0.95cqw;
+  font-size: 2.375cqw;        /* 0.95 × 2.5 */
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 1.5;
+  line-height: 1.3;
 }
 .bc3-o.trong .bc3-so { background: none; color: rgba(255,255,255,0.22); }
 
@@ -787,41 +793,6 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 .bc3-loi-dong { margin: 0 0 0.2cqw; font-size: 0.82cqw; opacity: 0.6; line-height: 1.45; }
 .bc3-loi-dong.tam { opacity: 0.32; font-style: italic; }
 
-/* ── Cột phải: ảnh khách đang xem ── */
-.bc3-anh {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45cqw;
-  min-height: 0;
-}
-.bc3-anh-nhan {
-  color: rgba(255, 255, 255, 0.45);
-  font-size: 0.7cqw;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.bc3-anh-khung {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.55cqw;
-  background: rgba(255, 255, 255, 0.04);
-  overflow: hidden;
-}
-/* contain chứ không cover: đây là bản xem trước của màn TV, cắt xén đi thì sales
-   tưởng khách đang thấy khung khác với khung thật. */
-.bc3-anh-khung img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.bc3-anh-trong { opacity: 0.28; font-size: 0.85cqw; }
-.bc3-dem {
-  flex: 0 0 auto;
-  text-align: center;
-  opacity: 0.55;
-  font-size: 0.85cqw;
-  font-variant-numeric: tabular-nums;
-}
 
 /* Ở bố cục ba cột, dải cảnh báo KHÔNG được nổi đè lên nội dung: chỗ nó rơi vào
    đúng là khung nhắc bài — thứ sales đang đọc để nói. Đo được: chụp màn hình
@@ -890,3 +861,17 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   padding: 0.5cqw 1.2cqw;
   border-radius: 0.6cqw;
 }
+
+/* Nút micro trên màn sale — một nút, hai trạng thái phân biệt bằng MÀU NỀN.
+   Xanh khi đang nghe, đỏ khi tắt tiếng. Đè cả :hover, nếu không thì rê chuột
+   qua là nền xám của .btn thắng và mất luôn tín hiệu màu. */
+.dashboard.bc3 .nut-mic {
+  min-width: 7cqw;
+  font-weight: 600;
+  color: #fff;
+  border-color: transparent;
+}
+.dashboard.bc3 .nut-mic.dang-nghe,
+.dashboard.bc3 .nut-mic.dang-nghe:hover { background: #16a34a; border-color: #16a34a; }
+.dashboard.bc3 .nut-mic.dang-tat,
+.dashboard.bc3 .nut-mic.dang-tat:hover { background: #dc2626; border-color: #dc2626; }

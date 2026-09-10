@@ -1025,14 +1025,17 @@ export default function App() {
             <span className={`status-dot ${dg.connected ? "on" : ""}`} />
           </div>
           <div className="header-right">
+            {/* MỘT nút cho micro, hai trạng thái tự nói ra bằng màu:
+                xanh = đang nghe, đỏ = đang tắt tiếng. Trước đây là hai nút
+                "Lắng nghe" và "Tạm dừng" nằm cạnh nhau, sales phải đọc chữ mới
+                biết đang ở trạng thái nào; nay liếc màu là đủ.
+                Phím tắt vẫn như cũ: Enter bật, Delete tắt. */}
             <button
-              className={`btn mic-btn ${dg.listening ? "active" : ""}`}
+              className={`btn nut-mic ${dg.listening ? "dang-nghe" : "dang-tat"}`}
               onClick={dg.listening ? dg.stopListening : dg.startListening}
+              title={dg.listening ? "Đang nghe — bấm hoặc Delete để tắt" : "Đang tắt — bấm hoặc Enter để nghe"}
             >
-              {dg.listening ? "Dừng" : "Lắng nghe"}
-            </button>
-            <button className={`btn sm ${autoSlide ? "active" : ""}`} onClick={() => setAutoSlide(!autoSlide)}>
-              {autoSlide ? "Tạm dừng" : "Chạy tiếp"}
+              {dg.listening ? "listening" : "mute"}
             </button>
             <button className="btn" onClick={toggleTV}>TV Mode</button>
           </div>
@@ -1089,7 +1092,16 @@ export default function App() {
             <div className="bc3-nhac">
               <div className="bc3-nhac-nhan">Nhắc bài — chỉ bạn thấy</div>
               {latestAnalysis?.goiY && !latestAnalysis?.outOfScope ? (
-                latestAnalysis.goiY.split("\n").filter(Boolean).map((d, i) => (
+                /**
+                 * CHẶN CỨNG 3 Ý. Lệnh sinh nhắc bài đã ghi "1 đến 3 dòng", nhưng
+                 * bắt được máy trả về 4 ý — và ý thứ tư tràn khỏi khung, sales
+                 * phải cuộn mới thấy, mà giữa lúc tiếp khách thì không ai cuộn.
+                 *
+                 * Bố cục chỉ chứa được 3 ý ở mọi cỡ màn (mỗi ý tối đa 3 dòng),
+                 * nên giới hạn phải nằm ở đây chứ không thể chỉ trông vào việc
+                 * máy nghe lời.
+                 */
+                latestAnalysis.goiY.split("\n").filter(Boolean).slice(0, 3).map((d, i) => (
                   <p key={i} className="bc3-nhac-dong">{d.replace(/^[-•*]\s*/, "")}</p>
                 ))
               ) : (
@@ -1110,18 +1122,9 @@ export default function App() {
             </div>
           </section>
 
-          {/* ── Cột phải: ảnh khách đang xem ── */}
-          <section className="bc3-anh">
-            <div className="bc3-anh-nhan">Khách đang xem</div>
-            <div className="bc3-anh-khung">
-              {currentImage
-                ? <img src={`/images/${encodeURI(currentImage)}`} alt={currentTopicName} />
-                : <span className="bc3-anh-trong">Chưa có ảnh</span>}
-            </div>
-            {displayTopic && displayTopic.images.length > 0 && (
-              <div className="bc3-dem">{slideIdx + 1}/{displayTopic.images.length}</div>
-            )}
-          </section>
+          {/* Cột "Khách đang xem" đã BỎ. Nó chỉ để sales biết khách đang nhìn
+              tấm nào — mà ô đang chiếu trong lưới 9 ô nói đúng điều đó, nay còn
+              viền đỏ dày nên nhận ra ngay. Bỏ đi thì nhắc bài rộng thêm. */}
         </div>
       </div>
     );
@@ -1276,7 +1279,9 @@ export default function App() {
                       thấy" là câu nói với sales, ở đây thành sai. Admin xem để
                       biết máy đang mách sales điều gì. */}
                   <div className="nhac-bai-nhan">Nhắc bài đang gợi cho sale</div>
-                  {latestAnalysis.goiY.split("\n").map((d, i) => (
+                  {/* Cắt 3 ý như bên màn sale, để admin thấy ĐÚNG thứ sales
+                      thấy — lệch nhau thì admin theo dõi cái không có thật. */}
+                  {latestAnalysis.goiY.split("\n").filter(Boolean).slice(0, 3).map((d, i) => (
                     <p key={i} className="nhac-bai-dong">{d.replace(/^[-•*]\s*/, "")}</p>
                   ))}
                 </div>
