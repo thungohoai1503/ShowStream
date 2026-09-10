@@ -717,12 +717,15 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 }
 .bc3-ten { margin: 0; font-size: 1.5cqw; line-height: 1.25; }
 .bc3-sosanh { margin: 0; opacity: 0.75; font-size: 0.9cqw; }
+/* Câu trả lời của máy, chỉ hiện ở màn sale — khách không thấy.
+   1 → 1.2cqw theo yêu cầu. Vẫn nhỏ hơn nhắc bài (2.52cqw) và đó là chủ ý: sales
+   ĐỌC câu trả lời để nắm số liệu, nhưng thứ sales NÓI ra là phần nhắc bài. */
 .bc3-tra-loi {
   margin: 0;
   padding: 0.6cqw 0.75cqw;
   border-radius: 0.5cqw;
   background: rgba(255, 255, 255, 0.06);
-  font-size: 1cqw;
+  font-size: 1.2cqw;
   line-height: 1.55;
 }
 .bc3-ngoai-pham-vi {
