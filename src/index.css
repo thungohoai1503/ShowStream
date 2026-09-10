@@ -882,3 +882,26 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 .dashboard.bc3 .nut-mic.dang-nghe:hover { background: #16a34a; border-color: #16a34a; }
 .dashboard.bc3 .nut-mic.dang-tat,
 .dashboard.bc3 .nut-mic.dang-tat:hover { background: #dc2626; border-color: #dc2626; }
+
+/* Đổi ảnh trong lưới 9 ô: xoá ảnh cũ rồi mới hiện ảnh mới, trọn 0,5 giây.
+   Tổng thời lượng phải khớp NHIP_DOI_ANH_LUOI trong App.tsx.
+
+   Hai lớp chồng nhau chứ không phải một ảnh nhấp nháy: nếu chỉ cho một thẻ ảnh
+   mờ đi rồi sáng lại thì lúc mờ đã là ẢNH MỚI rồi — mắt thấy một cái chớp chứ
+   không thấy ảnh cũ được dọn đi. Giữ ảnh cũ đè lên trên trong 0,2 giây đầu mới
+   ra đúng thứ tự: cũ biến mất, rồi mới hiện lên. */
+.bc3-anh-cu {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; object-fit: cover;
+  z-index: 1;
+  animation: bc3XoaAnhCu 0.2s ease-out forwards;
+}
+@keyframes bc3XoaAnhCu { from { opacity: 1; } to { opacity: 0; } }
+
+/* Chờ hết 0,2 giây xoá rồi mới bắt đầu hiện, 0,3 giây sau là xong — cộng lại
+   đúng 0,5. forwards + opacity 0 lúc đầu để nó không loé lên trước khi tới lượt. */
+.bc3-anh-moi {
+  opacity: 0;
+  animation: bc3HienAnhMoi 0.3s ease-in 0.2s forwards;
+}
+@keyframes bc3HienAnhMoi { from { opacity: 0; } to { opacity: 1; } }

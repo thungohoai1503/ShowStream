@@ -77,6 +77,13 @@ function cornerIsLight(img: HTMLImageElement): boolean {
  * Sửa danh sách ở đây thì nhớ sửa cả hàm xử lý — hai chỗ lệch nhau thì phím bấm
  * ở màn chiếu sẽ im lặng không ăn, mà chẳng có gì báo vì sao.
  */
+/**
+ * Đổi ảnh trong lưới 9 ô mất đúng ngần này. Phải KHỚP với thời lượng hiệu ứng
+ * .bc3-anh-cu / .bc3-anh-moi trong index.css — lệch thì hoặc ảnh cũ biến mất
+ * giữa chừng, hoặc nó nằm lại sau khi hiệu ứng đã xong.
+ */
+const NHIP_DOI_ANH_LUOI = 500;
+
 function laPhimCuaUngDung(k: string): boolean {
   return /^[0-9]$/.test(k)
     || k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown"
@@ -212,6 +219,16 @@ export default function App() {
   /** Phát hiện có cửa sổ điều khiển thứ hai đang tranh nhau lái TV */
   const [coBangThuHai, setCoBangThuHai] = useState(false);
   /**
+   * Ảnh CŨ của từng ô trong lưới 9 ô, giữ tạm 0,5 giây khi đổi chủ đề.
+   *
+   * Chủ đề mới đẩy chủ đề cũ ra khỏi băng, nên ba ô đổi ảnh cùng lúc. Không có
+   * bước đệm thì ba ô thay ngay trong một khung hình — mắt chỉ ghi nhận một cái
+   * giật, không kịp thấy đã đổi sang cái gì.
+   *
+   * Bảng "phím → ảnh cũ". Rỗng nghĩa là không có ô nào đang chuyển.
+   */
+  const [anhCu, setAnhCu] = useState<Record<number, string>>({});
+  /**
    * Lời nói và danh sách phân tích do màn sale đẩy sang — CHỈ màn admin dùng.
    *
    * Mic nằm ở màn sale, nên admin không tự nghe được gì. Muốn admin theo dõi
@@ -298,6 +315,43 @@ export default function App() {
    * số, mũi tên, slideshow), nên chỉ cần đổi nguồn ở đây là cả trang chạy theo.
    */
   const oAnh = useMemo(() => traiPhang(bang), [bang]);
+
+  /**
+   * Bắt lúc ô đổi ảnh, giữ ảnh cũ đúng 0,5 giây rồi dọn.
+   *
+   * So theo TỪNG Ô chứ không so cả băng: khách hỏi tiếp về cùng chủ đề thì băng
+   * vẫn đổi nhưng nhiều ô giữ nguyên ảnh, cho chúng nhấp nháy theo là thừa.
+   *
+   * Chốt thời gian ở một chỗ duy nhất: hằng số dưới đây phải khớp với thời lượng
+   * hiệu ứng trong CSS. Lệch nhau thì hoặc ảnh cũ biến mất giữa chừng, hoặc nó
+   * nằm lại sau khi hiệu ứng đã xong.
+   */
+  const anhCuTruocRef = useRef<Record<number, string>>({});
+  const henDoiAnhRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => {
+    if (khongLai) return;                       // chỉ màn sale có lưới 9 ô
+    const nay: Record<number, string> = {};
+    for (const o of oAnh) nay[o.phim] = o.anh;
+    const truoc = anhCuTruocRef.current;
+    const doi: Record<number, string> = {};
+    for (const [phim, anh] of Object.entries(truoc)) {
+      const p = Number(phim);
+      if (nay[p] && nay[p] !== anh) doi[p] = anh;   // ô này vừa đổi sang ảnh khác
+    }
+    anhCuTruocRef.current = nay;
+    if (!Object.keys(doi).length) return;
+    /**
+     * GỘP chứ không thay, và bộ đếm giờ nằm ở ref chứ không ở hàm dọn của effect.
+     *
+     * `bang` bị đặt hai lần liên tiếp khi có chủ đề mới. Bản đầu tôi để hẹn giờ
+     * trong hàm dọn: lần chạy thứ hai gọi dọn, hủy mất bộ đếm, rồi so với bảng
+     * ref đã cập nhật nên thấy 0 ô đổi và thoát sớm — bảng ảnh cũ bị ghi đè mất
+     * gần hết. Đo được: 8 ô đổi ảnh nhưng chỉ 2 ô chạy hiệu ứng.
+     */
+    setAnhCu(cu => ({ ...cu, ...doi }));
+    clearTimeout(henDoiAnhRef.current);
+    henDoiAnhRef.current = setTimeout(() => setAnhCu({}), NHIP_DOI_ANH_LUOI);
+  }, [oAnh, khongLai]);
   const displayTopic = useMemo(() => {
     if (!oAnh.length) return null;
     return {
@@ -1067,7 +1121,15 @@ export default function App() {
                     setAutoSlide(false);
                   }}
                 >
-                  <img src={`/images/${encodeURI(o.anh)}`} alt="" loading="lazy" />
+                  {/* Ảnh CŨ của đúng ô này, giữ lại để mờ dần đi trước khi ảnh
+                      mới hiện lên. Không giữ thì đổi chủ đề là ảnh thay ngay
+                      lập tức, mắt chỉ thấy một cái giật. */}
+                  {anhCu[phim] && anhCu[phim] !== o.anh && (
+                    <img key={`cu-${anhCu[phim]}`} src={`/images/${encodeURI(anhCu[phim])}`}
+                         alt="" className="bc3-anh-cu" />
+                  )}
+                  <img key={`moi-${o.anh}`} src={`/images/${encodeURI(o.anh)}`} alt="" loading="lazy"
+                       className={anhCu[phim] && anhCu[phim] !== o.anh ? "bc3-anh-moi" : ""} />
                   <span className="bc3-so">{phim}</span>
                 </button>
               );
