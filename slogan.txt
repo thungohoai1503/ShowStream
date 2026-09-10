@@ -2,161 +2,188 @@
 #
 # Một chủ đề đúng một slogan, một câu, không xuống dòng trong file.
 # TỐI ĐA 16 CHỮ. Dài hơn thì TV chỉ hiện 2 dòng rồi cắt cụt.
-# Chủ đề con để TRỐNG thì tự dùng slogan của mẫu nhà cha.
+# Chủ đề con để TRỐNG thì tự dùng slogan của chủ đề cha.
 # Dòng bắt đầu bằng # là ghi chú, máy bỏ qua.
 #
 # Sửa xong LƯU LẠI là server tự nhận, không phải khởi động lại.
-#
-# Câu dưới đây là gợi ý của máy — sửa hết cho ra giọng của công ty.
 
-# ═══════════ MẪU NHÀ CHÍNH — nên viết cho hết ═══════════
 
-[Cosmo Gen 2]
-Cosmo Gen 2 — không gian sống dành cho gia đình bạn.
-
-[Cosmo Gen 1]
-Cosmo Gen 1 — không gian sống dành cho gia đình bạn.
-
-[Fusion Gen 5]
-Fusion Gen 5 — không gian sống dành cho gia đình bạn.
-
-[Fusion Gen 4]
-Fusion Gen 4 — không gian sống dành cho gia đình bạn.
+# ═══════════ Cầu thang xoắn ═══════════
 
 [Cầu thang xoắn - thang xoắn]
-Cầu thang xoắn - thang xoắn — không gian sống dành cho gia đình bạn.
+Cầu thang xoắn của Fusion Gen 5 — một tác phẩm giữa lòng ngôi nhà.
 
-# ═══════════ CHỦ ĐỀ CON — để trống là kế thừa ═══════════
-#
-# 65 mục dưới đây đều đang trống. Chỉ điền khi muốn một câu
-# riêng cho đúng phòng đó, ví dụ bếp hay phòng ngủ master.
 
-[Cosmo Gen 2 - Tầng 1]
+# ═══════════ Cosmo Gen 1 ═══════════
 
-[Cosmo Gen 2 - Tầng 1 - garage]
-
-[Cosmo Gen 2 - Tầng 1 - phòng khách]
-
-[Cosmo Gen 2 - Tầng 4]
-
-[Cosmo Gen 2 - Tầng 4 - phòng tắm master]
-
-[Cosmo Gen 2 - Tầng 4 - phòng ngủ master]
-
-[Cosmo Gen 2 - Tầng 5]
-
-[Cosmo Gen 2 - Tầng 5 - phòng ngủ 2]
-
-[Cosmo Gen 2 - Tầng 5 - phòng tắm 2]
-
-[Cosmo Gen 2 - Tầng 5 - phòng ngủ 3]
-
-[Cosmo Gen 2 - Tầng 3]
-
-[Cosmo Gen 2 - Tầng 3 - bếp]
-
-[Cosmo Gen 2 - Tầng 3 - phòng ăn]
-
-[Cosmo Gen 2 - Tầng 2]
-
-[Cosmo Gen 2 - Tầng 2 - phòng tắm 1]
-
-[Cosmo Gen 2 - Tầng 2 - phòng ngủ ông bà]
-
-[Cosmo Gen 1 - Tầng 5]
-
-[Cosmo Gen 1 - Tầng 5 - terrace]
-
-[Cosmo Gen 1 - Tầng 4]
-
-[Cosmo Gen 1 - Tầng 4 - phòng tắm 2]
-
-[Cosmo Gen 1 - Tầng 4 - phòng ngủ 2]
-
-[Cosmo Gen 1 - Tầng 4 - phòng ngủ 1]
-
-[Cosmo Gen 1 - Tầng 2]
-
-[Cosmo Gen 1 - Tầng 2 - bếp và phòng ăn]
-
-[Cosmo Gen 1 - Tầng 3]
-
-[Cosmo Gen 1 - Tầng 3 - phòng ngủ master]
-
-[Cosmo Gen 1 - Tầng 3 - phòng tắm master]
+[Cosmo Gen 1]
+Cosmo thế hệ đầu: năm tầng, mặt tiền năm mét, sân thượng mở rộng.
 
 [Cosmo Gen 1 - Tầng 1]
+Garage và phòng khách cùng một tầng, đón khách ngay khi xe vừa dừng.
+
+[Cosmo Gen 1 - Tầng 2]
+Bếp và phòng ăn liền một mạch — nơi cả nhà tụ lại mỗi tối.
+
+[Cosmo Gen 1 - Tầng 3]
+Trọn một tầng cho phòng ngủ master và phòng tắm riêng.
+
+[Cosmo Gen 1 - Tầng 4]
+Hai phòng ngủ cho các con, thêm một phòng tắm dùng chung.
+
+[Cosmo Gen 1 - Tầng 5]
+Sân thượng mở rộng — khoảng trời riêng trên cao.
 
 [Cosmo Gen 1 - Tầng 1 - garage]
 
 [Cosmo Gen 1 - Tầng 1 - phòng khách]
 
-[Fusion Gen 5 - Tầng 3]
+[Cosmo Gen 1 - Tầng 2 - bếp và phòng ăn]
 
-[Fusion Gen 5 - Tầng 3 - phòng ăn]
+[Cosmo Gen 1 - Tầng 3 - phòng ngủ master]
 
-[Fusion Gen 5 - Tầng 3 - bếp]
+[Cosmo Gen 1 - Tầng 3 - phòng tắm master]
 
-[Fusion Gen 5 - Tầng 4]
+[Cosmo Gen 1 - Tầng 4 - phòng ngủ 1]
 
-[Fusion Gen 5 - Tầng 4 - sảnh master]
+[Cosmo Gen 1 - Tầng 4 - phòng ngủ 2]
 
-[Fusion Gen 5 - Tầng 4 - phòng tắm master]
+[Cosmo Gen 1 - Tầng 4 - phòng tắm 2]
 
-[Fusion Gen 5 - Tầng 4 - phòng ngủ master]
+[Cosmo Gen 1 - Tầng 5 - terrace]
 
-[Fusion Gen 5 - Tầng 5]
 
-[Fusion Gen 5 - Tầng 5 - phòng ngủ 2]
+# ═══════════ Cosmo Gen 2 ═══════════
 
-[Fusion Gen 5 - Tầng 5 - phòng tắm 2]
+[Cosmo Gen 2]
+Căn nhà sáng nhất của chúng tôi — sáu tầng, bốn phòng ngủ, mặt tiền năm mét.
 
-[Fusion Gen 5 - Tầng 5 - phòng học]
+[Cosmo Gen 2 - Tầng 1]
+Garage trong nhà, cách âm ngăn khói. Sảnh đón có lối đi riêng.
 
-[Fusion Gen 5 - Tầng 1]
+[Cosmo Gen 2 - Tầng 2]
+Một tầng riêng cho ông bà: sảnh riêng, phòng ngủ en-suite, mở ra mảng xanh.
 
-[Fusion Gen 5 - Tầng 1 - phòng khách]
+[Cosmo Gen 2 - Tầng 3]
+Đảo bếp thành quầy bar. Phòng ăn có góc riêng nhìn ra thiên nhiên.
 
-[Fusion Gen 5 - Tầng 1 - garage]
+[Cosmo Gen 2 - Tầng 4]
+Giếng trời bảy mét vuông. Phòng tắm năm sao, vì nhà bạn năm mét.
 
-[Fusion Gen 5 - Tầng 2]
+[Cosmo Gen 2 - Tầng 5]
+Hai phòng ngủ và một phòng tắm riêng — khoảng trời của các con.
 
-[Fusion Gen 5 - Tầng 2 - phòng tắm 1]
+[Cosmo Gen 2 - Tầng 1 - garage]
 
-[Fusion Gen 5 - Tầng 2 - phòng ngủ ông bà]
+[Cosmo Gen 2 - Tầng 1 - phòng khách]
 
-[Fusion Gen 5 - Tầng 6]
+[Cosmo Gen 2 - Tầng 2 - phòng ngủ ông bà]
 
-[Fusion Gen 5 - Tầng 6 - phòng thờ]
+[Cosmo Gen 2 - Tầng 2 - phòng tắm 1]
+
+[Cosmo Gen 2 - Tầng 3 - bếp]
+
+[Cosmo Gen 2 - Tầng 3 - phòng ăn]
+
+[Cosmo Gen 2 - Tầng 4 - phòng ngủ master]
+
+[Cosmo Gen 2 - Tầng 4 - phòng tắm master]
+
+[Cosmo Gen 2 - Tầng 5 - phòng ngủ 2]
+
+[Cosmo Gen 2 - Tầng 5 - phòng ngủ 3]
+
+[Cosmo Gen 2 - Tầng 5 - phòng tắm 2]
+
+
+# ═══════════ Fusion Gen 4 ═══════════
+
+[Fusion Gen 4]
+Thang biến hoá: mỗi tầng một cách sống, không tầng nào giống tầng nào.
 
 [Fusion Gen 4 - Tầng 1]
+Garage và phòng khách, lối vào riêng cho xe và cho người.
+
+[Fusion Gen 4 - Tầng 2]
+Bếp và phòng ăn trọn một tầng, chỗ cả nhà quây quần.
+
+[Fusion Gen 4 - Tầng 3]
+Phòng ngủ gia chủ có sảnh riêng và phòng tắm bên trong.
+
+[Fusion Gen 4 - Tầng 4]
+Hai phòng ngủ cho các con, chung một phòng tắm ngay bên cạnh.
+
+[Fusion Gen 4 - Tầng 5]
+Phòng thờ đặt trên cao, tách khỏi nhịp sinh hoạt hằng ngày.
 
 [Fusion Gen 4 - Tầng 1 - garage]
 
 [Fusion Gen 4 - Tầng 1 - phòng khách]
 
-[Fusion Gen 4 - Tầng 2]
-
 [Fusion Gen 4 - Tầng 2 - bếp]
 
 [Fusion Gen 4 - Tầng 2 - phòng ăn]
 
-[Fusion Gen 4 - Tầng 3]
+[Fusion Gen 4 - Tầng 3 - phòng ngủ master]
 
 [Fusion Gen 4 - Tầng 3 - phòng tắm master]
 
-[Fusion Gen 4 - Tầng 3 - phòng ngủ master]
-
 [Fusion Gen 4 - Tầng 3 - sảnh master]
-
-[Fusion Gen 4 - Tầng 4]
 
 [Fusion Gen 4 - Tầng 4 - phòng ngủ 1]
 
-[Fusion Gen 4 - Tầng 4 - phòng tắm 2]
-
 [Fusion Gen 4 - Tầng 4 - phòng ngủ 2]
 
-[Fusion Gen 4 - Tầng 5]
+[Fusion Gen 4 - Tầng 4 - phòng tắm 2]
 
 [Fusion Gen 4 - Tầng 5 - phòng thờ]
+
+
+# ═══════════ Fusion Gen 5 ═══════════
+
+[Fusion Gen 5]
+Sáu tầng, sáu chiếc thang khác nhau. Ngôi nhà không lặp lại chính nó.
+
+[Fusion Gen 5 - Tầng 1]
+Garage tách hẳn khỏi phòng khách, không còn mùi xe trong chỗ tiếp khách.
+
+[Fusion Gen 5 - Tầng 2]
+Tầng của ông bà: phòng ngủ riêng và phòng tắm ngay bên cạnh.
+
+[Fusion Gen 5 - Tầng 3]
+Bếp chiếm trọn một tầng — thông thoáng và sáng tuyệt vời.
+
+[Fusion Gen 5 - Tầng 4]
+Phòng ngủ gia chủ chiếm trọn tầng, phòng tắm nằm bên trong.
+
+[Fusion Gen 5 - Tầng 5]
+Phòng ngủ và phòng học cho con, phòng tắm tách riêng bên ngoài.
+
+[Fusion Gen 5 - Tầng 6]
+Phòng thờ trên tầng cao nhất — chỗ trang nghiêm nhất của ngôi nhà.
+
+[Fusion Gen 5 - Tầng 1 - garage]
+
+[Fusion Gen 5 - Tầng 1 - phòng khách]
+
+[Fusion Gen 5 - Tầng 2 - phòng ngủ ông bà]
+
+[Fusion Gen 5 - Tầng 2 - phòng tắm 1]
+
+[Fusion Gen 5 - Tầng 3 - bếp]
+
+[Fusion Gen 5 - Tầng 3 - phòng ăn]
+
+[Fusion Gen 5 - Tầng 4 - phòng ngủ master]
+
+[Fusion Gen 5 - Tầng 4 - phòng tắm master]
+
+[Fusion Gen 5 - Tầng 4 - sảnh master]
+
+[Fusion Gen 5 - Tầng 5 - phòng học]
+
+[Fusion Gen 5 - Tầng 5 - phòng ngủ 2]
+
+[Fusion Gen 5 - Tầng 5 - phòng tắm 2]
+
+[Fusion Gen 5 - Tầng 6 - phòng thờ]
