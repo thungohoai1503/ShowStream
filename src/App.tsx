@@ -81,7 +81,9 @@ function laPhimCuaUngDung(k: string): boolean {
   return /^[0-9]$/.test(k)
     || k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown"
     || k === " " || k === "p" || k === "P"
-    || k === "Insert" || k === "Home" || k === "End";
+    || k === "Insert" || k === "Home" || k === "End"
+    // Enter bật nghe, Delete tạm dừng nghe — bấm ở màn chiếu cũng phải về được sale
+    || k === "Enter" || k === "Delete";
 }
 
 export default function App() {
@@ -634,6 +636,28 @@ export default function App() {
         }
         return;
       }
+      /**
+       * Enter bật nghe, Delete tạm dừng nghe.
+       *
+       * Đặt TRƯỚC chốt "chưa có ảnh thì thoát": đầu buổi chưa ai nói gì nên chưa
+       * có ảnh nào, mà đó đúng là lúc sales cần bấm Enter để bắt đầu. Để sau
+       * chốt kia thì phím bật mic chỉ chạy khi đã có ảnh — tức là không bao giờ
+       * chạy được lần đầu.
+       *
+       * preventDefault cho Enter còn một tác dụng nữa: nếu sales vừa bấm chuột
+       * vào một nút nào đó thì nút ấy đang được chọn, Enter sẽ kích hoạt lại nó.
+       * Chặn đi thì Enter luôn có đúng một nghĩa là bật mic.
+       */
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (!dg.listening) { dg.startListening(); showToast("🎙 Đang lắng nghe"); }
+        return;
+      }
+      if (e.key === "Delete") {
+        e.preventDefault();
+        if (dg.listening) { dg.stopListening(); showToast("⏸ Đã tạm dừng nghe"); }
+        return;
+      }
       if (!displayTopic?.images.length) return;
       const len = displayTopic.images.length;
       if (e.key === "ArrowRight" || e.key === "ArrowDown") {
@@ -689,7 +713,8 @@ export default function App() {
       window.removeEventListener("keydown", h);
       boNghe?.();
     };
-  }, [activeTopic, tvMode, slideIdx, goToSlide, showToast, bang, oAnh]);
+  }, [activeTopic, tvMode, slideIdx, goToSlide, showToast, bang, oAnh,
+      dg.listening, dg.startListening, dg.stopListening]);
 
   const currentImage = displayTopic?.images[slideIdx];
 
@@ -1014,6 +1039,13 @@ export default function App() {
         </header>
 
         {dg.error && <div className="error-bar">{dg.error}</div>}
+
+        {/* Báo phím vừa bấm.
+            Trước đây khung này CHỈ có ở nhánh TV, nên mọi lời gọi showToast từ
+            màn sale đều rơi vào hư không — bấm phím 1-9 hay Enter đều không có
+            phản hồi nào. Bàn phím là cách sales điều khiển chính, im lặng thì
+            không biết máy có nhận không. */}
+        {keyToast && <div className="tv-key-toast bc3-toast">{keyToast}</div>}
 
         <div className="bc3-grid">
           {/* ── Cột trái: lưới 9 ô ── */}

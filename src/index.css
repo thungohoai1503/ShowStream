@@ -879,3 +879,14 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   font-size: 0.9cqw;
 }
 .dashboard.bc3 .canh-bao-hai-bang code { padding: 0.05cqw 0.35cqw; border-radius: 0.25cqw; }
+
+/* Báo phím trên màn SALE. Dùng chung lớp .tv-key-toast để khỏi chép lại hiệu
+   ứng, chỉ đè hai thứ: neo theo cả màn (position:fixed — .dashboard.bc3 không
+   phải khối định vị), và chữ nhỏ lại vì màn sale ngồi gần chứ không nhìn từ xa
+   như TV. */
+.bc3-toast {
+  position: fixed;
+  font-size: 1.4cqw;
+  padding: 0.5cqw 1.2cqw;
+  border-radius: 0.6cqw;
+}
