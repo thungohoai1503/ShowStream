@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDeepgram } from "./hooks/useDeepgram";
 import { useTopics } from "./hooks/useTopics";
 import type { Topic, Analysis } from "./types";
 import { MAX_DISPLAY_IMAGES, NHIP_DOI_ANH, CAC_NHIP_DOI_ANH, KHOA_NHIP } from "../shared-config";
 import { LogoShowStream } from "./LogoShowStream";
 import { kenhMan, type KenhMan } from "./kenh-man";
-import { themNhom, dungBangMoi, traiPhang, tachTheoMau, ANH_MOI_NHOM, timTheoPhim, type NhomAnh } from "../topic-reel";
+import { themNhom, dungBangMoi, traiPhang, tachTheoMau, ANH_MOI_NHOM, SO_NHOM_TOI_DA, soPhim, timTheoPhim, type NhomAnh } from "../topic-reel";
 
 // MAX_DISPLAY_IMAGES lấy từ shared-config.ts — server dùng chung đúng số này,
 // khai báo hai nơi thì sửa một bên là lệch âm thầm
@@ -326,17 +326,20 @@ export default function App() {
    * hiệu ứng trong CSS. Lệch nhau thì hoặc ảnh cũ biến mất giữa chừng, hoặc nó
    * nằm lại sau khi hiệu ứng đã xong.
    */
-  const anhCuTruocRef = useRef<Record<number, string>>({});
+  const anhCuTruocRef = useRef<Record<number, { anh: string; ten: string }>>({});
   const henDoiAnhRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     if (khongLai) return;                       // chỉ màn sale có lưới 9 ô
-    const nay: Record<number, string> = {};
-    for (const o of oAnh) nay[o.phim] = o.anh;
+    const nay: Record<number, { anh: string; ten: string }> = {};
+    for (const o of oAnh) nay[o.phim] = { anh: o.anh, ten: o.ten };
     const truoc = anhCuTruocRef.current;
     const doi: Record<number, string> = {};
-    for (const [phim, anh] of Object.entries(truoc)) {
+    for (const [phim, cu] of Object.entries(truoc)) {
       const p = Number(phim);
-      if (nay[p] && nay[p] !== anh) doi[p] = anh;   // ô này vừa đổi sang ảnh khác
+      // Chỉ mờ-chéo khi ô vẫn thuộc CÙNG chủ đề mà đổi ảnh. Chủ đề mới thì cả
+      // hàng trượt vào từ trên (xem băng chuyền bên dưới) — mờ-chéo thêm nữa là
+      // hai hiệu ứng chồng lên nhau trên cùng một ô.
+      if (nay[p] && nay[p].ten === cu.ten && nay[p].anh !== cu.anh) doi[p] = cu.anh;
     }
     anhCuTruocRef.current = nay;
     if (!Object.keys(doi).length) return;
@@ -352,6 +355,100 @@ export default function App() {
     clearTimeout(henDoiAnhRef.current);
     henDoiAnhRef.current = setTimeout(() => setAnhCu({}), NHIP_DOI_ANH_LUOI);
   }, [oAnh, khongLai]);
+
+  /**
+   * Lưới 9 ô xếp theo BĂNG CHUYỀN: mỗi hàng là một chủ đề, mới nhất ở trên cùng.
+   *
+   * Số vẫn là nhãn gắn với nhóm (xem topic-reel.ts) và nằm TRONG ô, nên khi hàng
+   * tụt xuống thì số tụt theo — phím 4 vẫn là bếp dù bếp đã xuống hàng giữa. Đổi
+   * lại, hàng trên cùng không phải lúc nào cũng là 1 2 3.
+   *
+   * Khối số chưa nhóm nào giữ thì thành hàng trống, xếp dưới cùng.
+   */
+  const hangLuoi = useMemo(() => {
+    const dangDung = new Set(bang.map(n => n.khoi));
+    const khoiTrong = Array.from({ length: SO_NHOM_TOI_DA }, (_, k) => k).filter(k => !dangDung.has(k));
+    return [
+      ...bang.map(n => ({ khoa: `nhom:${n.ten}`, khoi: n.khoi })),
+      ...khoiTrong.map(k => ({ khoa: `trong:${k}`, khoi: k })),
+    ];
+  }, [bang]);
+  const chuKyHang = hangLuoi.map(h => h.khoa).join("|");
+
+  /**
+   * Cho các hàng TRƯỢT tới chỗ mới thay vì nhảy (kỹ thuật FLIP).
+   *
+   * React đã đặt hàng vào vị trí mới trước khi hàm này chạy; ở đây chỉ đo độ
+   * lệch so với lần vẽ trước rồi cho hàng chạy từ chỗ cũ về chỗ mới:
+   *   - hàng còn giữ: trượt từ vị trí cũ xuống (hoặc lên, nếu chủ đề cũ được hỏi lại);
+   *   - hàng mới ở trên cùng: trượt vào từ phía trên khung;
+   *   - hàng bị đẩy ra: React đã gỡ nó, nên vẽ lại một BẢN SAO ở chỗ cũ, cho nó
+   *     trượt xuống rồi mờ đi. Bản sao nằm ở lớp riêng dưới các hàng thật, React
+   *     không quản lớp đó nên thêm/bớt con trong đó không đụng tới cây của React.
+   * Thay trọn cả băng (lệnh so sánh) thì không có hàng nào để trượt theo — khi đó
+   * chỉ mờ cũ, hiện mới.
+   *
+   * Nhớ THỨ TỰ hàng chứ không nhớ toạ độ điểm ảnh. Ba hàng luôn cách đều nhau,
+   * nên độ lệch = (thứ tự cũ − thứ tự mới) × bước một hàng, với bước đo ngay lúc
+   * trượt. Bản đầu nhớ toạ độ: đổi cỡ cửa sổ (kéo sang màn 27", bấm F11) giữa
+   * hai câu hỏi là toạ độ cũ sai hết, hàng nhảy sai quãng — đo được hàng 7-8-9
+   * đứng yên mà vẫn bị cho trượt 454px.
+   */
+  const hangRef = useRef(new Map<string, HTMLElement>());
+  const thuTuHangRef = useRef(new Map<string, number>());
+  const lopRoiRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const hang = hangRef.current;
+    const truoc = thuTuHangRef.current;
+    const nay = new Map(hangLuoi.filter(h => hang.get(h.khoa)?.isConnected).map((h, i) => [h.khoa, i]));
+    thuTuHangRef.current = nay;
+
+    const lop = lopRoiRef.current;
+    const tatHieuUng = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (lop && truoc.size && nay.size && !tatHieuUng) {
+      lop.replaceChildren();                     // dọn bản sao của lượt trước còn dở
+      const mau = hang.get(hangLuoi[0].khoa)!;
+      const cao = mau.offsetHeight;
+      const buoc = cao + (parseFloat(getComputedStyle(mau.parentElement!).rowGap) || 0);
+      const conGiu = [...nay.keys()].some(k => truoc.has(k));
+      const nhip = { duration: NHIP_DOI_ANH_LUOI, easing: "cubic-bezier(.4,0,.2,1)" };
+
+      nay.forEach((i, khoa) => {
+        const el = hang.get(khoa)!;
+        el.getAnimations().forEach(a => a.cancel());
+        const cu = truoc.get(khoa);
+        if (cu !== undefined) {
+          if (cu === i) return;
+          // Hàng đi LÊN (chủ đề cũ được hỏi lại) vượt qua các hàng khác → nổi lên trên
+          if (cu > i) { el.style.zIndex = "2"; }
+          el.animate([{ transform: `translateY(${(cu - i) * buoc}px)` }, { transform: "none" }], nhip)
+            .finished.then(() => { el.style.zIndex = ""; }, () => { el.style.zIndex = ""; });
+        } else if (conGiu && i === 0) {
+          el.animate([{ transform: `translateY(${-buoc}px)` }, { transform: "none" }], nhip);
+        } else {
+          el.animate([{ opacity: 0 }, { opacity: 1 }], nhip);
+        }
+      });
+
+      truoc.forEach((i, khoa) => {
+        if (nay.has(khoa)) return;
+        const goc = hang.get(khoa);
+        if (!goc) return;
+        const banSao = goc.cloneNode(true) as HTMLElement;
+        banSao.querySelectorAll(".dang-chieu").forEach(e => e.classList.remove("dang-chieu"));
+        Object.assign(banSao.style, { position: "absolute", left: "0", right: "0", top: `${i * buoc}px`, height: `${cao}px` });
+        lop.append(banSao);
+        banSao.animate(
+          conGiu
+            ? [{ transform: "none", opacity: 1 }, { transform: `translateY(${buoc}px)`, opacity: 0 }]
+            : [{ opacity: 1 }, { opacity: 0 }],
+          { ...nhip, fill: "forwards" },
+        ).finished.then(() => banSao.remove(), () => banSao.remove());
+      });
+    }
+    // Hàng đã gỡ khỏi trang thì thôi giữ tham chiếu (chỉ cần tới lúc sao chép ở trên)
+    hang.forEach((el, khoa) => { if (!el.isConnected) hang.delete(khoa); });
+  }, [chuKyHang]);
   const displayTopic = useMemo(() => {
     if (!oAnh.length) return null;
     return {
@@ -1055,9 +1152,8 @@ export default function App() {
    * thật sự cần trong lúc nói là LỜI NHẮC, nên nó chiếm chỗ giữa. Ảnh co về
    * một cột hẹp, chỉ để biết khách đang nhìn tấm nào.
    *
-   * Lưới 9 ô thay dải thumbnail: số phím trùng đúng vị trí ô (khối 0 → 1-3,
-   * khối 1 → 4-6, khối 2 → 7-9), nên sales nhớ được bằng vị trí tay chứ không
-   * phải dò theo hàng ngang.
+   * Lưới 9 ô thay dải thumbnail, xếp theo băng chuyền: mỗi hàng một chủ đề,
+   * mới nhất trên cùng, số phím đi theo chủ đề (xem hangLuoi).
    */
   if (vaiTro === "sale") {
     const oTheoPhim = new Map(oAnh.map((o, i) => [o.phim, { ...o, idx: i }]));
@@ -1107,7 +1203,14 @@ export default function App() {
         <div className="bc3-grid">
           {/* ── Cột trái: lưới 9 ô ── */}
           <section className="bc3-luoi">
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(phim => {
+            {/* Lớp chứa bản sao của hàng vừa bị đẩy ra, để nó kịp trượt xuống
+                rồi mờ đi. React luôn để lớp này rỗng; con của nó do hiệu ứng
+                băng chuyền tự thêm và tự gỡ. */}
+            <div ref={lopRoiRef} className="bc3-lop-roi" aria-hidden="true" />
+            {hangLuoi.map(h => (
+            <div key={h.khoa} className="bc3-hang"
+                 ref={el => { if (el) hangRef.current.set(h.khoa, el); }}>
+            {Array.from({ length: ANH_MOI_NHOM }, (_, viTri) => soPhim(h.khoi, viTri)).map(phim => {
               const o = oTheoPhim.get(phim);
               if (!o) return <div key={phim} className="bc3-o trong"><span className="bc3-so">{phim}</span></div>;
               return (
@@ -1134,6 +1237,8 @@ export default function App() {
                 </button>
               );
             })}
+            </div>
+            ))}
           </section>
 
           {/* ── Cột giữa: tên chủ đề + nhắc bài ── */}

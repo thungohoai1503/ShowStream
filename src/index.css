@@ -672,12 +672,35 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
    và cũng không phải tính tay theo cỡ màn. */
 .bc3-luoi {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr;
   grid-template-rows: repeat(3, 1fr);
   gap: 0.6cqw;
   min-height: 0;
   height: 100%;
   aspect-ratio: 1;
+  /* Băng chuyền: hàng mới trượt vào từ mép trên, hàng cũ trượt ra mép dưới —
+     cắt ở khung để chúng không đè lên tiêu đề hay tràn xuống đáy trang.
+     position để bản sao hàng bị đẩy ra đặt toạ độ tính từ khung lưới. */
+  position: relative;
+  overflow: hidden;
+}
+/* Mỗi hàng là một chủ đề, ba ô ngang. Khoảng hở bằng đúng khoảng hở giữa các
+   hàng nên chín ô vẫn vuông như cũ. */
+.bc3-hang {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.6cqw;
+  min-height: 0;
+  position: relative;
+  z-index: 1;
+}
+/* Lớp chứa bản sao hàng vừa bị đẩy ra. Nằm DƯỚI các hàng thật (z-index 0 < 1),
+   nên hàng phía trên trượt xuống sẽ phủ lên nó chứ không bị nó che. */
+.bc3-lop-roi {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
 }
 .bc3-o {
   position: relative;
