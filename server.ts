@@ -2048,6 +2048,8 @@ async function startServer() {
   // nó thì cả luồng sau thành dữ liệu vô nghĩa, Deepgram không đọc được chữ nào.
   // Kết nối vẫn báo "Connected" nên nhìn log tưởng đang chạy tốt.
   const audioChoSan = new WeakMap<WebSocket, Buffer[]>();
+  /** Kết nối Deepgram đã được xin đóng và đang trả nốt kết quả cuối (xem stopDeepgram). */
+  const dangDongDeepgram = new WeakSet<WebSocket>();
   const MAX_CHUNK_CHO = 60;   // ~15 giây; quá mức này là kết nối hỏng chứ không phải chậm
 
   function startDeepgram(clientWs: WebSocket) {
@@ -2106,7 +2108,15 @@ async function startServer() {
 
     dgWs.on("close", () => {
       console.log("[Deepgram] Disconnected");
-      deepgramConnections.delete(clientWs);
+      // Chỉ gỡ khi đây vẫn là kết nối đang dùng. Kết nối cũ đóng muộn (đang trả
+      // nốt kết quả cuối, xem stopDeepgram) mà gỡ bừa là gỡ mất kết nối MỚI của
+      // lần giữ Enter kế tiếp — từ đó âm thanh đi vào hư không.
+      if (deepgramConnections.get(clientWs) === dgWs) deepgramConnections.delete(clientWs);
+      // Dừng chủ động và Deepgram đã trả hết → báo trình duyệt chốt câu ngay,
+      // khỏi phải chờ bộ đếm gom câu.
+      if (dangDongDeepgram.has(dgWs) && clientWs.readyState === WebSocket.OPEN) {
+        clientWs.send(JSON.stringify({ type: "stt-xong" }));
+      }
     });
 
     dgWs.on("error", (e: any) => {
@@ -2115,11 +2125,24 @@ async function startServer() {
     });
   }
 
+  /**
+   * Dừng nghe nhưng KHÔNG cắt ngang: xin Deepgram đóng luồng rồi để nó tự đóng.
+   *
+   * CloseStream nghĩa là "hết âm thanh rồi, trả nốt kết quả đi". Bản cũ gọi
+   * close() ngay sau đó, tức là cúp máy trước khi Deepgram kịp trả — mất đúng mấy
+   * chữ cuối. Hồi bật/tắt bằng tay thì hiếm khi lộ vì ít ai tắt giữa câu; giữ
+   * Enter để nói thì MỖI câu đều kết thúc bằng một lần dừng, nên phải sửa.
+   *
+   * Vẫn có hạn chót: Deepgram không tự đóng trong 3 giây thì mới cúp.
+   */
   function stopDeepgram(clientWs: WebSocket) {
     const dg = deepgramConnections.get(clientWs);
     if (dg && dg.readyState === WebSocket.OPEN) {
+      dangDongDeepgram.add(dg);
       dg.send(JSON.stringify({ type: "CloseStream" }));
-      dg.close();
+      setTimeout(() => { if (dg.readyState === WebSocket.OPEN) dg.close(); }, 3000);
+    } else if (dg) {
+      dg.close();   // còn đang mở dở thì chưa có gì để trả — đóng luôn
     }
     deepgramConnections.delete(clientWs);
     audioChoSan.delete(clientWs);   // dừng giữa chừng thì bỏ phần đang giữ tạm
@@ -2161,6 +2184,11 @@ async function startServer() {
         }
         if (cmd.type === "stop-audio") {
           stopDeepgram(ws);
+          return;
+        }
+        // Nhật ký giữ-Enter-để-nói từ trình duyệt (xem nk trong useDeepgram.ts)
+        if (cmd.type === "nk") {
+          console.log(`[PTT] ${String(cmd.s ?? "").slice(0, 200)}`);
           return;
         }
         if (cmd.type === "analyze" && cmd.text?.trim()) {

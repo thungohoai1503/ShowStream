@@ -84,12 +84,21 @@ function cornerIsLight(img: HTMLImageElement): boolean {
  */
 const NHIP_DOI_ANH_LUOI = 500;
 
+/**
+ * Thả Enter rồi mới tắt micro sau ngần này.
+ *
+ * Người ta hay thả phím ngay lúc vừa bật ra chữ cuối, chữ đó chưa kịp vào micro.
+ * Nán thêm một chút là giữ được đuôi câu. Bấm lại trong khoảng này thì nghe
+ * tiếp luôn, không tắt rồi bật (bật lại mất vài trăm ms mở micro).
+ */
+const NHA_ENTER_TRE = 300;
+
 function laPhimCuaUngDung(k: string): boolean {
   return /^[0-9]$/.test(k)
     || k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown"
     || k === " " || k === "p" || k === "P"
     || k === "Insert" || k === "Home" || k === "End"
-    // Enter bật nghe, Delete tạm dừng nghe — bấm ở màn chiếu cũng phải về được sale
+    // Giữ Enter để nói, Delete tắt hẳn — bấm ở màn chiếu cũng phải về được sale
     || k === "Enter" || k === "Delete";
 }
 
@@ -189,6 +198,9 @@ export default function App() {
   const anhDaNap = useRef(new Map<string, HTMLImageElement>());
   const [topicKnowledge, setTopicKnowledge] = useState<{title: string; excerpt: string}[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  /** Enter đang được giữ, và bộ hẹn tắt micro sau khi thả (xem NHA_ENTER_TRE) */
+  const giuEnterRef = useRef(false);
+  const thaEnterRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   /**
    * Ảnh đang chiếu, chữ ký băng ảnh, và hàm chuyển cảnh — giữ dạng ref.
    *
@@ -765,11 +777,28 @@ export default function App() {
         if (e.ctrlKey || e.altKey || e.metaKey) return;
         // Phím lạ thì để yên cho trình duyệt — F11 bung toàn màn hình, F5 tải lại.
         if (!laPhimCuaUngDung(e.key)) return;
-        kenhRef.current?.gui({ loai: "phim", key: e.key });
+        kenhRef.current?.gui({ loai: "phim", key: e.key, repeat: e.repeat });
+        if (e.key === "Enter") dangGiuEnter = true;
         e.preventDefault();
       };
+      // Giữ Enter để nói thì lúc THẢ cũng phải về tới sale, không thì micro bật
+      // mãi. Rời cửa sổ khi đang giữ (Alt+Tab) thì trình duyệt không bao giờ báo
+      // thả, nên coi như thả luôn.
+      let dangGiuEnter = false;
+      const thaEnter = () => {
+        if (!dangGiuEnter) return;
+        dangGiuEnter = false;
+        kenhRef.current?.gui({ loai: "phim", key: "Enter", nha: true });
+      };
+      const nha = (e: KeyboardEvent) => { if (e.key === "Enter") thaEnter(); };
       window.addEventListener("keydown", chuyen);
-      return () => window.removeEventListener("keydown", chuyen);
+      window.addEventListener("keyup", nha);
+      window.addEventListener("blur", thaEnter);
+      return () => {
+        window.removeEventListener("keydown", chuyen);
+        window.removeEventListener("keyup", nha);
+        window.removeEventListener("blur", thaEnter);
+      };
     }
     /**
      * Màn admin KHÔNG bắt phím, cũng không chuyển tiếp.
@@ -788,24 +817,36 @@ export default function App() {
         return;
       }
       /**
-       * Enter bật nghe, Delete tạm dừng nghe.
+       * GIỮ Enter để nói, thả ra là thôi nghe (bộ thả nằm ở hàm `tha` bên dưới).
+       * Delete vẫn tắt hẳn; nút mute/listening vẫn bật/tắt bằng một cú bấm.
        *
        * Đặt TRƯỚC chốt "chưa có ảnh thì thoát": đầu buổi chưa ai nói gì nên chưa
-       * có ảnh nào, mà đó đúng là lúc sales cần bấm Enter để bắt đầu. Để sau
-       * chốt kia thì phím bật mic chỉ chạy khi đã có ảnh — tức là không bao giờ
-       * chạy được lần đầu.
+       * có ảnh nào, mà đó đúng là lúc sales cần Enter để bắt đầu. Để sau chốt kia
+       * thì phím bật mic chỉ chạy khi đã có ảnh — tức là không bao giờ chạy được
+       * lần đầu.
        *
        * preventDefault cho Enter còn một tác dụng nữa: nếu sales vừa bấm chuột
        * vào một nút nào đó thì nút ấy đang được chọn, Enter sẽ kích hoạt lại nó.
-       * Chặn đi thì Enter luôn có đúng một nghĩa là bật mic.
+       * Chặn đi thì Enter luôn có đúng một nghĩa là micro.
        */
       if (e.key === "Enter") {
         e.preventDefault();
-        if (!dg.listening) { dg.startListening(); showToast("🎙 Đang lắng nghe"); }
+        // Giữ phím thì trình duyệt bắn keydown liên tục — chỉ lần đầu mới tính
+        if (e.repeat || giuEnterRef.current) return;
+        giuEnterRef.current = true;
+        if (thaEnterRef.current) {
+          // Vừa thả, micro chưa kịp tắt → nghe tiếp luôn
+          clearTimeout(thaEnterRef.current);
+          thaEnterRef.current = undefined;
+          if (dg.listening) return;
+        }
+        if (!dg.listening) { dg.startListening({ giu: true }); showToast("🎙 Đang nghe — thả Enter để dừng"); }
         return;
       }
       if (e.key === "Delete") {
         e.preventDefault();
+        clearTimeout(thaEnterRef.current);
+        thaEnterRef.current = undefined;
         if (dg.listening) { dg.stopListening(); showToast("⏸ Đã tạm dừng nghe"); }
         return;
       }
@@ -854,14 +895,38 @@ export default function App() {
     // Phím màn chiếu chuyển sang — dựng lại thành sự kiện giả rồi cho đi qua ĐÚNG
     // một đường xử lý với phím bấm tại chỗ, khỏi phải chép logic thành hai bản
     // rồi một hôm sửa một bên quên bên kia.
+    /**
+     * Thả Enter → tắt micro, nhưng nán NHA_ENTER_TRE cho đuôi câu kịp vào.
+     * guiNot: câu vừa nói được đem đi phân tích ngay, không bị bỏ như khi mute.
+     *
+     * Rời cửa sổ khi đang giữ (bấm chuột sang màn TV, Alt+Tab) thì trình duyệt
+     * không bao giờ báo thả phím — không coi đó là thả thì micro nghe mãi.
+     */
+    const tha = (key: string) => {
+      if (key !== "Enter" || !giuEnterRef.current) return;
+      giuEnterRef.current = false;
+      clearTimeout(thaEnterRef.current);
+      thaEnterRef.current = setTimeout(() => {
+        thaEnterRef.current = undefined;
+        dg.stopListening({ guiNot: true });
+        showToast("⏸ Đã thả Enter — thôi nghe");
+      }, NHA_ENTER_TRE);
+    };
+    const nha = (e: KeyboardEvent) => tha(e.key);
+    const roiCuaSo = () => tha("Enter");
     const tuManChieu = (m: any) => {
       if (m?.loai !== "phim") return;
-      h({ key: m.key, preventDefault() {} } as KeyboardEvent);
+      if (m.nha) { tha(m.key); return; }
+      h({ key: m.key, repeat: !!m.repeat, preventDefault() {} } as KeyboardEvent);
     };
     const boNghe = kenhRef.current?.nghe(tuManChieu);
     window.addEventListener("keydown", h);
+    window.addEventListener("keyup", nha);
+    window.addEventListener("blur", roiCuaSo);
     return () => {
       window.removeEventListener("keydown", h);
+      window.removeEventListener("keyup", nha);
+      window.removeEventListener("blur", roiCuaSo);
       boNghe?.();
     };
   }, [activeTopic, tvMode, slideIdx, goToSlide, showToast, bang, oAnh,
@@ -1179,11 +1244,11 @@ export default function App() {
                 xanh = đang nghe, đỏ = đang tắt tiếng. Trước đây là hai nút
                 "Lắng nghe" và "Tạm dừng" nằm cạnh nhau, sales phải đọc chữ mới
                 biết đang ở trạng thái nào; nay liếc màu là đủ.
-                Phím tắt vẫn như cũ: Enter bật, Delete tắt. */}
+                Phím tắt: GIỮ Enter để nói, thả ra là thôi; Delete tắt hẳn. */}
             <button
               className={`btn nut-mic ${dg.listening ? "dang-nghe" : "dang-tat"}`}
-              onClick={dg.listening ? dg.stopListening : dg.startListening}
-              title={dg.listening ? "Đang nghe — bấm hoặc Delete để tắt" : "Đang tắt — bấm hoặc Enter để nghe"}
+              onClick={() => { if (dg.listening) dg.stopListening(); else dg.startListening(); }}
+              title={dg.listening ? "Đang nghe — bấm hoặc Delete để tắt" : "Đang tắt — giữ Enter để nói, hoặc bấm để nghe liên tục"}
             >
               {dg.listening ? "listening" : "mute"}
             </button>

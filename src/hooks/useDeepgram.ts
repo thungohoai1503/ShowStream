@@ -40,6 +40,33 @@ export function useDeepgram() {
   const serverEngineRef = useRef<"deepgram" | "webspeech">("webspeech");
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
+  /**
+   * Phục vụ kiểu GIỮ ENTER ĐỂ NÓI: bật/tắt dồn dập, mỗi câu một lượt.
+   *
+   * lanRef — số lượt. Bật hay tắt đều tăng một; lượt bật nào chờ micro xong mà
+   *   số đã khác nghĩa là trong lúc chờ đã có lệnh mới (thả phím, bấm lại) → bỏ.
+   *   Không có nó thì thả Enter quá nhanh, micro vẫn bật lên SAU khi đã thả, và
+   *   cứ thế nghe mãi.
+   * chuoiGuiRef — gửi các mẩu âm thanh nối đuôi nhau, để lệnh dừng chỉ đi sau
+   *   mẩu cuối cùng; không thì đuôi câu tới server sau lệnh dừng và bị bỏ.
+   * dungXongRef — lượt tắt trước đã gửi hết đuôi chưa. Lượt bật sau chờ nó, để
+   *   âm thanh hai lượt không lẫn vào nhau trên cùng một đường truyền.
+   * dangChotRef — vừa thả phím, đang chờ chốt câu (xem chotCau).
+   */
+  const lanRef = useRef(0);
+  const chuoiGuiRef = useRef<Promise<void>>(Promise.resolve());
+  const dungXongRef = useRef<Promise<void>>(Promise.resolve());
+  const dangChotRef = useRef(false);
+  const henChotRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const chotCauRef = useRef<() => void>(() => {});
+  /**
+   * Đang GIỮ Enter: chỉ gom, chưa gửi đoạn nào. Thả ra mới gửi cả câu một lần.
+   *
+   * Không chặn thì mỗi nhịp ngừng giữa câu lại bắn đi một mẩu ("chúng ta" cũng
+   * thành một câu hỏi), và mẩu sau đụng bộ chặn 2 giây chống hỏi dồn ở server
+   * nên bị bỏ — đúng câu quan trọng nhất ở cuối lại mất.
+   */
+  const dangGiuRef = useRef(false);
 
   const lastAnalysisSentRef = useRef<{ text: string; at: number }>({ text: "", at: 0 });
   const maxSpeechTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -106,11 +133,30 @@ export function useDeepgram() {
     });
   };
 
+  /**
+   * Nhật ký một lượt giữ Enter, in ra ở cửa sổ chạy server dưới nhãn [PTT].
+   *
+   * Nhận dạng giọng nói của Chrome chỉ chạy được với micro thật, nên không dựng
+   * lại được lỗi ở máy khác. Ghi từng bước (bật, nghe được gì, thả, chốt, gửi)
+   * về server là cách duy nhất để thấy câu rơi ở đâu khi sales báo "nói rồi mà
+   * không phân tích".
+   */
+  const nk = (s: string) => {
+    console.debug("[PTT]", s);
+    if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send(JSON.stringify({ type: "nk", s }));
+  };
+
   const sendForAnalysis = useCallback((text: string, latest?: string) => {
-    if (!text.trim() || !wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) return;
+    if (!text.trim()) return;
+    if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+      console.warn("[PTT] mất kết nối server — câu không gửi được:", text);
+      setState((s) => ({ ...s, error: "Mất kết nối server — câu vừa nói chưa được phân tích. Tải lại trang (F5)." }));
+      return;
+    }
     const latestNorm = (latest || text).toLowerCase().replace(/\s+/g, " ").trim();
     const prev = lastAnalysisSentRef.current;
-    if (prev.text === latestNorm && Date.now() - prev.at < 3000) return;
+    if (prev.text === latestNorm && Date.now() - prev.at < 3000) { nk(`bỏ vì trùng câu vừa gửi: "${latestNorm}"`); return; }
+    nk(`GỬI phân tích: "${latest || text}"`);
     lastAnalysisSentRef.current = { text: latestNorm, at: Date.now() };
     wsRef.current.send(JSON.stringify({ type: "analyze", text, latest: latest || text, currentTopic: currentTopicRef.current }));
   }, []);
@@ -123,11 +169,41 @@ export function useDeepgram() {
    * lời hai lần, ảnh nhảy hai lần, và tốn hai lượt gọi API.
    */
   const guiCaCau = useCallback((moiNhat: string) => {
+    if (dangGiuRef.current) { nk(`gom (đang giữ): ${goiCauRef.current.length} đoạn`); return; }
     const cac = goiCauRef.current;
     goiCauRef.current = [];
     const caCau = cac.join(" ").replace(/\s+/g, " ").trim();
     if (caCau) sendForAnalysis(caCau, moiNhat);
   }, [sendForAnalysis]);
+
+  /**
+   * Thả Enter = câu đã nói xong → đem đi phân tích NGAY, không chờ đếm im lặng.
+   *
+   * Chạy đúng một lần mỗi lượt thả, khi tới trước một trong hai: bộ nhận dạng
+   * báo đã trả hết (stt-xong từ server, hoặc Web Speech kết thúc), hoặc hạn chót
+   * phòng hờ trong stopListening.
+   */
+  const chotCau = useCallback(() => {
+    if (!dangChotRef.current) return;
+    dangChotRef.current = false;
+    clearTimeout(henChotRef.current);
+    const pending = lastInterimRef.current.trim();
+    nk(`chốt câu: dở="${pending}", đã gom ${goiCauRef.current.length} đoạn [${goiCauRef.current.join(" | ")}]`);
+    if (pending && !isDuplicate(pending)) {
+      addFinal(pending, 0.8);
+      goiCauRef.current.push(pending);
+    }
+    lastInterimRef.current = "";
+    setState((s) => ({ ...s, interim: "" }));
+    if (goiCauRef.current.length) {
+      if (analyzeTimerRef.current) clearTimeout(analyzeTimerRef.current);
+      if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+      // Cả lượt giữ là MỘT câu hỏi, nên phần "mới nhất" (thứ server đem đi hỏi
+      // AI) là cả câu — không phải mẩu cuối như khi nghe liên tục.
+      guiCaCau(goiCauRef.current.join(" "));
+    }
+  }, [guiCaCau]);
+  chotCauRef.current = chotCau;
 
   // ── Handle server messages (shared by both engines) ──
   const handleServerMessage = useCallback((msg: any) => {
@@ -142,12 +218,12 @@ export function useDeepgram() {
     }
     if (msg.type === "analysis") {
       recentFinalsRef.current.clear();
-      goiCauRef.current = [];
       lastAnalysisSentRef.current = { text: "", at: 0 };
-      lastInterimRef.current = "";
       lastFinalTextRef.current = "";
-      if (analyzeTimerRef.current) clearTimeout(analyzeTimerRef.current);
-      if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+      // KHÔNG dọn goiCauRef, lastInterimRef, bộ hẹn gửi và bộ đếm im lặng ở đây.
+      // Kết quả này là của câu ĐÃ gửi (guiCaCau đã tự dọn phần của nó); những
+      // thứ còn lại là câu KẾ TIẾP đang nói dở. Bản cũ dọn sạch, nên nói câu thứ
+      // hai trong lúc máy còn phân tích câu thứ nhất là câu thứ hai biến mất.
       if (maxSpeechTimerRef.current) clearTimeout(maxSpeechTimerRef.current);
       maxSpeechTimerRef.current = undefined;
       maxSpeechReadyRef.current = false;
@@ -260,6 +336,10 @@ export function useDeepgram() {
       }
       return;
     }
+    if (msg.type === "stt-xong") {
+      chotCauRef.current();
+      return;
+    }
     if (msg.type === "error") {
       setState((s) => ({ ...s, error: msg.message }));
     }
@@ -289,18 +369,27 @@ export function useDeepgram() {
 
   // ── Deepgram: capture audio via MediaRecorder and stream to server ──
   const startDeepgram = useCallback(async () => {
+    const lan = ++lanRef.current;
     try {
+      await dungXongRef.current;            // đuôi âm thanh lượt trước phải đi hết đã
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      if (lan !== lanRef.current) {         // trong lúc chờ micro đã có lệnh mới
+        stream.getTracks().forEach(t => t.stop());
+        return;
+      }
       mediaStreamRef.current = stream;
 
       const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm";
       const recorder = new MediaRecorder(stream, { mimeType, audioBitsPerSecond: 64000 });
       recorderRef.current = recorder;
 
+      chuoiGuiRef.current = Promise.resolve();
       recorder.ondataavailable = (e) => {
-        if (e.data.size > 0 && wsRef.current?.readyState === WebSocket.OPEN) {
-          e.data.arrayBuffer().then(buf => wsRef.current?.send(buf));
-        }
+        if (e.data.size === 0) return;
+        chuoiGuiRef.current = chuoiGuiRef.current
+          .then(() => e.data.arrayBuffer())
+          .then(buf => { if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send(buf); })
+          .catch(() => {});
       };
 
       recorder.start(250);
@@ -311,14 +400,35 @@ export function useDeepgram() {
     }
   }, []);
 
-  const stopDeepgramAudio = useCallback(() => {
-    if (recorderRef.current?.state !== "inactive") {
-      try { recorderRef.current?.stop(); } catch {}
-    }
+  /**
+   * Dừng thu, rồi mới báo server dừng — theo đúng thứ tự đó.
+   *
+   * recorder.stop() còn nhả thêm một mẩu âm thanh cuối (phần sau lần cắt 250ms
+   * gần nhất). Bản cũ gửi stop-audio ngay, mẩu đó tới server khi kết nối Deepgram
+   * đã bị gỡ nên bị vứt — thường là đúng chữ cuối câu. Nay chờ sự kiện "stop"
+   * (luôn tới SAU mẩu cuối) và chờ chuỗi gửi đi hết rồi mới báo dừng.
+   */
+  const stopDeepgramAudio = useCallback((): Promise<void> => {
+    const recorder = recorderRef.current;
+    const stream = mediaStreamRef.current;
     recorderRef.current = null;
-    mediaStreamRef.current?.getTracks().forEach(t => t.stop());
     mediaStreamRef.current = null;
-    wsRef.current?.send(JSON.stringify({ type: "stop-audio" }));
+    const baoDung = () => {
+      stream?.getTracks().forEach(t => t.stop());
+      if (wsRef.current?.readyState === WebSocket.OPEN) wsRef.current.send(JSON.stringify({ type: "stop-audio" }));
+    };
+    if (!recorder || recorder.state === "inactive") { baoDung(); return Promise.resolve(); }
+    return new Promise<void>((xong) => {
+      let daXong = false;
+      const ket = () => {
+        if (daXong) return;
+        daXong = true;
+        chuoiGuiRef.current.then(() => { baoDung(); xong(); });
+      };
+      recorder.addEventListener("stop", ket, { once: true });
+      setTimeout(ket, 1000);                // phòng khi sự kiện stop không tới
+      try { recorder.stop(); } catch { ket(); }
+    });
   }, []);
 
   // ── Web Speech API fallback ──
@@ -349,14 +459,19 @@ export function useDeepgram() {
         fullText += event.results[i][0].transcript;
       }
 
+      // Đoạn mới chốt, đã cắt phần cũ — lấy NGAY lúc cắt, trước khi
+      // finalizedTextRef được cập nhật (xem chỗ gom bên dưới).
+      const doanMoi: string[] = [];
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const result = event.results[i];
         const text = result[0].transcript;
         if (result.isFinal) {
+          nk(`Chrome chốt đoạn: "${text}"`);
           newFinal += text;
           const stripped = stripFinalized(text);
           if (stripped && !isDuplicate(stripped)) {
             addFinal(stripped, result[0].confidence || 0);
+            doanMoi.push(stripped);
           }
           finalizedTextRef.current = fullText;
         } else {
@@ -371,15 +486,29 @@ export function useDeepgram() {
       }
       if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
 
+      /**
+       * Đoạn đã chốt vào goiCauRef rồi mới gửi — CÙNG chỗ với Deepgram.
+       *
+       * Bản trước gửi thẳng bằng một bộ hẹn riêng. Khi thêm kiểu giữ Enter, thả
+       * phím thì chotCau chạy (lúc Web Speech kết thúc) và dọn bộ hẹn đó, nhưng
+       * nó chỉ biết tìm câu trong goiCauRef — mà Web Speech không để gì ở đấy.
+       * Kết quả: câu hiện lên màn hình nhưng không bao giờ được phân tích. Đo được
+       * trong log: nói 3 câu, server chỉ nhận câu đầu.
+       *
+       * Gom `doanMoi` chứ KHÔNG cắt lại newFinal bằng stripFinalized ở đây: lúc
+       * này finalizedTextRef đã là toàn bộ văn bản, gồm cả chính đoạn vừa chốt,
+       * nên cắt xong còn lại chuỗi rỗng. Nghe liên tục thì lỗi bị che vì sau đoạn
+       * chốt luôn còn phần đang nói dở; thả Enter thì không còn gì phía sau, và
+       * cả câu biến mất. Nhật ký [PTT] bắt được đúng vậy: Chrome chốt
+       * "mẫu nhà cosmo zen 2 phòng bếp" mà gom được 0 đoạn.
+       */
       if (newFinal.trim()) {
         lastInterimRef.current = "";
         if (analyzeTimerRef.current) clearTimeout(analyzeTimerRef.current);
-        const latestUtterance = stripFinalized(newFinal.trim());
-        if (latestUtterance) {
-          const latest = extractLatest(latestUtterance);
-          analyzeTimerRef.current = setTimeout(() => {
-            sendForAnalysis(latestUtterance, latest);
-          }, 400);
+        if (doanMoi.length) {
+          goiCauRef.current.push(...doanMoi);
+          const cuoi = doanMoi.join(" ");
+          analyzeTimerRef.current = setTimeout(() => guiCaCau(extractLatest(cuoi)), 400);
         }
       }
 
@@ -391,21 +520,31 @@ export function useDeepgram() {
           lastInterimRef.current = "";
           setState((s) => ({ ...s, interim: "" }));
           if (analyzeTimerRef.current) clearTimeout(analyzeTimerRef.current);
-          const latest = extractLatest(pending);
-          sendForAnalysis(pending, latest);
+          goiCauRef.current.push(pending);
+          guiCaCau(extractLatest(pending));
         }
       }, 1200);
     };
 
     recognition.onerror = (event: any) => {
+      nk(`Chrome báo lỗi: ${event.error}`);
       if (event.error === "no-speech" || event.error === "aborted") return;
       setState((s) => ({ ...s, error: `Speech error: ${event.error}` }));
     };
     recognition.onend = () => {
-      finalizedTextRef.current = "";
-      if (recognitionRef.current) {
-        try { recognitionRef.current.start(); } catch {}
+      nk(`Chrome kết thúc lượt nghe (${recognitionRef.current === recognition ? "tự ngắt, bật lại" : "do mình dừng"}), dở="${lastInterimRef.current}"`);
+      // Chrome tự ngắt sau một lúc im lặng → bật lại, vẫn đang nghe.
+      if (recognitionRef.current === recognition) {
+        finalizedTextRef.current = "";
+        try { recognition.start(); } catch {}
+        return;
       }
+      // Đã dừng chủ động (thả Enter) và trả hết kết quả → chốt câu. So đúng đối
+      // tượng chứ không chỉ "có hay không": thả rồi bấm lại nhanh thì lượt cũ kết
+      // thúc khi lượt MỚI đã chạy, bản cũ tưởng mình còn nghe, đi bật lại lượt mới
+      // và xoá luôn phần đã chốt của nó.
+      if (!recognitionRef.current) finalizedTextRef.current = "";
+      chotCauRef.current();
     };
 
     try {
@@ -414,10 +553,16 @@ export function useDeepgram() {
     } catch (err: any) {
       setState((s) => ({ ...s, error: `Mic error: ${err.message}` }));
     }
-  }, [sendForAnalysis]);
+  }, [guiCaCau]);
 
   // ── Public API ──
-  const startListening = useCallback(async () => {
+  /** giu: true — bật vì sales đang GIỮ Enter (xem dangGiuRef). Nút bấm thì không. */
+  const startListening = useCallback(async (tuyChon?: { giu?: boolean }) => {
+    // Câu của lượt trước còn đang chờ chốt thì chốt luôn, đừng để nó dồn chung
+    // với câu mới
+    chotCauRef.current();
+    dangGiuRef.current = tuyChon?.giu === true;
+    nk(`BẬT nghe (${dangGiuRef.current ? "giữ Enter" : "nút bấm"}, ${sttEngineRef.current})`);
     if (sttEngineRef.current === "deepgram") {
       await startDeepgram();
     } else {
@@ -425,21 +570,40 @@ export function useDeepgram() {
     }
   }, [startDeepgram, startWebSpeech]);
 
-  const stopListening = useCallback(() => {
+  /**
+   * guiNot: true — dừng vì sales THẢ ENTER, tức là vừa nói xong một câu. Giữ lại
+   * phần đang nghe dở và đem đi phân tích (chotCau). Không có cờ này là dừng hẳn
+   * (nút mute, phím Delete): bỏ luôn phần dở, như trước.
+   *
+   * So đúng `=== true` vì nút bấm gọi thẳng hàm này và truyền vào sự kiện chuột.
+   */
+  const stopListening = useCallback((tuyChon?: { guiNot?: boolean }) => {
+    const guiNot = tuyChon?.guiNot === true;
+    nk(`TẮT nghe (${guiNot ? "thả Enter → sẽ gửi" : "mute/Delete → bỏ"}), dở="${lastInterimRef.current}", đã gom ${goiCauRef.current.length} đoạn`);
+    dangGiuRef.current = false;           // từ đây gửi được — chotCau sẽ gửi cả câu
+    lanRef.current++;
     if (sttEngineRef.current === "deepgram") {
-      stopDeepgramAudio();
+      dungXongRef.current = stopDeepgramAudio();
     } else {
       const recognition = recognitionRef.current;
       recognitionRef.current = null;
       if (recognition) { try { recognition.stop(); } catch {} }
     }
-    lastInterimRef.current = "";
-    if (analyzeTimerRef.current) clearTimeout(analyzeTimerRef.current);
-    if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+    clearTimeout(henChotRef.current);
+    if (guiNot) {
+      dangChotRef.current = true;
+      // Hạn chót phòng hờ: bộ nhận dạng không báo xong thì vẫn chốt
+      henChotRef.current = setTimeout(() => chotCauRef.current(), 2500);
+    } else {
+      dangChotRef.current = false;
+      lastInterimRef.current = "";
+      if (analyzeTimerRef.current) clearTimeout(analyzeTimerRef.current);
+      if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+    }
     if (maxSpeechTimerRef.current) clearTimeout(maxSpeechTimerRef.current);
     maxSpeechTimerRef.current = undefined;
     maxSpeechReadyRef.current = false;
-    setState((s) => ({ ...s, listening: false, interim: "" }));
+    setState((s) => ({ ...s, listening: false, interim: guiNot ? s.interim : "" }));
   }, [stopDeepgramAudio]);
 
   const setCurrentTopic = useCallback((topicName: string | null) => {
