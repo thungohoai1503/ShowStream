@@ -677,6 +677,7 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   gap: 0.6cqw;
   min-height: 0;
   height: 100%;
+  /* Vuông trở lại: tên chủ đề nay ĐÈ lên ảnh nên không ăn chiều cao nào cả. */
   aspect-ratio: 1;
   /* Băng chuyền: hàng mới trượt vào từ mép trên, hàng cũ trượt ra mép dưới —
      cắt ở khung để chúng không đè lên tiêu đề hay tràn xuống đáy trang.
@@ -684,15 +685,44 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   position: relative;
   overflow: hidden;
 }
-/* Mỗi hàng là một chủ đề, ba ô ngang. Khoảng hở bằng đúng khoảng hở giữa các
-   hàng nên chín ô vẫn vuông như cũ. */
+/* Mỗi hàng là một chủ đề: ba ô ngang, tên chủ đề đè lên mép dưới cả ba ô. */
 .bc3-hang {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  position: relative;
+  z-index: 1;
+}
+.bc3-hang-anh {
+  flex: 1 1 auto;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.6cqw;
   min-height: 0;
-  position: relative;
-  z-index: 1;
+}
+/* Tên chủ đề ĐÈ lên mép dưới của cả ba ô, không chiếm chiều cao nào — nhờ vậy ô
+   ảnh giữ nguyên cỡ vuông như trước khi có tiêu đề.
+   Nền chuyển đen mờ dần vì chữ trắng nằm trên ảnh: gặp ảnh sáng (tường trắng,
+   trời) mà không có nền là mất chữ. pointer-events:none để bấm vào chỗ có chữ
+   vẫn chọn được ảnh bên dưới. */
+.bc3-hang-ten {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  pointer-events: none;
+  padding: 1.2cqh 0.6cqw 0.5cqh;
+  font-size: 3.1cqh;
+  line-height: 1.2;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 0.2cqh 0.5cqh rgba(0, 0, 0, 0.75);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.35) 55%, transparent);
+  /* Tên dài hơn bề ngang ba ô thì cắt ở đó bằng ba chấm, không xuống dòng */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* Lớp chứa bản sao hàng vừa bị đẩy ra. Nằm DƯỚI các hàng thật (z-index 0 < 1),
    nên hàng phía trên trượt xuống sẽ phủ lên nó chứ không bị nó che. */

@@ -93,13 +93,24 @@ const NHIP_DOI_ANH_LUOI = 500;
  */
 const NHA_ENTER_TRE = 300;
 
+/**
+ * Bấm Enter NHANH (dưới ngần này) = bấm một cái → nghe NGHE_MOT_LAN rồi tự tắt.
+ * Giữ lâu hơn = giữ để nói, thả ra là thôi nghe.
+ *
+ * Hai kiểu hợp nhau: câu ngắn thì giữ phím cho gọn, câu dài hay lúc tay đang
+ * bận chỉ vào màn hình thì bấm một cái rồi nói thoải mái. 400ms là quãng bấm
+ * dứt khoát, chưa ai giữ để nói mà chỉ giữ ngần ấy.
+ */
+const NHAN_NHANH = 400;
+const NGHE_MOT_LAN = 10_000;
+
 function laPhimCuaUngDung(k: string): boolean {
   return /^[0-9]$/.test(k)
     || k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown"
     || k === " " || k === "p" || k === "P"
     || k === "Insert" || k === "Home" || k === "End"
-    // Giữ Enter để nói, Delete tắt hẳn — bấm ở màn chiếu cũng phải về được sale
-    || k === "Enter" || k === "Delete";
+    // Enter là phím micro — bấm ở màn chiếu cũng phải về được sale
+    || k === "Enter";
 }
 
 export default function App() {
@@ -201,6 +212,11 @@ export default function App() {
   /** Enter đang được giữ, và bộ hẹn tắt micro sau khi thả (xem NHA_ENTER_TRE) */
   const giuEnterRef = useRef(false);
   const thaEnterRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Lúc bắt đầu nhấn — để biết là bấm một cái hay giữ (xem NHAN_NHANH) */
+  const nhanLucRef = useRef(0);
+  /** Bộ hẹn tắt của kiểu bấm một cái, và cờ "lần nhấn này là để dừng nó" */
+  const nghe10Ref = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const nhanDeDungRef = useRef(false);
   /**
    * Ảnh đang chiếu, chữ ký băng ảnh, và hàm chuyển cảnh — giữ dạng ref.
    *
@@ -381,8 +397,8 @@ export default function App() {
     const dangDung = new Set(bang.map(n => n.khoi));
     const khoiTrong = Array.from({ length: SO_NHOM_TOI_DA }, (_, k) => k).filter(k => !dangDung.has(k));
     return [
-      ...bang.map(n => ({ khoa: `nhom:${n.ten}`, khoi: n.khoi })),
-      ...khoiTrong.map(k => ({ khoa: `trong:${k}`, khoi: k })),
+      ...bang.map(n => ({ khoa: `nhom:${n.ten}`, khoi: n.khoi, ten: n.ten })),
+      ...khoiTrong.map(k => ({ khoa: `trong:${k}`, khoi: k, ten: "" })),
     ];
   }, [bang]);
   const chuKyHang = hangLuoi.map(h => h.khoa).join("|");
@@ -817,8 +833,10 @@ export default function App() {
         return;
       }
       /**
-       * GIỮ Enter để nói, thả ra là thôi nghe (bộ thả nằm ở hàm `tha` bên dưới).
-       * Delete vẫn tắt hẳn; nút mute/listening vẫn bật/tắt bằng một cú bấm.
+       * Enter có hai kiểu, phân biệt bằng thời gian nhấn (xem hàm `tha` bên dưới):
+       * GIỮ để nói, thả ra là thôi nghe; hoặc BẤM MỘT CÁI, nghe 10 giây rồi tự
+       * tắt (bấm lần nữa trong 10 giây đó là dừng sớm).
+       * Nút mute/listening vẫn bật/tắt bằng một cú bấm.
        *
        * Đặt TRƯỚC chốt "chưa có ảnh thì thoát": đầu buổi chưa ai nói gì nên chưa
        * có ảnh nào, mà đó đúng là lúc sales cần Enter để bắt đầu. Để sau chốt kia
@@ -834,20 +852,23 @@ export default function App() {
         // Giữ phím thì trình duyệt bắn keydown liên tục — chỉ lần đầu mới tính
         if (e.repeat || giuEnterRef.current) return;
         giuEnterRef.current = true;
+        nhanLucRef.current = Date.now();
+        if (nghe10Ref.current) {
+          // Đang trong 10 giây của lần bấm trước → lần nhấn này là để DỪNG SỚM.
+          // Dừng ngay ở đây thì hỏng nếu sales định giữ để nói tiếp, nên chỉ
+          // đánh dấu; lúc thả phím mới biết là bấm hay giữ.
+          clearTimeout(nghe10Ref.current);
+          nghe10Ref.current = undefined;
+          nhanDeDungRef.current = true;
+          return;
+        }
         if (thaEnterRef.current) {
           // Vừa thả, micro chưa kịp tắt → nghe tiếp luôn
           clearTimeout(thaEnterRef.current);
           thaEnterRef.current = undefined;
           if (dg.listening) return;
         }
-        if (!dg.listening) { dg.startListening({ giu: true }); showToast("🎙 Đang nghe — thả Enter để dừng"); }
-        return;
-      }
-      if (e.key === "Delete") {
-        e.preventDefault();
-        clearTimeout(thaEnterRef.current);
-        thaEnterRef.current = undefined;
-        if (dg.listening) { dg.stopListening(); showToast("⏸ Đã tạm dừng nghe"); }
+        if (!dg.listening) { dg.startListening({ giu: true }); showToast("🎙 Đang nghe"); }
         return;
       }
       if (!displayTopic?.images.length) return;
@@ -902,18 +923,58 @@ export default function App() {
      * Rời cửa sổ khi đang giữ (bấm chuột sang màn TV, Alt+Tab) thì trình duyệt
      * không bao giờ báo thả phím — không coi đó là thả thì micro nghe mãi.
      */
+    const dungNghe = (loi: string) => {
+      dg.stopListening({ guiNot: true });
+      showToast(loi);
+    };
     const tha = (key: string) => {
       if (key !== "Enter" || !giuEnterRef.current) return;
       giuEnterRef.current = false;
+      const lau = Date.now() - nhanLucRef.current;
       clearTimeout(thaEnterRef.current);
+
+      // Vừa bấm để dừng lần nghe 10 giây trước — mà lại bấm nhanh, đúng là ý
+      // dừng thật (giữ lâu thì rơi xuống nhánh dưới, thành giữ để nói tiếp)
+      if (nhanDeDungRef.current && lau < NHAN_NHANH) {
+        nhanDeDungRef.current = false;
+        thaEnterRef.current = undefined;
+        dungNghe("⏸ Đã dừng nghe");
+        return;
+      }
+      nhanDeDungRef.current = false;
+
+      // BẤM MỘT CÁI: nghe tiếp 10 giây rồi tự tắt. Cho sales rảnh tay chỉ vào
+      // màn hình hay lật tài liệu trong lúc khách đang nói.
+      if (lau < NHAN_NHANH) {
+        thaEnterRef.current = undefined;
+        clearTimeout(nghe10Ref.current);
+        nghe10Ref.current = setTimeout(() => {
+          nghe10Ref.current = undefined;
+          dungNghe("⏸ Hết 10 giây — thôi nghe");
+        }, NGHE_MOT_LAN);
+        showToast(`🎙 Nghe ${NGHE_MOT_LAN / 1000} giây — bấm Enter lần nữa để dừng`);
+        return;
+      }
+
+      // GIỮ ĐỂ NÓI: nán một chút cho đuôi câu kịp vào rồi mới tắt
       thaEnterRef.current = setTimeout(() => {
         thaEnterRef.current = undefined;
-        dg.stopListening({ guiNot: true });
-        showToast("⏸ Đã thả Enter — thôi nghe");
+        dungNghe("⏸ Đã thả Enter — thôi nghe");
       }, NHA_ENTER_TRE);
     };
     const nha = (e: KeyboardEvent) => tha(e.key);
-    const roiCuaSo = () => tha("Enter");
+    /**
+     * Rời cửa sổ (bấm chuột sang màn TV, Alt+Tab): trình duyệt không bao giờ báo
+     * thả phím nữa, nên phải tự kết thúc — cả lượt giữ lẫn lượt nghe 10 giây.
+     */
+    const roiCuaSo = () => {
+      tha("Enter");
+      if (nghe10Ref.current) {
+        clearTimeout(nghe10Ref.current);
+        nghe10Ref.current = undefined;
+        dungNghe("⏸ Rời cửa sổ — thôi nghe");
+      }
+    };
     const tuManChieu = (m: any) => {
       if (m?.loai !== "phim") return;
       if (m.nha) { tha(m.key); return; }
@@ -1244,11 +1305,11 @@ export default function App() {
                 xanh = đang nghe, đỏ = đang tắt tiếng. Trước đây là hai nút
                 "Lắng nghe" và "Tạm dừng" nằm cạnh nhau, sales phải đọc chữ mới
                 biết đang ở trạng thái nào; nay liếc màu là đủ.
-                Phím tắt: GIỮ Enter để nói, thả ra là thôi; Delete tắt hẳn. */}
+                Phím tắt: GIỮ Enter để nói, hoặc bấm một cái để nghe 10 giây. */}
             <button
               className={`btn nut-mic ${dg.listening ? "dang-nghe" : "dang-tat"}`}
               onClick={() => { if (dg.listening) dg.stopListening(); else dg.startListening(); }}
-              title={dg.listening ? "Đang nghe — bấm hoặc Delete để tắt" : "Đang tắt — giữ Enter để nói, hoặc bấm để nghe liên tục"}
+              title={dg.listening ? "Đang nghe — bấm để tắt" : "Đang tắt — giữ Enter để nói, hoặc bấm để nghe liên tục"}
             >
               {dg.listening ? "listening" : "mute"}
             </button>
@@ -1275,6 +1336,7 @@ export default function App() {
             {hangLuoi.map(h => (
             <div key={h.khoa} className="bc3-hang"
                  ref={el => { if (el) hangRef.current.set(h.khoa, el); }}>
+            <div className="bc3-hang-anh">
             {Array.from({ length: ANH_MOI_NHOM }, (_, viTri) => soPhim(h.khoi, viTri)).map(phim => {
               const o = oTheoPhim.get(phim);
               if (!o) return <div key={phim} className="bc3-o trong"><span className="bc3-so">{phim}</span></div>;
@@ -1302,6 +1364,10 @@ export default function App() {
                 </button>
               );
             })}
+            </div>
+            {/* Tên chủ đề của CẢ HÀNG, nằm dưới 3 ảnh của nó. Ở trong hàng nên
+                trượt theo hàng lúc băng chuyền chạy, giống các số 1-9. */}
+            <div className="bc3-hang-ten" title={h.ten}>{h.ten}</div>
             </div>
             ))}
           </section>

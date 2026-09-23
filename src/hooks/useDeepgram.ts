@@ -573,13 +573,13 @@ export function useDeepgram() {
   /**
    * guiNot: true — dừng vì sales THẢ ENTER, tức là vừa nói xong một câu. Giữ lại
    * phần đang nghe dở và đem đi phân tích (chotCau). Không có cờ này là dừng hẳn
-   * (nút mute, phím Delete): bỏ luôn phần dở, như trước.
+   * (nút mute): bỏ luôn phần dở, như trước.
    *
    * So đúng `=== true` vì nút bấm gọi thẳng hàm này và truyền vào sự kiện chuột.
    */
   const stopListening = useCallback((tuyChon?: { guiNot?: boolean }) => {
     const guiNot = tuyChon?.guiNot === true;
-    nk(`TẮT nghe (${guiNot ? "thả Enter → sẽ gửi" : "mute/Delete → bỏ"}), dở="${lastInterimRef.current}", đã gom ${goiCauRef.current.length} đoạn`);
+    nk(`TẮT nghe (${guiNot ? "thả Enter → sẽ gửi" : "nút mute → bỏ"}), dở="${lastInterimRef.current}", đã gom ${goiCauRef.current.length} đoạn`);
     dangGiuRef.current = false;           // từ đây gửi được — chotCau sẽ gửi cả câu
     lanRef.current++;
     if (sttEngineRef.current === "deepgram") {
