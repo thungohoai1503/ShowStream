@@ -1238,6 +1238,46 @@ function buildComparisonImages(text: string): string[] | null {
  * Claude vẫn là bên viết câu trả lời — hàm này chỉ giúp nó khỏi phải tự dò
  * trong danh sách 50 dòng, chỗ dễ đọc nhầm số nhất.
  */
+/**
+ * Khách gọi ĐÍCH DANH mẫu nhà + tầng/phòng → tra thẳng chủ đề bằng code.
+ *
+ * Lưới an toàn cho lúc AI chọn hụt. Đo được ngày 23/9: "Tầng 1 mẫu nhà fusion
+ * gen 5" — Haiku trả topic=null, show=false, lại còn tả tầng 1 của Cosmo Gen 2
+ * đang chiếu rồi nhắc sales "chuyển chủ đề sang Fusion Gen 5". Màn hình đứng im
+ * trong khi khách vừa gọi tên thứ muốn xem; sales cũng không có nút nào để chuyển.
+ *
+ * Chỉ nhận khi câu khớp HẾT các đoạn sau tên mẫu, nên "Fusion Gen 5 - Tầng 1"
+ * thắng "Fusion Gen 5" ở câu trên, còn "phòng tắm Cosmo" không vơ vào tầng nào.
+ */
+function timChuDeTheoTen(cau: string): string | null {
+  if (!topicsData) return null;
+  const lower = cau.toLowerCase();
+  let tot: { ten: string; doan: number; gen: number } | null = null;
+  for (const t of topicsData.topics) {
+    if (!t.images.length) continue;
+    const doan = t.name.toLowerCase().split(" - ");
+    const mau = doan[0];                                  // "fusion gen 5"
+    const hang = mau.split(" gen ")[0];                   // "fusion"
+    if (!lower.includes(hang)) continue;
+    const gen = mau.match(/gen\s*(\d+)/);
+    if (gen) {
+      // Khách nói rõ đời khác ("fusion gen 4") thì bỏ qua đời này; nói trống
+      // ("fusion") thì để vòng dưới chọn đời mới nhất.
+      const coDoi = new RegExp(`${hang}\\s*(?:gen|thế hệ)\\s*\\d`).test(lower);
+      const dungDoi = new RegExp(`${hang}\\s*(?:gen|thế hệ)\\s*${gen[1]}`).test(lower);
+      if (coDoi && !dungDoi) continue;
+    }
+    const khop = doan.slice(1).filter(d => lower.includes(d)).length;
+    if (khop < doan.length - 1) continue;                 // thiếu một đoạn là bỏ
+    const soGen = gen ? parseInt(gen[1]) : 0;
+    // Cụ thể hơn thì thắng; cùng mức cụ thể thì lấy đời mới nhất
+    if (!tot || khop > tot.doan || (khop === tot.doan && soGen > tot.gen)) {
+      tot = { ten: t.name, doan: khop, gen: soGen };
+    }
+  }
+  return tot?.ten ?? null;
+}
+
 function lookupLotFact(text: string): string | null {
   const isLotQuestion = /lô\s*(?:số\s*)?\d+|bao\s*nhiêu\s*lô|mấy\s*lô|rổ\s*hàng|lô\s*đất|lô\s*nào|thuộc\s*mẫu|diện\s*tích\s*lô/i.test(text);
   if (!isLotQuestion) return null;
@@ -1476,6 +1516,16 @@ QUY TẮC CHỌN HÌNH ẢNH CHIẾU LÊN TV:
   * KHI KHÁCH MUỐN SO SÁNH: lấy ảnh từ NHIỀU topic khác nhau để chiếu cạnh nhau
 - Ví dụ: "lô 12 mẫu gì" → topic = ngoại thất mẫu đó, showImages = true
 - Ví dụ: "so sánh 2 phòng tắm" → images = [ảnh phòng tắm master, ảnh phòng tắm 2]
+
+KHÁCH GỌI TÊN MẪU NHÀ / TẦNG / PHÒNG KHÁC VỚI THỨ ĐANG CHIẾU:
+- CHÍNH BẠN đổi chủ đề: topic = chủ đề khách vừa gọi tên, showImages = true.
+  Máy tự chuyển ảnh ngay. ĐỪNG bao giờ viết kiểu "sales chuyển chủ đề sang X đi"
+  — sales không có nút nào để chuyển, và giây đó khách đang nhìn màn hình.
+- Câu trả lời nói về thứ KHÁCH VỪA HỎI, không phải thứ đang chiếu.
+  SAI: đang chiếu Cosmo Gen 2, khách hỏi "tầng 1 mẫu Fusion Gen 5" mà lại tả
+  tầng 1 của Cosmo — khách nghe xong tưởng Fusion giống hệt Cosmo.
+- Thư viện không có đúng tầng/phòng đó thì lấy chủ đề gần nhất của ĐÚNG mẫu nhà
+  khách hỏi (ví dụ ngoại thất mẫu đó), đừng giữ nguyên mẫu đang chiếu.
 
 NGOÀI PHẠM VI:
 - "outOfScope": true khi câu nói KHÔNG liên quan gì tới dự án (bitcoin, bóng đá, thời tiết...).
@@ -2266,6 +2316,16 @@ async function startServer() {
             if (brandsIn(aiImages).size < brandsIn(cmpImages).size || !namesARoom) {
               aiImages = cmpImages;
               aiTopic = null;
+            }
+          }
+
+          // AI không chọn được gì, nhưng khách vừa gọi tên một mẫu nhà kèm
+          // tầng/phòng → tra bằng code rồi chuyển (xem timChuDeTheoTen)
+          if (!aiTopic && !aiImages.length && ROOM_WORDS.test(questionText)) {
+            const tuCau = timChuDeTheoTen(questionText);
+            if (tuCau && tuCau !== ctx) {
+              console.log(`[Chủ đề] AI bỏ trống — khách gọi tên: "${questionText.slice(0, 50)}" → ${tuCau}`);
+              aiTopic = tuCau;
             }
           }
 
