@@ -5,7 +5,7 @@ import type { Topic, Analysis } from "./types";
 import { MAX_DISPLAY_IMAGES, NHIP_DOI_ANH, CAC_NHIP_DOI_ANH, KHOA_NHIP } from "../shared-config";
 import { LogoShowStream } from "./LogoShowStream";
 import { kenhMan, type KenhMan } from "./kenh-man";
-import { themNhom, dungBangMoi, traiPhang, tachTheoMau, ANH_MOI_NHOM, SO_NHOM_TOI_DA, soPhim, timTheoPhim, type NhomAnh } from "../topic-reel";
+import { themNhom, traiPhang, tachTheoMau, ANH_MOI_NHOM, SO_NHOM_TOI_DA, soPhim, timTheoPhim, type NhomAnh } from "../topic-reel";
 
 // MAX_DISPLAY_IMAGES lấy từ shared-config.ts — server dùng chung đúng số này,
 // khai báo hai nơi thì sửa một bên là lệch âm thầm
@@ -505,8 +505,7 @@ export default function App() {
     if (khongLai) return;   // màn chiếu chỉ vẽ lại, không tự đổi chủ đề
     if (!matchedTopic || matchedTopic.id === activeTopic?.id) return;
     setActiveTopic(matchedTopic);
-    // Đưa chủ đề mới vào băng. So sánh nhiều mẫu thì tách thành nhiều nhóm —
-    // nhồi 6 ảnh xen kẽ vào một nhóm 3 ô là mất một nửa phép so sánh.
+    // Đưa chủ đề mới vào băng.
     //
     // anhChon là 3 tấm đã được chọn: người chọn qua chon.txt, hoặc server tự
     // chọn. Chỉ dùng khi Claude KHÔNG tự chỉ định ảnh — Claude chỉ đích danh
@@ -515,11 +514,22 @@ export default function App() {
       ? { ...matchedTopic, images: matchedTopic.anhChon }
       : capImages(matchedTopic);
     const nhomMoi = tachTheoMau(matchedTopic.name, tuChon.images);
-    setBang(cu => nhomMoi.length > 1
-      // So sánh: dọn sạch băng, chỉ chừa đúng hai mẫu đang cân nhắc
-      ? dungBangMoi(nhomMoi)
-      // Câu hỏi thường: chen nhóm mới vào bên trái, đẩy nhóm cũ nhất ra
-      : themNhom(cu, nhomMoi[0].ten, nhomMoi[0].anh));
+    /**
+     * MỘT phép so sánh = MỘT chủ đề, chiếm đúng một hàng: mỗi mẫu một ảnh, tên
+     * hàng ghi "A ⇄ B". Ô thứ ba của hàng để trống.
+     *
+     * Bản cũ dọn sạch băng rồi trải 3 ảnh mỗi mẫu, chiếm 2 hàng cho một phép so
+     * sánh — khách hỏi so sánh là mất hết chủ đề vừa xem, mà lưới chỉ so được
+     * một lần. Nay so sánh đi qua đúng cửa themNhom như chủ đề thường: băng
+     * chuyền giữ nguyên hai chủ đề trước đó, và ba hàng so được ba lần.
+     */
+    const nhom = nhomMoi.length > 1
+      ? {
+          ten: nhomMoi.map(n => n.ten).join(" ⇄ "),
+          anh: nhomMoi.slice(0, ANH_MOI_NHOM).map(n => n.anh[0]).filter(Boolean),
+        }
+      : nhomMoi[0];
+    setBang(cu => themNhom(cu, nhom.ten, nhom.anh));
     setPrevSlideIdx(-1);
     setSlideIdx(0);
     setAutoSlide(true);   // chủ đề mới thì chạy lại, khỏi phải bấm play thủ công

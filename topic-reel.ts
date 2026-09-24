@@ -85,23 +85,12 @@ export function themNhom(bang: NhomAnh[], ten: string, anh: string[]): NhomAnh[]
   return [{ ten, anh: anhCat, khoi: cuNhat.khoi }, ...bang.slice(0, -1)];
 }
 
-/**
- * Dựng băng MỚI HOÀN TOÀN, xoá sạch nhóm cũ — dùng cho lệnh so sánh.
- *
- * Nếu so sánh chỉ chen thêm nhóm như câu hỏi thường thì màn hình còn sót lại một
- * nhóm không liên quan, và số phím của hai mẫu đang so bị nhảy cóc (4-5-6 rồi
- * mới 1-2-3). Lúc khách đang cân nhắc giữa đúng hai mẫu, thứ gì không thuộc phép
- * so sánh đều là nhiễu.
- *
- * Nhóm đầu danh sách nằm ngoài cùng bên trái và giữ phím 1-3, nhóm sau 4-6 —
- * trái sang phải số liền mạch, khác hẳn lúc chen nhóm bình thường.
+/*
+ * dungBangMoi đã BỎ. Nó dọn sạch băng để trải 3 ảnh mỗi mẫu cho lệnh so sánh,
+ * chiếm 2 hàng và xoá hết chủ đề vừa xem. Nay một phép so sánh là MỘT nhóm —
+ * mỗi mẫu một ảnh, tên nhóm "A ⇄ B" — nên nó đi qua đúng cửa themNhom như chủ
+ * đề thường, và lưới so được ba lần cùng lúc (xem App.tsx, chỗ nhận matchedTopic).
  */
-export function dungBangMoi(nhoms: { ten: string; anh: string[] }[]): NhomAnh[] {
-  return nhoms
-    .filter(n => n.anh.length)
-    .slice(0, SO_NHOM_TOI_DA)
-    .map((n, i) => ({ ten: n.ten, anh: n.anh.slice(0, ANH_MOI_NHOM), khoi: i }));
-}
 
 /** Bấm phím số → ảnh nào. Trả null nếu phím đó chưa có nhóm nào giữ. */
 export function timTheoPhim(bang: NhomAnh[], phim: number): { nhomIdx: number; anhIdx: number } | null {
