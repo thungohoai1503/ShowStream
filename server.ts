@@ -1297,6 +1297,42 @@ function lookupLotFact(text: string): string | null {
 
 // Câu trả lời hiện trên TV 75 inch — khách chỉ liếc qua, sales nói chi tiết bằng miệng
 const ANSWER_MAX_WORDS = 20;
+
+// Nhắc bài trên màn sale: tối đa 3 gạch đầu dòng, mỗi dòng 15 chữ
+const NHAC_SO_DONG = 3;
+const NHAC_CHU_MOI_DONG = 15;
+
+/**
+ * Xén nhắc bài về đúng khuôn 3 dòng × 15 chữ.
+ *
+ * Prompt đã dặn, nhưng AI vượt khuôn khá thường xuyên — phải chặn ở code thì
+ * khung nhắc bài mới giữ được cỡ chữ to (2.52cqw) mà không tràn: sales liếc một
+ * cái giữa lúc đang nói, dòng thứ tư hay nửa câu thừa đều thành nhiễu.
+ *
+ * Cắt ở DẤU NGẮT CÂU gần nhất trong khuôn (phẩy, chấm phẩy, gạch ngang) nếu vẫn
+ * còn ít nhất 8 chữ — cắt đúng chữ thứ 15 thì hay rơi vào giữa vế, đọc lên nghe
+ * cụt lủn. Không có dấu nào thì đành cắt thẳng và thêm "…" để sales biết câu
+ * chưa hết, đỡ đọc tiếp rồi tưởng đó là trọn ý.
+ */
+function xenNhacBai(goiY: string): string | undefined {
+  const dong = goiY.split("\n").map(d => d.trim()).filter(Boolean).slice(0, NHAC_SO_DONG);
+  if (!dong.length) return undefined;
+  let daXen = 0;
+  const ra = dong.map(d => {
+    // Giữ dấu gạch đầu dòng ngoài phép đếm — nó không phải chữ sales đọc lên
+    const m = d.match(/^([-*•]\s*)?(.*)$/)!;
+    const dau = m[1] || "";
+    const chu = m[2].split(/\s+/).filter(Boolean);
+    if (chu.length <= NHAC_CHU_MOI_DONG) return d;
+    daXen++;
+    const trongKhuon = chu.slice(0, NHAC_CHU_MOI_DONG);
+    const ngat = trongKhuon.map(t => /[,;—–:]$/.test(t)).lastIndexOf(true);
+    if (ngat >= 7) return `${dau}${trongKhuon.slice(0, ngat + 1).join(" ").replace(/[,;—–:]$/, "")}`;
+    return `${dau}${trongKhuon.join(" ")}…`;
+  });
+  if (daXen) console.warn(`[Nhắc bài] Xén ${daXen} dòng quá ${NHAC_CHU_MOI_DONG} chữ`);
+  return ra.join("\n");
+}
 // MAX_DISPLAY_IMAGES nhập từ shared-config.ts — giao diện dùng chung đúng số này
 
 // ─── Q&A: Generate answer — Opus 5 với full catalog + structured output ───
@@ -1390,9 +1426,8 @@ function kiemDuyetDapAn(
     images: validImages,
     engine,
     ghiChu,
-    // Gợi ý nhắc bài cho sales. Cắt ở 400 ký tự — chỗ trên bảng điều khiển có
-    // hạn, và một gợi ý dài quá thì sales không kịp liếc giữa lúc đang nói.
-    goiY: typeof p.goiY === "string" ? p.goiY.trim().slice(0, 400) : undefined,
+    // Gợi ý nhắc bài cho sales — xén cứng về 3 dòng × 15 chữ (xem xenNhacBai)
+    goiY: typeof p.goiY === "string" ? xenNhacBai(p.goiY) : undefined,
   };
   // CHỈ lưu đáp án của Claude, hai lý do:
   //  - Đang ép engine để đo thì lưu sẽ làm bẩn phép so sánh.
@@ -1558,7 +1593,9 @@ Thứ tự ưu tiên khi chọn:
 Có thứ KHÔNG được hứa (lãi suất, tiền trả hàng tháng, ngày bàn giao) thì đừng
 viết lệnh cấm — đưa thẳng câu nói an toàn để sales dùng thay.
 
-1 đến 3 dòng, mỗi dòng dưới 25 chữ, đọc lên nghe tự nhiên như người nói.
+TỐI ĐA 3 DÒNG, MỖI DÒNG TỐI ĐA 15 CHỮ. Đếm chữ trước khi trả về; quá thì bỏ
+chi tiết ít quan trọng nhất rồi đếm lại. Dòng dài hơn sẽ bị máy cắt cụt giữa
+câu, sales đọc lên là hụt. Đọc lên phải nghe tự nhiên như người nói.
 
 Rút ý từ TÀI LIỆU BÁN HÀNG bên dưới, lời do người trong nghề viết. Không có gì
 hợp thì để "" — thà trống còn hơn nhắc sai làm sales nói hớ.
@@ -2350,7 +2387,9 @@ async function startServer() {
             // Máy định chiếu ảnh mà không ra được ảnh nào → nói lý do. Còn "chỉ trả
             // lời bằng chữ" là chuyện bình thường (hỏi giá, hỏi diện tích), đừng báo.
             ghiChu: smart.ghiChu || (smart.showImages && answerOnly ? "Không tìm được ảnh cho câu này" : undefined),
-            goiY: smart.goiY || undefined,
+            // Xén lại ngay trước khi gửi, KHÔNG chỉ lúc AI vừa trả lời: đáp án
+            // lấy từ bộ nhớ đệm là bản lưu hồi còn cho 25 chữ mỗi dòng.
+            goiY: smart.goiY ? xenNhacBai(smart.goiY) : undefined,
             outOfScope: smart.outOfScope,
             images: aiImages.length > 0 ? aiImages : undefined,
             compareOf: models.length > 1 ? models : undefined,

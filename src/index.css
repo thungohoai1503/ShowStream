@@ -712,13 +712,17 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   bottom: 0;
   z-index: 4;
   pointer-events: none;
-  padding: 1.2cqh 0.6cqw 0.5cqh;
-  font-size: 3.1cqh;
+  padding: 1.6cqh 0.6cqw 0.6cqh;
+  font-size: 4.65cqh;         /* 3.1 × 1.5 */
   line-height: 1.2;
   font-weight: 600;
-  color: #fff;
-  text-shadow: 0 0.2cqh 0.5cqh rgba(0, 0, 0, 0.75);
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.35) 55%, transparent);
+  color: rgba(255, 255, 255, 0.5);
+  /* Chữ to thì bóng cũng phải to theo, không thì viền mờ cũ nằm lọt trong nét
+     chữ và coi như không có. Hai lớp: một lớp sát nét cho rõ viền, một lớp toả
+     rộng làm tối vùng ảnh ngay sau chữ. */
+  text-shadow: 0 0.15cqh 0.35cqh rgba(0, 0, 0, 0.95), 0 0.4cqh 1.2cqh rgba(0, 0, 0, 0.8);
+  /* Đậm nhất 0.5 ở mép dưới rồi nhạt dần lên, để không thành vệt đen cắt ngang ảnh */
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.24) 55%, transparent);
   /* Tên dài hơn bề ngang ba ô thì cắt ở đó bằng ba chấm, không xuống dòng */
   white-space: nowrap;
   overflow: hidden;
