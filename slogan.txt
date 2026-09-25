@@ -187,3 +187,17 @@ Phòng thờ trên tầng cao nhất — chỗ trang nghiêm nhất của ngôi 
 [Fusion Gen 5 - Tầng 5 - phòng tắm 2]
 
 [Fusion Gen 5 - Tầng 6 - phòng thờ]
+
+# ═══════════ Mặt tiền các phiên bản ═══════════
+#
+# Ba phiên bản khác nhau ĐÚNG MỘT MẢNG dọc trên mặt tiền; thân nhà, ban công,
+# cửa cuốn garage giống hệt. Mỗi tấm ảnh còn đặt Gen 2 cạnh Gen 1 để so thế hệ.
+
+[Mặt tiền các phiên bản nhà mẫu]
+Khác nhau đúng một mảng mặt tiền: bông gió, giả gỗ, hay sơn trơn.
+
+# Hai mục dưới để TRỐNG: chủ đề con tự dùng câu của chủ đề cha bên trên.
+
+[Mặt tiền các phiên bản nhà mẫu - Cosmo]
+
+[Mặt tiền các phiên bản nhà mẫu - Fusion]
