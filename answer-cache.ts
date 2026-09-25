@@ -31,6 +31,9 @@ export interface CachedAnswer {
   engine: string;
   hoi: string;   // câu gốc, để người đọc file biết mục này là gì
   at: string;
+  /** Nhắc bài cho sales. Vẫn được lưu từ lâu (luuCache chép cả object), chỉ là
+   *  kiểu dữ liệu chưa khai — khai ra cho khớp với thứ nằm thật trong file. */
+  goiY?: string;
 }
 
 let entries: Record<string, CachedAnswer> = {};

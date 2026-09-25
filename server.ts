@@ -1310,16 +1310,16 @@ const NHAC_CHU_MOI_DONG = 15;
  * cái giữa lúc đang nói, dòng thứ tư hay nửa câu thừa đều thành nhiễu.
  *
  * Cắt ở DẤU NGẮT CÂU gần nhất trong khuôn (phẩy, chấm phẩy, gạch ngang) nếu vẫn
- * còn ít nhất 8 chữ — cắt đúng chữ thứ 15 thì hay rơi vào giữa vế, đọc lên nghe
- * cụt lủn. Không có dấu nào thì đành cắt thẳng và thêm "…" để sales biết câu
- * chưa hết, đỡ đọc tiếp rồi tưởng đó là trọn ý.
+ * còn ít nhất 8 chữ — cắt đúng chữ thứ 15 thì hay rơi vào giữa vế, liếc qua khó
+ * hiểu. Không có dấu nào thì đành cắt thẳng và thêm "…" để sales biết ý chưa
+ * trọn, đỡ nắm nhầm nửa vế rồi nói ra.
  */
 function xenNhacBai(goiY: string): string | undefined {
   const dong = goiY.split("\n").map(d => d.trim()).filter(Boolean).slice(0, NHAC_SO_DONG);
   if (!dong.length) return undefined;
   let daXen = 0;
   const ra = dong.map(d => {
-    // Giữ dấu gạch đầu dòng ngoài phép đếm — nó không phải chữ sales đọc lên
+    // Giữ dấu gạch đầu dòng ngoài phép đếm — nó không phải chữ mang nội dung
     const m = d.match(/^([-*•]\s*)?(.*)$/)!;
     const dau = m[1] || "";
     const chu = m[2].split(/\s+/).filter(Boolean);
@@ -1571,31 +1571,29 @@ NHẮC BÀI CHO SALES — trường "goiY":
 
 Chỉ SALES thấy, khách KHÔNG thấy.
 
-ĐÂY LÀ LỜI ĐỂ SALES NÓI THÀNH TIẾNG, không phải ghi chú.
-- Viết đúng câu sales sẽ thốt ra: xưng "em", gọi khách "anh/chị".
-- KHÔNG viết dữ kiện trần kiểu "Lô 50 giá 11.47 tỷ, vay gần 8 tỷ".
-- KHÔNG viết mệnh lệnh cho sales kiểu "đừng hứa...", "nhớ hỏi...", "hãy mời...".
-  Hai kiểu trên sales không đọc lên được, phải tự dịch sang lời nói giữa lúc
-  đang tiếp khách — đúng lúc không còn đầu óc để dịch.
+ĐÂY LÀ Ý CHÍNH ĐỂ SALES LIẾC QUA, KHÔNG PHẢI CÂU ĐỂ ĐỌC NGUYÊN VĂN.
+Sales tự diễn đạt theo cách của mình, nên viết gọn như ghi chú:
+- Vào thẳng ý. BỎ "dạ", "ạ", "em", "anh/chị", câu mời, câu chào.
+- Con số để trần cũng được, miễn đúng và gọn: "Lô 50: 11.47 tỷ Air, 11.8 Max".
+- Một dòng một ý. Đừng gộp hai ý vào một dòng rồi phải cắt bớt chữ.
 
-CÂN NHẮC TRƯỚC KHI VIẾT. Tự hỏi: khách vừa nói gì, và câu tiếp theo của sales
-nên là gì? Chọn đúng thứ cần lúc này rồi bỏ hết phần còn lại. Một dòng đúng lúc
-hơn ba dòng chung chung.
+CÂN NHẮC TRƯỚC KHI VIẾT. Tự hỏi: khách vừa nói gì, và sales cần nắm gì để nói
+tiếp? Chọn đúng thứ cần lúc này rồi bỏ hết phần còn lại. Một dòng đúng lúc hơn
+ba dòng chung chung — thiếu ý thì để ít dòng, đừng cố cho đủ ba.
 
 KHÔNG nhắc lại thứ đã nằm trong "answer" — khách vừa đọc nó trên màn TV rồi.
 Nhắc bài là phần sales nói THÊM vào.
 
 Thứ tự ưu tiên khi chọn:
-1. Câu hỏi ngược để dẫn khách đi tiếp — khai thác nhu cầu, hoặc chốt bước sau.
-2. Con số phải nói cho đúng, lồng sẵn trong câu chứ không để trần.
-3. Câu gỡ khi khách lăn tăn giá, hoặc khi khách so sánh hai mẫu.
+1. Hướng hỏi ngược để dẫn khách đi tiếp — khai thác nhu cầu, hoặc chốt bước sau.
+2. Con số dễ nói sai, hoặc điểm mạnh đáng nêu của thứ khách đang hỏi.
+3. Ý gỡ khi khách lăn tăn giá, hoặc khi khách so sánh hai mẫu.
 
-Có thứ KHÔNG được hứa (lãi suất, tiền trả hàng tháng, ngày bàn giao) thì đừng
-viết lệnh cấm — đưa thẳng câu nói an toàn để sales dùng thay.
+Có thứ KHÔNG được hứa (lãi suất, tiền trả hàng tháng, ngày bàn giao) thì ghi rõ
+ranh giới an toàn, ví dụ: "Lãi suất: chưa chốt, hẹn gửi sau".
 
 TỐI ĐA 3 DÒNG, MỖI DÒNG TỐI ĐA 15 CHỮ. Đếm chữ trước khi trả về; quá thì bỏ
-chi tiết ít quan trọng nhất rồi đếm lại. Dòng dài hơn sẽ bị máy cắt cụt giữa
-câu, sales đọc lên là hụt. Đọc lên phải nghe tự nhiên như người nói.
+chi tiết ít quan trọng nhất rồi đếm lại — dòng dài hơn sẽ bị máy cắt cụt.
 
 Rút ý từ TÀI LIỆU BÁN HÀNG bên dưới, lời do người trong nghề viết. Không có gì
 hợp thì để "" — thà trống còn hơn nhắc sai làm sales nói hớ.
@@ -1603,7 +1601,7 @@ hợp thì để "" — thà trống còn hơn nhắc sai làm sales nói hớ.
 ĐỪNG THÊM CHI TIẾT KỸ THUẬT KHÔNG CÓ TRONG TÀI LIỆU. Viết cho trôi câu rất dễ
 kéo theo một chi tiết nghe hợp lý mà không ai kiểm: bắt được thật một lần —
 "camera lưu trữ ngay vào đám mây", trong khi tài liệu chỉ nói camera nối vào app
-điện thoại. Sales đọc lên là hứa một tính năng có thể không tồn tại. Thiếu thông
+điện thoại. Sales tin theo là hứa một tính năng có thể không tồn tại. Thiếu thông
 tin thì nói ít lại, đừng đắp thêm.
 
 Trả về CHỈ MỘT khối JSON, không markdown:

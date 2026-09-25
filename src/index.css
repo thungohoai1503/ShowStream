@@ -235,17 +235,23 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
      thì khách nhìn ra ngay là chắp vá — dù chẳng gọi được tên nó là gì.
      Inter nhúng kèm ở đầu file, chỉ có độ đậm 300 nên chữ này giữ nguyên 300. */
   font-family:"Inter", system-ui, sans-serif;
-  font-size:2.8cqw; font-weight:300; color:#ffffffcc;
+  /* Cùng độ mờ 0.7 với tên chủ đề trên lưới 9 ô của màn sale — hai màn đứng
+     cạnh nhau trong showroom, chữ đậm nhạt khác nhau là nhìn ra ngay.
+     KHÔNG đậm theo (600) vì Inter nhúng kèm chỉ có độ đậm 300; ép đậm thì trình
+     duyệt tự bóp nét chữ, nhìn nhoè trên màn 75 inch. */
+  font-size:2.8cqw; font-weight:300; color:rgba(255,255,255,0.7);
   letter-spacing:0.04em;
   text-align:right;
 }
+/* Khi tiêu đề in đè lên ảnh: bóng hai lớp như bên màn sale — một lớp sát nét cho
+   rõ viền, một lớp toả rộng làm tối vùng ảnh ngay sau chữ. */
 .tv-title-overlay.on-light .tv-title-text {
-  color:rgba(0,0,0,0.42);
-  text-shadow:0 0 0.7cqw rgba(255,255,255,0.55);
+  color:rgba(0,0,0,0.7);
+  text-shadow:0 0 0.35cqw rgba(255,255,255,0.9), 0 0 1cqw rgba(255,255,255,0.7);
 }
 .tv-title-overlay.on-dark .tv-title-text {
-  color:rgba(255,255,255,0.58);
-  text-shadow:0 0 0.7cqw rgba(0,0,0,0.5);
+  color:rgba(255,255,255,0.7);
+  text-shadow:0 0 0.35cqw rgba(0,0,0,0.95), 0 0 1cqw rgba(0,0,0,0.8);
 }
 
 /* Khoảng trống dưới. Nay chỉ còn giữ chỗ cho logo — dải thumbnail đánh số đã
@@ -716,7 +722,7 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   font-size: 4.65cqh;         /* 3.1 × 1.5 */
   line-height: 1.2;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.5);
+  color: rgba(255, 255, 255, 0.7);
   /* Chữ to thì bóng cũng phải to theo, không thì viền mờ cũ nằm lọt trong nét
      chữ và coi như không có. Hai lớp: một lớp sát nét cho rõ viền, một lớp toả
      rộng làm tối vùng ảnh ngay sau chữ. */
