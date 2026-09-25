@@ -1149,6 +1149,17 @@ Khi các tài liệu dưới đây nói khác nhau, theo đúng thứ tự này:
 // Khách có nêu tên phòng/không gian cụ thể không — dùng để biết so sánh cả căn nhà
 // (chiếu ngoại thất) hay so sánh một phòng (để Claude chọn ảnh phòng đó).
 const ROOM_WORDS = /phòng khách|phòng ngủ|phòng tắm|phòng ăn|phòng thờ|phòng học|bếp|gara|garage|sân thượng|ban công|sảnh|terrace|nội thất|vệ sinh|wc|tầng/i;
+/** Như ROOM_WORDS nhưng KHÔNG có "tầng" — để phân biệt hỏi cả tầng với hỏi một phòng */
+const PHONG_WORDS = /phòng khách|phòng ngủ|phòng tắm|phòng ăn|phòng thờ|phòng học|bếp|gara|garage|sân thượng|ban công|sảnh|terrace|nội thất|vệ sinh|wc/i;
+
+/**
+ * Khách hỏi CẢ MỘT TẦNG, không chỉ đích danh phòng nào.
+ *
+ * "tầng 3" → true. "bếp tầng 3" → false, vì đã nói rõ muốn xem bếp.
+ */
+function hoiCaTang(cau: string): boolean {
+  return /tầng\s*\d/i.test(cau) && !PHONG_WORDS.test(cau);
+}
 
 /** Danh sách mẫu nhà mà bộ ảnh đang trải qua — để UI nói rõ "đang so sánh A với B" */
 /**
@@ -1551,6 +1562,10 @@ QUY TẮC CHỌN HÌNH ẢNH CHIẾU LÊN TV:
   * KHI KHÁCH MUỐN SO SÁNH: lấy ảnh từ NHIỀU topic khác nhau để chiếu cạnh nhau
 - Ví dụ: "lô 12 mẫu gì" → topic = ngoại thất mẫu đó, showImages = true
 - Ví dụ: "so sánh 2 phòng tắm" → images = [ảnh phòng tắm master, ảnh phòng tắm 2]
+- Khách hỏi CẢ TẦNG mà không nói phòng nào ("tầng 3", "tầng 3 có gì") → lấy chủ
+  đề TẦNG và để images rỗng, đừng lấy chủ đề một phòng trong tầng. Chủ đề tầng
+  gom sẵn ảnh mọi phòng bên dưới; chọn "Tầng 3 - bếp" là khách mất phòng ăn.
+  Chỉ lấy chủ đề phòng khi khách gọi tên phòng ("bếp tầng 3").
 
 KHÁCH GỌI TÊN MẪU NHÀ / TẦNG / PHÒNG KHÁC VỚI THỨ ĐANG CHIẾU:
 - CHÍNH BẠN đổi chủ đề: topic = chủ đề khách vừa gọi tên, showImages = true.
@@ -2353,6 +2368,23 @@ async function startServer() {
             if (brandsIn(aiImages).size < brandsIn(cmpImages).size || !namesARoom) {
               aiImages = cmpImages;
               aiTopic = null;
+            }
+          }
+
+          /**
+           * Khách hỏi CẢ TẦNG mà AI chỉ đưa một phòng trong tầng → nâng lên
+           * chủ đề tầng, để chiếu hết các phòng của tầng đó.
+           *
+           * Đo được: đang chiếu Cosmo Gen 2, khách nói "tầng 3" — Haiku trả
+           * topic="Cosmo Gen 2 - Tầng 3 - bếp", nên phòng ăn của tầng 3 biến mất
+           * dù thư viện có đủ. Chủ đề tầng gom sẵn ảnh của mọi phòng bên dưới.
+           */
+          if (aiTopic && !aiImages.length && hoiCaTang(questionText)) {
+            const doan = aiTopic.split(" - ");
+            const cha = doan.slice(0, 2).join(" - ");
+            if (doan.length > 2 && topicsData?.topics.some(t => t.name === cha && t.images.length)) {
+              console.log(`[Chủ đề] Hỏi cả tầng — nâng "${aiTopic}" → "${cha}"`);
+              aiTopic = cha;
             }
           }
 
