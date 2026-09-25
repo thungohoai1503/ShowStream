@@ -780,6 +780,39 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 }
 .bc3-o.trong .bc3-so { background: none; color: rgba(255,255,255,0.22); }
 
+/* Dải +/- đè lên 1/5 mép ô ảnh: còn N ảnh chưa xem thì bấm + (mép PHẢI ô cuối
+   hàng), đã lật qua N ảnh thì bấm − để lùi (mép TRÁI ô đầu hàng).
+   Nền mờ DẦN vào ảnh chứ không phải mảng đặc: mảng đặc cắt ngang ảnh bằng một
+   đường thẳng, nhìn như miếng dán. Đậm nhất ở mép để chữ vẫn đọc được khi ảnh
+   chỗ đó là tường trắng. */
+.bc3-dai {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 20%;
+  z-index: 3;
+  pointer-events: none;        /* bấm trúng chỗ có dải vẫn chọn được ảnh */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15cqw;
+  color: #fff;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 0.1cqw 0.3cqw rgba(0, 0, 0, 0.8);
+}
+.bc3-dai .dau { font-size: 2.2cqw; }
+.bc3-dai .con { font-size: 1.35cqw; font-variant-numeric: tabular-nums; }
+.bc3-dai.phai {
+  right: 0;
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.12));
+}
+.bc3-dai.trai {
+  left: 0;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.12));
+}
+
 /* ── Cột giữa: nhắc bài ── */
 .bc3-giua {
   display: flex;

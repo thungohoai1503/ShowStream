@@ -5,7 +5,7 @@ import type { Topic, Analysis } from "./types";
 import { MAX_DISPLAY_IMAGES, NHIP_DOI_ANH, CAC_NHIP_DOI_ANH, KHOA_NHIP } from "../shared-config";
 import { LogoShowStream } from "./LogoShowStream";
 import { kenhMan, type KenhMan } from "./kenh-man";
-import { themNhom, traiPhang, tachTheoMau, ANH_MOI_NHOM, SO_NHOM_TOI_DA, soPhim, timTheoPhim, type NhomAnh } from "../topic-reel";
+import { themNhom, truotNhom, conLai, traiPhang, tachTheoMau, ANH_MOI_NHOM, SO_NHOM_TOI_DA, soPhim, timTheoPhim, type NhomAnh } from "../topic-reel";
 
 // MAX_DISPLAY_IMAGES lấy từ shared-config.ts — server dùng chung đúng số này,
 // khai báo hai nơi thì sửa một bên là lệch âm thầm
@@ -110,7 +110,9 @@ function laPhimCuaUngDung(k: string): boolean {
     || k === " " || k === "p" || k === "P"
     || k === "Insert" || k === "Home" || k === "End"
     // Enter là phím micro — bấm ở màn chiếu cũng phải về được sale
-    || k === "Enter";
+    || k === "Enter"
+    // +/- lật tiếp rổ ảnh của hàng đang chiếu
+    || k === "+" || k === "=" || k === "-" || k === "_";
 }
 
 export default function App() {
@@ -354,6 +356,8 @@ export default function App() {
    * hiệu ứng trong CSS. Lệch nhau thì hoặc ảnh cũ biến mất giữa chừng, hoặc nó
    * nằm lại sau khi hiệu ứng đã xong.
    */
+  /** Hướng lần trượt +/- vừa bấm: 1 sang phải, -1 sang trái, 0 là không trượt */
+  const huongTruotRef = useRef(0);
   const anhCuTruocRef = useRef<Record<number, { anh: string; ten: string }>>({});
   const henDoiAnhRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
@@ -370,6 +374,9 @@ export default function App() {
       if (nay[p] && nay[p].ten === cu.ten && nay[p].anh !== cu.anh) doi[p] = cu.anh;
     }
     anhCuTruocRef.current = nay;
+    // Đang trượt +/- thì bỏ qua mờ-chéo: cả hàng trượt ngang (xem hiệu ứng bên
+    // dưới), thêm mờ-chéo trên từng ô là hai hiệu ứng đánh nhau trên cùng tấm ảnh
+    if (huongTruotRef.current) return;
     if (!Object.keys(doi).length) return;
     /**
      * GỘP chứ không thay, và bộ đếm giờ nằm ở ref chứ không ở hàm dọn của effect.
@@ -397,8 +404,8 @@ export default function App() {
     const dangDung = new Set(bang.map(n => n.khoi));
     const khoiTrong = Array.from({ length: SO_NHOM_TOI_DA }, (_, k) => k).filter(k => !dangDung.has(k));
     return [
-      ...bang.map(n => ({ khoa: `nhom:${n.ten}`, khoi: n.khoi, ten: n.ten })),
-      ...khoiTrong.map(k => ({ khoa: `trong:${k}`, khoi: k, ten: "" })),
+      ...bang.map(n => ({ khoa: `nhom:${n.ten}`, khoi: n.khoi, ten: n.ten, con: conLai(n), truoc: n.batDau })),
+      ...khoiTrong.map(k => ({ khoa: `trong:${k}`, khoi: k, ten: "", con: 0, truoc: 0 })),
     ];
   }, [bang]);
   const chuKyHang = hangLuoi.map(h => h.khoa).join("|");
@@ -425,6 +432,42 @@ export default function App() {
   const hangRef = useRef(new Map<string, HTMLElement>());
   const thuTuHangRef = useRef(new Map<string, number>());
   const lopRoiRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Bấm +/- → ba ảnh của hàng đó TRƯỢT NGANG sang ảnh kế tiếp.
+   *
+   * Không dùng mờ-chéo như lúc đổi chủ đề: trượt cho thấy rõ ảnh vừa xem đi về
+   * đâu và ảnh mới đến từ đâu, nên sales biết mình đang ở khúc nào của rổ. Mờ
+   * -chéo thì ba ô cùng đổi một lúc, nhìn như vừa đổi hẳn chủ đề.
+   *
+   * Chạy sau khi React đã vẽ khung mới: đặt sẵn dải ở vị trí CŨ rồi cho nó chạy
+   * về 0, nên không có khung nào nhấp nháy ở giữa.
+   */
+  const viTriAnhRef = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    const truoc = viTriAnhRef.current;
+    const nay = new Map(bang.map(n => [`nhom:${n.ten}`, n.batDau]));
+    viTriAnhRef.current = nay;
+    const huong = huongTruotRef.current;
+    huongTruotRef.current = 0;
+    if (!huong || !truoc.size) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+
+    nay.forEach((batDau, khoa) => {
+      if (truoc.get(khoa) === batDau) return;
+      const hang = hangRef.current.get(khoa);
+      const dai = hang?.querySelector<HTMLElement>(".bc3-hang-anh");
+      const o = dai?.querySelector<HTMLElement>(".bc3-o");
+      if (!dai || !o) return;
+      const gap = parseFloat(getComputedStyle(dai).columnGap) || 0;
+      const buoc = (o.offsetWidth + gap) * huong;   // + thì ảnh mới tới từ bên phải
+      dai.getAnimations().forEach(a => a.cancel());
+      dai.animate(
+        [{ transform: `translateX(${buoc}px)` }, { transform: "none" }],
+        { duration: NHIP_DOI_ANH_LUOI, easing: "cubic-bezier(.4,0,.2,1)" },
+      );
+    });
+  }, [bang]);
   useLayoutEffect(() => {
     const hang = hangRef.current;
     const truoc = thuTuHangRef.current;
@@ -527,9 +570,20 @@ export default function App() {
       ? {
           ten: nhomMoi.map(n => n.ten).join(" ⇄ "),
           anh: nhomMoi.slice(0, ANH_MOI_NHOM).map(n => n.anh[0]).filter(Boolean),
+          // So sánh: mỗi mẫu góp đúng một ảnh, không có gì để lật thêm
+          tatCa: undefined as string[] | undefined,
         }
-      : nhomMoi[0];
-    setBang(cu => themNhom(cu, nhom.ten, nhom.anh));
+      // Câu hỏi thường: giữ cả rổ ảnh của chủ đề để phím +/- lật tiếp.
+      //
+      // Lấy rổ từ CHỦ ĐỀ THẬT trong thư viện, không lấy matchedTopic: khi Claude
+      // chỉ đích danh mấy tấm ("cho xem cái bếp"), matchedTopic là chủ đề ẢO chỉ
+      // gồm đúng mấy tấm ấy — đo được tatCa=3 trong khi chủ đề có 9 ảnh, nên bấm
+      // + chỉ báo "hết ảnh".
+      : {
+          ...nhomMoi[0],
+          tatCa: topics.data?.topics.find(t => t.name === matchedTopic.name)?.images ?? matchedTopic.images,
+        };
+    setBang(cu => themNhom(cu, nhom.ten, nhom.anh, nhom.tatCa));
     setPrevSlideIdx(-1);
     setSlideIdx(0);
     setAutoSlide(true);   // chủ đề mới thì chạy lại, khỏi phải bấm play thủ công
@@ -879,6 +933,33 @@ export default function App() {
           if (dg.listening) return;
         }
         if (!dg.listening) { dg.startListening({ giu: true }); showToast("🎙 Đang nghe"); }
+        return;
+      }
+      /**
+       * +/- lật tiếp rổ ảnh của HÀNG ĐANG CHIẾU, mỗi lần một ảnh.
+       *
+       * Hàng chỉ có 3 ô mà chủ đề có tới 14 ảnh, nên không có phím này thì ảnh
+       * thứ tư coi như không tồn tại với sales. Chọn hàng bằng cách bấm số của
+       * hàng đó trước — ô viền xanh nằm hàng nào thì + trượt hàng đó.
+       *
+       * Nhận cả "=" và "_" vì trên bàn phím Việt, + và - là phím có Shift; bấm
+       * vội chưa kịp giữ Shift thì vẫn chạy, đỡ phải bấm lại giữa lúc tiếp khách.
+       */
+      if (e.key === "+" || e.key === "=" || e.key === "-" || e.key === "_") {
+        e.preventDefault();
+        const buoc = (e.key === "+" || e.key === "=") ? 1 : -1;
+        const nhomIdx = oAnh[slideIdx]?.nhomIdx;
+        if (nhomIdx === undefined) { showToast("Chưa có ảnh nào đang chiếu"); return; }
+        const nhom = bang[nhomIdx];
+        const bangMoi = truotNhom(bang, nhomIdx, buoc);
+        if (bangMoi === bang) {
+          showToast(buoc > 0 ? "Hết ảnh của chủ đề này" : "Đang ở ảnh đầu");
+          return;
+        }
+        huongTruotRef.current = buoc;
+        setBang(bangMoi);
+        const m = bangMoi[nhomIdx];
+        showToast(`${nhom.ten} — ảnh ${m.batDau + 1}-${m.batDau + m.anh.length} / ${m.tatCa.length}`);
         return;
       }
       if (!displayTopic?.images.length) return;
@@ -1347,14 +1428,22 @@ export default function App() {
             <div key={h.khoa} className="bc3-hang"
                  ref={el => { if (el) hangRef.current.set(h.khoa, el); }}>
             <div className="bc3-hang-anh">
-            {Array.from({ length: ANH_MOI_NHOM }, (_, viTri) => soPhim(h.khoi, viTri)).map(phim => {
+            {Array.from({ length: ANH_MOI_NHOM }, (_, viTri) => soPhim(h.khoi, viTri)).map((phim, viTri) => {
               const o = oTheoPhim.get(phim);
               if (!o) return <div key={phim} className="bc3-o trong"><span className="bc3-so">{phim}</span></div>;
+              // Hai đầu hàng mang dải +/-: ô CUỐI báo còn bao nhiêu ảnh chưa xem,
+              // ô ĐẦU báo đã lật qua bao nhiêu. Không có chúng thì ảnh thứ tư trở
+              // đi coi như không tồn tại với sales, mà lật rồi cũng không biết
+              // mình đang ở khúc nào của rổ.
+              const conAnh = viTri === ANH_MOI_NHOM - 1 ? h.con : 0;
+              const truocAnh = viTri === 0 ? h.truoc : 0;
               return (
                 <button
                   key={phim}
                   className={`bc3-o khoi-${o.khoi} ${o.idx === slideIdx ? "dang-chieu" : ""}`}
-                  title={`${o.ten} — phím ${phim}`}
+                  title={`${o.ten} — phím ${phim}`
+                    + (conAnh ? ` · còn ${conAnh} ảnh, bấm + để xem tiếp` : "")
+                    + (truocAnh ? ` · đã qua ${truocAnh} ảnh, bấm − để lùi` : "")}
                   onClick={() => {
                     if (timerRef.current) clearInterval(timerRef.current);
                     goToSlide(o.idx, true);
@@ -1371,6 +1460,12 @@ export default function App() {
                   <img key={`moi-${o.anh}`} src={`/images/${encodeURI(o.anh)}`} alt="" loading="lazy"
                        className={anhCu[phim] && anhCu[phim] !== o.anh ? "bc3-anh-moi" : ""} />
                   <span className="bc3-so">{phim}</span>
+                  {truocAnh > 0 && (
+                    <span className="bc3-dai trai"><span className="dau">−</span><span className="con">{truocAnh}</span></span>
+                  )}
+                  {conAnh > 0 && (
+                    <span className="bc3-dai phai"><span className="dau">+</span><span className="con">{conAnh}</span></span>
+                  )}
                 </button>
               );
             })}

@@ -25,8 +25,42 @@ export const SO_NHOM_TOI_DA = 3;
 
 export interface NhomAnh {
   ten: string;      // tên chủ đề, hiện dưới nhóm
-  anh: string[];    // tối đa ANH_MOI_NHOM đường dẫn
+  anh: string[];    // tối đa ANH_MOI_NHOM đường dẫn — phần ĐANG hiện trên lưới
   khoi: number;     // 0 → phím 1-3, 1 → phím 4-6, 2 → phím 7-9. Cũng quyết định màu khung.
+  /**
+   * Toàn bộ ảnh của chủ đề, và ô cửa sổ 3 ảnh đang mở trên nó.
+   *
+   * Hàng chỉ có 3 ô mà chủ đề thường nhiều ảnh hơn (có chủ đề 14 tấm), nên phải
+   * giữ cả rổ ở đây để phím +/- lật tiếp. Không giữ thì ảnh thứ tư coi như không
+   * tồn tại với sales.
+   */
+  tatCa: string[];
+  batDau: number;   // vị trí ảnh đầu tiên của cửa sổ, tính trên tatCa
+}
+
+/** Ba ảnh đang hiện, cắt từ rổ đầy đủ */
+export function cuaSoAnh(tatCa: string[], batDau: number): string[] {
+  return tatCa.slice(batDau, batDau + ANH_MOI_NHOM);
+}
+
+/** Còn bao nhiêu ảnh phía sau cửa sổ hiện tại — số hiện trên dấu + ở ô cuối */
+export function conLai(n: NhomAnh): number {
+  return Math.max(0, n.tatCa.length - n.batDau - ANH_MOI_NHOM);
+}
+
+/**
+ * Trượt cửa sổ ảnh của MỘT nhóm sang trái/phải, từng ảnh một.
+ *
+ * Dừng ở hai đầu chứ không quay vòng: quay vòng thì bấm + mãi vẫn thấy ảnh đổi,
+ * sales không biết mình đã xem hết rổ hay chưa.
+ */
+export function truotNhom(bang: NhomAnh[], nhomIdx: number, buoc: number): NhomAnh[] {
+  const n = bang[nhomIdx];
+  if (!n || n.tatCa.length <= ANH_MOI_NHOM) return bang;
+  const toiDa = n.tatCa.length - ANH_MOI_NHOM;
+  const moi = Math.min(Math.max(n.batDau + buoc, 0), toiDa);
+  if (moi === n.batDau) return bang;
+  return bang.map((g, i) => i === nhomIdx ? { ...g, batDau: moi, anh: cuaSoAnh(g.tatCa, moi) } : g);
 }
 
 /** Phím số của ảnh thứ `viTri` trong nhóm giữ khối `khoi` */
@@ -63,13 +97,24 @@ export function tachTheoMau(ten: string, anh: string[]): { ten: string; anh: str
  * về đầu và giữ nguyên khối số — khách hỏi lại đúng chủ đề đang xem thì phím cũ
  * vẫn dùng được, không bắt họ nhớ số mới.
  */
-export function themNhom(bang: NhomAnh[], ten: string, anh: string[]): NhomAnh[] {
+/**
+ * @param anh    ba ảnh muốn hiện ngay (ảnh đã chọn sẵn cho chủ đề)
+ * @param tatCa  toàn bộ ảnh của chủ đề, để phím +/- lật tiếp. Bỏ trống thì rổ
+ *               đúng bằng ba ảnh trên, tức là không lật được — đúng cho nhóm
+ *               so sánh, nơi mỗi mẫu chỉ góp một ảnh.
+ */
+export function themNhom(bang: NhomAnh[], ten: string, anh: string[], tatCa?: string[]): NhomAnh[] {
   const anhCat = anh.slice(0, ANH_MOI_NHOM);
   if (!anhCat.length) return bang;
+  // Ba ảnh đang hiện phải nằm ĐẦU rổ, nếu không thì bấm + lại nhảy về ảnh đã xem
+  const ro = tatCa?.length
+    ? [...anhCat, ...tatCa.filter(a => !anhCat.includes(a))]
+    : anhCat;
 
   const daCo = bang.findIndex(n => n.ten === ten);
   if (daCo >= 0) {
-    const giu = { ...bang[daCo], anh: anhCat };
+    // Hỏi lại chủ đề đang xem → về đầu rổ, coi như xem lại từ đầu
+    const giu = { ...bang[daCo], anh: anhCat, tatCa: ro, batDau: 0 };
     return [giu, ...bang.filter((_, i) => i !== daCo)];
   }
 
@@ -78,11 +123,11 @@ export function themNhom(bang: NhomAnh[], ten: string, anh: string[]): NhomAnh[]
     // Còn khối trống → lấy khối nhỏ nhất chưa ai dùng
     const dangDung = new Set(bang.map(n => n.khoi));
     khoi = [0, 1, 2].find(k => !dangDung.has(k))!;
-    return [{ ten, anh: anhCat, khoi }, ...bang];
+    return [{ ten, anh: anhCat, khoi, tatCa: ro, batDau: 0 }, ...bang];
   }
   // Đủ 3 nhóm → đẩy nhóm cũ nhất (cuối băng) ra, tái sử dụng khối số của nó
   const cuNhat = bang[bang.length - 1];
-  return [{ ten, anh: anhCat, khoi: cuNhat.khoi }, ...bang.slice(0, -1)];
+  return [{ ten, anh: anhCat, khoi: cuNhat.khoi, tatCa: ro, batDau: 0 }, ...bang.slice(0, -1)];
 }
 
 /*

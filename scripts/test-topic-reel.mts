@@ -2,7 +2,7 @@
  * Kiểm logic băng chủ đề (v4) — chạy được không cần server, không tốn API.
  *   npm run test:reel
  */
-import { themNhom, dungBangMoi, timTheoPhim, traiPhang, tachTheoMau, type NhomAnh } from "../topic-reel.ts";
+import { themNhom, truotNhom, conLai, timTheoPhim, traiPhang, tachTheoMau, ANH_MOI_NHOM, type NhomAnh } from "../topic-reel.ts";
 
 const A = (t: string, n = 3) => Array.from({ length: n }, (_, i) => `Mẫu nhà ${t}/anh-${i + 1}.jpg`);
 let hong = 0;
@@ -57,19 +57,43 @@ kiem("so sánh 2 mẫu → 2 nhóm", tach.length, 2);
 kiem("  mỗi nhóm giữ đủ 3 ảnh của mẫu mình", tach.map(t => t.anh.length), [3, 3]);
 kiem("một mẫu → vẫn 1 nhóm", tachTheoMau("bếp", A("Cosmo")).length, 1);
 
-// ─── So sánh DỌN SẠCH băng: chỉ còn đúng 2 mẫu đang cân nhắc ───
+// ─── So sánh nay là MỘT nhóm một hàng (dungBangMoi đã bỏ) ───
 let day: NhomAnh[] = [];
-for (const t of ["bếp", "phòng tắm", "phòng ngủ"]) day = themNhom(day, t, A("Cosmo"));
-kiem("trước so sánh: băng đầy 3 nhóm", day.length, 3);
+for (const t of ['bếp', 'phòng tắm', 'phòng ngủ']) day = themNhom(day, t, A('Cosmo'));
+kiem('băng giữ đúng 3 nhóm gần nhất', day.length, 3);
+const daySoSanh = themNhom(day, 'Cosmo ⇄ Fusion', tach.map(t => t.anh[0]));
+// Nhóm cũ NHẤT bị đẩy ra là 'bếp' (vào đầu tiên), không phải nhóm cuối danh sách
+kiem('so sánh chen vào như chủ đề thường', tenCua(daySoSanh), ['Cosmo ⇄ Fusion', 'phòng ngủ', 'phòng tắm']);
+kiem('  chiếm đúng MỘT hàng, 2 ảnh', daySoSanh[0].anh.length, 2);
+kiem('  chủ đề cũ vẫn còn, không bị dọn', daySoSanh.length, 3);
 
-const soSanh = dungBangMoi(tach);
-kiem("so sánh → chỉ còn 2 nhóm", soSanh.length, 2);
-kiem("  3 chủ đề cũ bị đá hết", tenCua(soSanh), ["Cosmo", "Fusion"]);
-kiem("  số liền mạch trái→phải 1-6", soCua(soSanh), [1, 2, 3, 4, 5, 6]);
-kiem("  mẫu ĐẦU của phép so sánh giữ phím 1,2,3", timTheoPhim(soSanh, 1)?.nhomIdx, 0);
-kiem("  phím 7 trống, không còn nhóm sót", timTheoPhim(soSanh, 7), null);
-kiem("dungBangMoi bỏ nhóm rỗng", dungBangMoi([{ ten: "trống", anh: [] }, { ten: "có", anh: A("Cosmo") }]).length, 1);
-kiem("dungBangMoi vẫn ép cứng 3 ảnh", dungBangMoi([{ ten: "x", anh: A("Cosmo", 9) }])[0].anh.length, 3);
+// ─── Rổ ảnh và phím +/- ───
+const ro = A('Cosmo', 7);
+let banh = themNhom([], 'bếp', ro.slice(0, 3), ro);
+kiem('hiện 3 ảnh đầu', banh[0].anh, ro.slice(0, 3));
+kiem('  giữ cả rổ 7 ảnh', banh[0].tatCa.length, 7);
+kiem('  còn 4 ảnh chưa xem', conLai(banh[0]), 4);
+
+banh = truotNhom(banh, 0, 1);
+kiem('bấm + → trượt đúng MỘT ảnh', banh[0].anh, ro.slice(1, 4));
+kiem('  số ảnh còn lại giảm theo', conLai(banh[0]), 3);
+banh = truotNhom(banh, 0, -1);
+kiem('bấm - → quay lại chỗ cũ', banh[0].anh, ro.slice(0, 3));
+kiem('ở đầu rổ, bấm - không đổi gì', truotNhom(banh, 0, -1), banh);
+
+let cuoi = banh;
+for (let i = 0; i < 20; i++) cuoi = truotNhom(cuoi, 0, 1);
+kiem('bấm + mãi thì DỪNG ở cuối rổ, không quay vòng', cuoi[0].anh, ro.slice(4, 7));
+kiem('  tới cuối thì không còn ảnh nào', conLai(cuoi[0]), 0);
+
+const it = themNhom([], 'ít ảnh', A('Cosmo', 2), A('Cosmo', 2));
+kiem('chủ đề ít hơn 3 ảnh: không có gì để lật', [conLai(it[0]), truotNhom(it, 0, 1) === it], [0, true]);
+
+const soSanhNhom = themNhom([], 'A ⇄ B', ['Mẫu nhà Cosmo/a.jpg', 'Mẫu nhà Fusion/a.jpg']);
+kiem('nhóm so sánh không lật được', truotNhom(soSanhNhom, 0, 1) === soSanhNhom, true);
+
+const hoiLai = truotNhom(themNhom([], 'bếp', ro.slice(0, 3), ro), 0, 2);
+kiem('hỏi lại chủ đề đang lật dở → về đầu rổ', themNhom(hoiLai, 'bếp', ro.slice(0, 3), ro)[0].batDau, 0);
 
 console.log(hong ? `\n${hong} phép kiểm HỎNG` : "\nTất cả đạt");
 process.exit(hong ? 1 : 0);
