@@ -258,3 +258,60 @@ Output: `dist/server.mjs` (Express server) + `dist/` (Vite static files)
 | Ảnh không hiển thị | Kiểm tra đường dẫn thư mục 01_NyAh-PhuDinh có đúng vị trí |
 | Chủ đề mới không xuất hiện | Nhấn "Quét lại" hoặc kiểm tra ảnh có đúng định dạng |
 | AI Học không chạy | Kiểm tra GEMINI_API_KEY trong file .env |
+
+---
+
+## Chạy hai khu trong showroom (mỗi quầy một máy chủ)
+
+Hai quầy sale, hai TV, hoạt động độc lập. **Mỗi quầy một máy chủ riêng** — không
+phải một máy chủ chung.
+
+Vì sao không dùng một máy chủ cho cả hai: Chrome chỉ cho trang dùng micro khi
+trang chạy ở `localhost` hoặc `https`. Máy chủ nằm ở một máy, nên quầy ngồi máy
+khác mở qua `http://<IP>:3000` là bị chặn micro — luật của trình duyệt, không
+lách được bằng code. Ngoài ra kênh đồng bộ màn chiếu hiện phát cho mọi kết nối,
+nên một máy chủ chung sẽ làm TV của quầy A nhảy theo quầy B.
+
+### Máy quầy cần gì
+
+| Thứ | Vì sao |
+|---|---|
+| Node.js 20+ | chạy máy chủ |
+| Google Drive Desktop, đăng nhập tài khoản có lối tắt SSOT | máy chủ đọc ảnh và tài liệu từ ổ Drive |
+| Mã nguồn dự án | `git clone` repo riêng, hoặc copy cả thư mục |
+| File `.env` với khoá API | KHÔNG nằm trong git, phải chép tay |
+| Micro | sale nói, máy nghe |
+
+### Các bước trên máy quầy thứ hai
+
+1. Cài Node.js và Google Drive Desktop, đăng nhập đúng tài khoản, chờ Drive đồng
+   bộ xong thư mục SSOT.
+2. Lấy mã nguồn, rồi `npm install`.
+3. Chép file `.env` từ máy cũ sang. **Mở Explorer tới thư mục SSOT, copy đường dẫn
+   thật rồi thêm dòng `SSOT_DIR=...`** — ổ Drive ở máy này có thể không phải `G:`.
+4. Chạy `ShowStream.cmd`. Dòng `📁` lúc khởi động phải in ra đường dẫn SSOT; in ra
+   rỗng là Drive chưa đồng bộ hoặc `SSOT_DIR` sai.
+5. Lần chạy đầu máy nấu sẵn ~300 ảnh thu nhỏ và tự học từ khoá cho chủ đề nào còn
+   thiếu — mất vài phút và có gọi AI. Chạy trước giờ mở cửa, đừng chạy lúc có khách.
+6. TV của quầy này mở `http://<IP máy quầy này>:3000/?tv=1`. **Đặt IP tĩnh** cho
+   máy trong modem, nếu không IP đổi là TV mất kết nối.
+
+### Vận hành hằng ngày
+
+- Mỗi quầy: bấm `ShowStream.cmd` (màn sale) và `ShowStream-TV.cmd` (TV).
+- Tắt: `Dung-ShowStream.cmd`, hoặc đóng cửa sổ rồi tắt máy.
+- Máy chủ phải thức suốt giờ mở cửa: tắt chế độ ngủ trong Windows.
+
+### Điều gì KHÔNG dùng chung giữa hai máy
+
+- **Sổ chi tiêu AI** và **bộ nhớ đệm câu trả lời**: mỗi máy một sổ riêng. Cùng một
+  câu hỏi có thể trả tiền hai lần — dưới 1 xu mỗi lượt nên không đáng kể.
+- **Ảnh thu nhỏ** (`.img-cache`): mỗi máy tự nấu.
+- Tài liệu và ảnh gốc thì dùng chung, vì cùng đọc một thư mục SSOT trên Drive.
+
+### Cập nhật khi sửa code
+
+Sửa trên máy phát triển → `git push`. Trên từng máy quầy: `git pull` rồi
+`npm install` (nếu có gói mới) và khởi động lại bằng `Dung-ShowStream.cmd` +
+`ShowStream.cmd`. Hai máy phải cùng một phiên bản, lệch nhau là hai quầy hành xử
+khác nhau và rất khó dò.

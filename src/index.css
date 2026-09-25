@@ -813,6 +813,14 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   background: linear-gradient(to right, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.12));
 }
 
+/* Số chủ đề/ảnh cạnh nút Quét lại — chỉ để liếc, nên mờ và nhỏ */
+.bc3-kho {
+  font-size: 0.85cqw;
+  color: rgba(255, 255, 255, 0.45);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ── Cột giữa: nhắc bài ── */
 .bc3-giua {
   display: flex;

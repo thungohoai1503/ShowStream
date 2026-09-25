@@ -1404,6 +1404,25 @@ export default function App() {
             >
               {dg.listening ? "listening" : "mute"}
             </button>
+            {/* Quét lại — trước đây chỉ có ở bảng admin. Nhưng người đứng trước
+                khách là sales, và người bỏ ảnh mới vào Drive cũng thường là họ.
+                Bắt mở thêm một cửa sổ admin chỉ để bấm một nút là thừa.
+                Số bên cạnh cho biết máy đang thấy bao nhiêu — thiếu ảnh thì nhìn
+                số là biết ngay, khỏi đoán. */}
+            <button
+              className="btn"
+              onClick={async () => {
+                showToast("⏳ Đang quét lại thư mục SSOT…");
+                await topics.rescan();
+                showToast(`✅ ${topics.data?.total ?? 0} chủ đề · ${topics.data?.totalImages ?? 0} ảnh`);
+              }}
+              title="Đọc lại thư mục ảnh và tài liệu trong SSOT — bấm khi vừa thêm ảnh mà chưa thấy"
+            >
+              Quét lại
+            </button>
+            <span className="bc3-kho" title="Số chủ đề và số ảnh máy đang thấy trong SSOT">
+              {topics.data?.total ?? 0} chủ đề · {topics.data?.totalImages ?? 0} ảnh
+            </span>
             <button className="btn" onClick={toggleTV}>TV Mode</button>
           </div>
         </header>

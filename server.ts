@@ -33,29 +33,154 @@ dotenv.config();
 // không đọc tài liệu, không đọc ảnh, không phục vụ qua HTTP, không ghi ảnh mới
 // vào đó nữa. SSOT trên Google Drive là nguồn duy nhất.
 
-// ─── SSOT: ShowStream folder on Google Drive ───
-const SSOT_BASE = "G:\\.shortcut-targets-by-id\\1LdqIsQd0Xkvy4B_qBCdVp2SVBHzhMprV";
+/**
+ * ─── SSOT: thư mục ShowStream trên Google Drive ───
+ *
+ * Hai biến môi trường để cài trên MÁY KHÁC, vì đường dẫn dưới đây chỉ đúng với
+ * máy đầu tiên: ổ Google Drive có thể là H: hay bất cứ chữ nào, và mã lối tắt
+ * chỉ tồn tại nếu máy đó đăng nhập đúng tài khoản đã được chia sẻ.
+ *
+ *   SSOT_DIR   trỏ THẲNG vào thư mục "ShowStream — …(SSOT)". Dùng khi biết rõ.
+ *   SSOT_BASE  trỏ vào thư mục CHA, máy tự tìm thư mục bắt đầu bằng "ShowStream".
+ *
+ * Không đặt gì thì giữ nguyên đường cũ của máy đầu tiên.
+ */
+const SSOT_BASE = process.env.SSOT_BASE || "G:\\.shortcut-targets-by-id\\1LdqIsQd0Xkvy4B_qBCdVp2SVBHzhMprV";
 const SSOT_DIR = (() => {
+  const chiDinh = process.env.SSOT_DIR?.trim();
+  if (chiDinh) {
+    if (fs.existsSync(chiDinh)) return path.resolve(chiDinh);
+    console.warn(`⚠️  SSOT_DIR trong .env trỏ vào chỗ không có: ${chiDinh}`);
+    return "";
+  }
   try {
     const items = fs.readdirSync(SSOT_BASE);
     const match = items.find(i => i.startsWith("ShowStream"));
     return match ? path.join(SSOT_BASE, match) : "";
   } catch { return ""; }
 })();
-const SSOT_MODELS: { thread: string; msg: string; brand: string }[] = [
-  { thread: "Mẫu nhà Cosmo thế hệ thứ hai", msg: "_msg_ Ảnh trong ngoài mẫu Cosmo Gen 2", brand: "Cosmo Gen 2" },
-  { thread: "Mẫu nhà Cosmo thế hệ thứ nhất", msg: "_msg_ Ảnh Cosmo ngoài trong", brand: "Cosmo Gen 1" },
-  { thread: "Mẫu nhà Fusion Gen 5 chi tiết", msg: "_msg_ Ảnh trong ngoài Fusion Gen 5", brand: "Fusion Gen 5" },
-  { thread: "Mẫu nhà Fusion Gen 4 chi tiết", msg: "_msg_ Ảnh Ngoài Trong Fusion Gen 4", brand: "Fusion Gen 4" },
-  { thread: "Cầu thang xoắn Fusion Gen 5", msg: "_msg_ Hình ảnh cầu thang xoắn", brand: "Cầu thang xoắn" },
+/**
+ * Bản đồ: thư mục nào trong SSOT là mẫu nhà nào.
+ *
+ * `dauHieu` là phương án hai khi `thread` không còn: người soạn tài liệu đổi tên
+ * thư mục là chuyện thường, mà đổi tên thì code cũ mất trắng cả mẫu nhà mà không
+ * báo gì ra màn hình. Bắt được thật ngày 25/9: "Mẫu nhà Cosmo thế hệ thứ hai"
+ * thành "Mẫu nhà Cosmo Gen 2 chi tiết", số chủ đề tụt từ 70 xuống 53 — 17 chủ đề
+ * và 65 ảnh của Cosmo Gen 2 biến mất khỏi showroom.
+ *
+ * `msg` cũng chỉ là gợi ý: không thấy thì tự tìm thư mục con nào có exterior/
+ * hoặc interior/ bên trong.
+ */
+/**
+ * Nhịp dò thay đổi trong SSOT, mili giây. 0 = chờ hệ điều hành báo (ổ thật).
+ * Mặc định 15 giây: đủ nhanh để người soạn tài liệu thấy ảnh mới lên trong lúc
+ * còn ngồi đó, mà không bắt Drive phải trả lời liên tục.
+ */
+const SSOT_DO_NHIP = Number(process.env.SSOT_DO_NHIP ?? 15000);
+
+const SSOT_MODELS: { thread: string; msg: string; brand: string; dauHieu: string[] }[] = [
+  { thread: "Mẫu nhà Cosmo Gen 2 chi tiết", msg: "_msg_ Ảnh trong ngoài mẫu Cosmo Gen 2", brand: "Cosmo Gen 2", dauHieu: ["cosmo", "gen 2"] },
+  { thread: "Mẫu nhà Cosmo thế hệ thứ nhất", msg: "_msg_ Ảnh Cosmo ngoài trong", brand: "Cosmo Gen 1", dauHieu: ["cosmo", "thứ nhất"] },
+  { thread: "Mẫu nhà Fusion Gen 5 chi tiết", msg: "_msg_ Ảnh trong ngoài Fusion Gen 5", brand: "Fusion Gen 5", dauHieu: ["fusion", "gen 5"] },
+  { thread: "Mẫu nhà Fusion Gen 4 chi tiết", msg: "_msg_ Ảnh Ngoài Trong Fusion Gen 4", brand: "Fusion Gen 4", dauHieu: ["fusion", "gen 4"] },
+  { thread: "Cầu thang xoắn Fusion Gen 5", msg: "_msg_ Hình ảnh cầu thang xoắn", brand: "Cầu thang xoắn", dauHieu: ["cầu thang xoắn"] },
 ];
+
+/** Thư mục thread của một mẫu: tên cũ, hoặc thư mục khớp hết dấu hiệu */
+function timThreadSSOT(model: { thread: string; dauHieu: string[] }): string | null {
+  const theoTen = path.join(SSOT_DIR, model.thread);
+  if (fs.existsSync(theoTen)) return theoTen;
+  try {
+    const ten = fs.readdirSync(SSOT_DIR, { withFileTypes: true })
+      .filter(e => e.isDirectory())
+      .map(e => e.name)
+      .find(n => model.dauHieu.every(d => n.toLowerCase().includes(d.toLowerCase())));
+    if (ten) {
+      console.warn(`[SSOT] Thư mục đã đổi tên: "${model.thread}" → "${ten}" (tìm theo dấu hiệu ${model.dauHieu.join(" + ")})`);
+      return path.join(SSOT_DIR, ten);
+    }
+  } catch {}
+  return null;
+}
+
+/**
+ * Thư mục _msg_ chứa ảnh: tên cũ, hoặc thư mục con nào có exterior/ hay interior/.
+ * Truyền msg = "" để bỏ hẳn bước tra theo tên (dùng khi đi khám phá mẫu nhà mới).
+ */
+function timMsgSSOT(threadDir: string, msg: string): string | null {
+  const theoTen = msg ? path.join(threadDir, msg) : "";
+  if (theoTen && fs.existsSync(theoTen)) return theoTen;
+  try {
+    for (const e of fs.readdirSync(threadDir, { withFileTypes: true })) {
+      if (!e.isDirectory()) continue;
+      const d = path.join(threadDir, e.name);
+      if (fs.existsSync(path.join(d, "exterior")) || fs.existsSync(path.join(d, "interior"))) {
+        console.warn(`[SSOT] Thư mục ảnh đã đổi tên: "${msg}" → "${e.name}"`);
+        return d;
+      }
+    }
+  } catch {}
+  return null;
+}
+
+/** Tên chủ đề cho mẫu nhà, rút từ tên thư mục trong SSOT */
+function tenMauNha(thuMuc: string): string {
+  return thuMuc
+    .replace(/^Mẫu nhà\s*/i, "")
+    .replace(/\s*chi tiết\s*$/i, "")
+    .replace(/thế hệ thứ nhất/i, "Gen 1")
+    .replace(/thế hệ thứ hai/i, "Gen 2")
+    .replace(/thế hệ thứ ba/i, "Gen 3")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Tự tìm MẪU NHÀ MỚI trong SSOT, không cần sửa code.
+ *
+ * Dấu hiệu nhận ra một thư mục là mẫu nhà: bên trong có một thư mục con chứa
+ * `exterior/` hoặc `interior/` — đúng cấu trúc mà mấy mẫu nhà hiện có đang dùng.
+ * Nhờ vậy "Tài liệu huấn luyện bán hàng" hay "Chi tiết 50 lô đất" không bị nhận
+ * nhầm thành mẫu nhà: chúng chỉ có tài liệu, không có hai thư mục kia.
+ *
+ * Bảng SSOT_MODELS vẫn giữ, nhưng nay chỉ để ĐẶT TÊN CHO ĐẸP những mẫu có tên
+ * thư mục khó rút gọn (Cosmo "thế hệ thứ nhất" → "Cosmo Gen 1"). Mẫu nào không
+ * khai thì lấy tên rút từ thư mục.
+ */
+function khamPhaMauNha(): typeof SSOT_MODELS {
+  if (!SSOT_DIR) return [];
+  const daKhai = new Set<string>();
+  for (const m of SSOT_MODELS) {
+    const d = timThreadSSOT(m);
+    if (d) daKhai.add(path.basename(d));
+  }
+  const ra: typeof SSOT_MODELS = [];
+  try {
+    for (const e of fs.readdirSync(SSOT_DIR, { withFileTypes: true })) {
+      if (!e.isDirectory() || daKhai.has(e.name)) continue;
+      const threadDir = path.join(SSOT_DIR, e.name);
+      const msgDir = timMsgSSOT(threadDir, "");
+      if (!msgDir) continue;                       // không có exterior/interior → không phải mẫu nhà
+      const brand = tenMauNha(e.name);
+      if (!brand) continue;
+      console.log(`[SSOT] MẪU NHÀ MỚI: thư mục "${e.name}" → chủ đề "${brand}"`);
+      ra.push({ thread: e.name, msg: path.basename(msgDir), brand, dauHieu: [brand.toLowerCase()] });
+    }
+  } catch {}
+  return ra;
+}
+
+/** Danh sách mẫu nhà đang dùng — bảng khai tay cộng phần tự tìm thấy */
+let mauNhaHienTai: typeof SSOT_MODELS = SSOT_MODELS;
 
 function resolveSSOTDir(topic: Topic): string | null {
   if (!SSOT_DIR) return null;
-  for (const model of SSOT_MODELS) {
+  for (const model of mauNhaHienTai) {
     const brandId = model.brand.toLowerCase().replace(/\s+/g, "-");
     if (topic.id.startsWith(`ssot__${brandId}`)) {
-      const msgDir = path.join(SSOT_DIR, model.thread, model.msg);
+      const threadDir = timThreadSSOT(model);
+      const msgDir = threadDir ? timMsgSSOT(threadDir, model.msg) : null;
+      if (!msgDir) return null;
       const parts = topic.id.replace(`ssot__${brandId}`, "").replace(/^__/, "").split("__").filter(Boolean);
       if (parts.length === 0) return path.join(msgDir, "exterior");
       if (parts.length >= 1) {
@@ -781,17 +906,27 @@ function scanSSOT(): Topic[] {
   if (!SSOT_DIR || !fs.existsSync(SSOT_DIR)) return [];
   const topics: Topic[] = [];
 
-  for (const model of SSOT_MODELS) {
-    const msgDir = path.join(SSOT_DIR, model.thread, model.msg);
-    if (!fs.existsSync(msgDir)) { console.log(`[SSOT] Missing: ${model.brand} → ${msgDir}`); continue; }
+  // Khám phá lại mỗi lần quét: thêm thư mục mẫu nhà vào Drive là lần quét kế
+  // tiếp thấy ngay, không phải sửa code rồi khởi động lại.
+  mauNhaHienTai = [...SSOT_MODELS, ...khamPhaMauNha()];
+  for (const model of mauNhaHienTai) {
+    const threadDir = timThreadSSOT(model);
+    const msgDir = threadDir ? timMsgSSOT(threadDir, model.msg) : null;
+    if (!msgDir) {
+      // Kêu to bằng warn, không phải log thường: mất một mẫu nhà là mất 17 chủ đề
+      // trên màn hình, mà cả buổi tư vấn vẫn trông như bình thường.
+      console.warn(`[SSOT] KHÔNG THẤY ảnh của ${model.brand} — đã tìm "${model.thread}" và dấu hiệu ${model.dauHieu.join(" + ")}`);
+      continue;
+    }
 
     const extDir = path.join(msgDir, "exterior");
     const intDir = path.join(msgDir, "interior");
     const brand = model.brand;
     const brandId = brand.toLowerCase().replace(/\s+/g, "-");
 
-    // Relative path from SSOT_DIR for image serving
-    const relBase = path.join(model.thread, model.msg).replace(/\\/g, "/");
+    // Đường dẫn để phục vụ ảnh qua HTTP, tính từ thư mục THẬT vừa tìm được —
+    // không ghép lại từ tên trong bảng, vì tên trong bảng có thể đã cũ.
+    const relBase = path.relative(SSOT_DIR, msgDir).replace(/\\/g, "/");
 
     // 1. Exterior topic (brand-level)
     if (fs.existsSync(extDir)) {
@@ -884,7 +1019,87 @@ function scanSSOT(): Topic[] {
     }
   }
 
+  // Mọi thư mục KHÁC có ảnh cũng thành chủ đề (xem quetThuMucChung)
+  const daXuLy = new Set(mauNhaHienTai.map(m => timThreadSSOT(m)).filter(Boolean).map(d => path.basename(d!)));
+  topics.push(...quetThuMucChung(daXuLy));
+
   console.log(`[SSOT] ${topics.length} topics, ${topics.reduce((s, t) => s + t.images.length, 0)} images from ShowStream`);
+  return topics;
+}
+
+/** Bỏ mấy phần thừa trong tên thư mục để thành tên chủ đề đọc được */
+function tenChuDeTuThuMuc(ten: string): string {
+  return ten
+    .replace(/^_msg_\s*/i, "")
+    .replace(/^\d+[.)-]\s*/, "")        // "01. Mặt tiền" → "Mặt tiền"
+    .replace(/\s*chi tiết\s*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Thư mục chỉ là lớp bọc kỹ thuật của công cụ chat, không phải một cấp có nghĩa */
+const LA_LOP_BOC = (ten: string) => /^_msg_/i.test(ten);
+
+/**
+ * Mọi thư mục trong SSOT đều là chủ đề, thư mục con là chủ đề con.
+ *
+ * Vì sao cần, dù đã có bộ quét mẫu nhà: bộ kia đòi đúng cấu trúc
+ * "_msg_… → exterior hoặc interior → Tầng → phòng". Thư mục nào lệch khuôn đó thì
+ * ảnh nằm im trong Drive mà không ai thấy — bắt được thật: "Mặt tiền các phiên
+ * bản nhà mẫu" có 7 ảnh đặt tên rất rõ (Cosmo/Fusion × Standard/Ultra × bông
+ * gió/gạch giả gỗ) mà showroom không hiện tấm nào.
+ *
+ * Lớp `_msg_…` bị bỏ qua khi đặt tên: nó là lớp bọc của công cụ chat, đưa vào
+ * tên chủ đề thì thành "Mặt tiền — _msg_ Mặt tiền so sánh sản phẩm".
+ *
+ * Chủ đề cha gom luôn ảnh của các chủ đề con, giống cách chủ đề tầng gom ảnh
+ * các phòng — hỏi cả nhóm thì xem được hết, hỏi nhánh con thì xem riêng nhánh đó.
+ */
+function quetThuMucChung(daXuLy: Set<string>): Topic[] {
+  if (!SSOT_DIR) return [];
+  const topics: Topic[] = [];
+
+  const dungChuDe = (ten: string, duong: string, rel: string) => {
+    const anh = collectImgs(duong, rel);
+    if (!anh.length) return;
+    const slug = ten.toLowerCase().replace(/\s+/g, "-").replace(/[^\p{L}\p{N}-]/gu, "");
+    topics.push({
+      id: `ssot__${slug}`,
+      name: ten,
+      path: `ssot/${slug}`,
+      keywords: [ten.toLowerCase(), ...ten.toLowerCase().split(/[\s-]+/).filter(w => w.length > 2)],
+      description: ten,
+      caption: "",
+      images: anh,
+      knowledge: [],
+      hasKnowledge: false,
+    });
+  };
+
+  const diSau = (duong: string, rel: string, tenCha: string) => {
+    let con: fs.Dirent[];
+    try { con = fs.readdirSync(duong, { withFileTypes: true }); } catch { return; }
+    for (const e of con.filter(x => x.isDirectory())) {
+      const duongCon = path.join(duong, e.name);
+      const relCon = `${rel}/${e.name}`;
+      if (LA_LOP_BOC(e.name)) { diSau(duongCon, relCon, tenCha); continue; }  // lớp bọc: giữ nguyên tên cha
+      const ten = `${tenCha} - ${tenChuDeTuThuMuc(e.name)}`;
+      dungChuDe(ten, duongCon, relCon);
+      diSau(duongCon, relCon, ten);
+    }
+  };
+
+  let goc: fs.Dirent[];
+  try { goc = fs.readdirSync(SSOT_DIR, { withFileTypes: true }); } catch { return []; }
+  for (const e of goc.filter(x => x.isDirectory() && !daXuLy.has(x.name))) {
+    const duong = path.join(SSOT_DIR, e.name);
+    if (!collectImgs(duong, "").length) continue;    // chỉ tài liệu, không phải chủ đề ảnh
+    const ten = tenChuDeTuThuMuc(e.name);
+    const truoc = topics.length;
+    dungChuDe(ten, duong, e.name);
+    diSau(duong, e.name, ten);
+    if (topics.length > truoc) console.log(`[SSOT] Thư mục ảnh: "${e.name}" → ${topics.length - truoc} chủ đề`);
+  }
   return topics;
 }
 
@@ -931,6 +1146,22 @@ function ganSlogan() {
   console.log(`[Slogan] ${bang.size} câu người viết, phủ ${co}/${topicsData.topics.length} chủ đề`);
 
   /**
+   * Mẫu nhà chưa có slogan thì KÊU TÊN RA.
+   *
+   * Thêm mẫu nhà mới vào SSOT là ảnh, tầng, phòng tự lên hết — chỉ slogan là
+   * không, vì đó là câu người viết (xem slogan.ts: chữ máy viết trên màn 75 inch
+   * từng sai giá và sai chuyện thang máy). Không kêu tên thì đáy TV trống trơn
+   * mà không ai hiểu vì sao.
+   *
+   * Chỉ kêu chủ đề gốc (tên không có " - "): chủ đề con tự thừa kế câu của cha.
+   */
+  const thieu = topicsData.topics.filter(t => !t.caption && !t.name.includes(" - ")).map(t => t.name);
+  if (thieu.length) {
+    console.warn(`[Slogan] CHƯA CÓ SLOGAN cho: ${thieu.join(", ")}`);
+    console.warn(`[Slogan] → thêm dòng vào ${TEP_SLOGAN} (tối đa ${SO_CHU_TOI_DA} chữ), đáy TV đang để trống cho các chủ đề này`);
+  }
+
+  /**
    * Báo câu quá dài, KHÔNG tự cắt.
    *
    * Cắt bớt thì màn 75 inch hiện một câu đứt giữa chừng trước mặt khách, còn tệ
@@ -967,6 +1198,7 @@ function rebuild(): TopicsData {
   // Danh mục vừa dựng lại (thêm ảnh, sửa .md...) → cache trả lời cũ có thể đã sai.
   // napAnswerCache tự so dấu vân tay danh mục, khác thì xoá sạch.
   napAnswerCache(buildCatalog());
+  dungChiMucTenFile();
   return topicsData;
 }
 
@@ -1249,6 +1481,86 @@ function buildComparisonImages(text: string): string[] | null {
  * Claude vẫn là bên viết câu trả lời — hàm này chỉ giúp nó khỏi phải tự dò
  * trong danh sách 50 dòng, chỗ dễ đọc nhầm số nhất.
  */
+/**
+ * ─── Tra ảnh theo TÊN FILE ───
+ *
+ * Người soạn đặt tên ảnh rất rõ: "Cosmo Ultra (mẫu bông gió).png", "Fusion
+ * Standard (mẫu một cửa).png". Tên đó đang nằm trong prompt nên AI đọc được,
+ * nhưng CODE thì không — AI chọn hụt là không còn gì đỡ.
+ *
+ * Chỉ nhận TỪ ĐẶC TRƯNG: từ xuất hiện ở ít file. "phòng" có trong 101 file, tra
+ * theo nó thì lấy về cả kho — việc đó để chủ đề lo. Còn "bông gió" chỉ 2 file,
+ * khách nói ra là biết chính xác muốn xem tấm nào.
+ */
+const TU_CHUNG = new Set([
+  "phong", "phòng", "ngu", "ngủ", "bep", "bếp", "khach", "khách", "tam", "tắm",
+  "tang", "tầng", "master", "gara", "garage", "bedroom", "sanh", "sảnh", "anh", "ảnh",
+  "nha", "nhà", "mau", "mẫu", "trong", "ngoai", "ngoài", "img", "image", "enscape",
+]);
+/** Từ khoá xuất hiện ở tối đa ngần này file thì mới đáng tra */
+const TOI_DA_FILE_MOI_TU = 8;
+/** Từ ĐƠN phải dài ngần này mới được tra một mình */
+const DAI_TOI_THIEU_TU_DON = 5;
+
+let chiMucTenFile = new Map<string, string[]>();
+
+/**
+ * Chỉ mục "chữ trong tên file → các ảnh mang chữ đó".
+ *
+ * Nhận hai loại khoá:
+ *   - CỤM HAI TỪ liền nhau trong tên file: "bông gió", "hai cửa", "giả gỗ"
+ *   - TỪ ĐƠN dài ≥ 5 ký tự: "standard", "ultra"
+ *
+ * Vì sao không nhận từ đơn ngắn: tên file có "một", "hai", "con", "ông" — toàn
+ * chữ đời thường. Khách hỏi "nhà có HAI phòng ngủ không" là dính ngay mấy tấm
+ * "hai cửa", chiếu lên TV một thứ chẳng ai hỏi. Cụm hai từ thì không nhầm được.
+ */
+function dungChiMucTenFile() {
+  const dem = new Map<string, Set<string>>();
+  const them = (khoa: string, p: string) => {
+    if (!dem.has(khoa)) dem.set(khoa, new Set());
+    dem.get(khoa)!.add(p);
+  };
+  for (const t of topicsData?.topics ?? []) {
+    for (const p of t.images) {
+      const ten = (p.split("/").pop() || "").replace(/\.[a-z0-9]+$/i, "").toLowerCase();
+      const tu = ten.split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 2 && !/^\d+$/.test(w));
+      for (let i = 0; i < tu.length; i++) {
+        if (tu[i].length >= DAI_TOI_THIEU_TU_DON && !TU_CHUNG.has(tu[i])) them(tu[i], p);
+        // Cụm hai từ: chỉ bỏ khi CẢ HAI đều là từ chung ("phòng ngủ" để chủ đề lo)
+        if (i + 1 < tu.length && !(TU_CHUNG.has(tu[i]) && TU_CHUNG.has(tu[i + 1]))) {
+          them(`${tu[i]} ${tu[i + 1]}`, p);
+        }
+      }
+    }
+  }
+  chiMucTenFile = new Map(
+    [...dem.entries()]
+      .filter(([, ds]) => ds.size <= TOI_DA_FILE_MOI_TU)
+      .map(([k, ds]) => [k, [...ds]])
+  );
+  console.log(`[Tên ảnh] ${chiMucTenFile.size} chữ trong tên file tra được`);
+}
+
+/** Ảnh khớp những từ đặc trưng trong câu hỏi. Nhiều từ thì phải khớp HẾT. */
+function timAnhTheoTenFile(cau: string): string[] {
+  if (!chiMucTenFile.size) return [];
+  const lower = cau.toLowerCase();
+  const trung = [...chiMucTenFile.entries()].filter(([tu]) => lower.includes(tu));
+  if (!trung.length) return [];
+  /**
+   * Nhiều cụm khớp thì lấy phần GIAO — "Cosmo bông gió" phải ra đúng tấm Cosmo,
+   * không ra cả Fusion. Giao rỗng thì lấy phần HỢP: đó là câu so sánh ("một cửa
+   * với hai cửa"), khách muốn thấy cả hai chứ không phải một bên.
+   */
+  let ra = trung[0][1];
+  for (const [, ds] of trung.slice(1)) {
+    const giao = ra.filter(p => ds.includes(p));
+    ra = giao.length ? giao : [...new Set([...ra, ...ds])];
+  }
+  return ra.slice(0, MAX_DISPLAY_IMAGES);
+}
+
 /**
  * Khách gọi ĐÍCH DANH mẫu nhà + tầng/phòng → tra thẳng chủ đề bằng code.
  *
@@ -2044,14 +2356,58 @@ async function startServer() {
     const watcher = chokidar.watch(sourceDir, {
       ignoreInitial: true, depth: 10,
       ignored: /(^|[\/\\])\.|\.gitkeep$/,
+      /**
+       * DÒ THEO NHỊP thay vì chờ hệ điều hành báo.
+       *
+       * SSOT nằm trên ổ ảo của Google Drive. Ổ ảo hay không bắn sự kiện thay đổi
+       * như ổ thật, nhất là khi file được thêm từ MÁY KHÁC rồi Drive mới đồng bộ
+       * xuống — chờ sự kiện thì có thể chờ mãi. Dò theo nhịp chậm hơn vài giây
+       * nhưng chắc chắn thấy.
+       *
+       * Đặt SSOT_DO_NHIP=0 trong .env để tắt, khi SSOT nằm trên ổ thật.
+       */
+      usePolling: SSOT_DO_NHIP > 0,
+      interval: SSOT_DO_NHIP,
+      binaryInterval: SSOT_DO_NHIP,
+      // Ảnh lớn đồng bộ từ Drive xuống mất vài giây; đọc lúc file mới ghi dở là
+      // ảnh hỏng. Chờ kích thước file đứng yên rồi mới báo.
+      awaitWriteFinish: { stabilityThreshold: 3000, pollInterval: 500 },
     });
+
+    /**
+     * Ảnh hoặc thư mục đổi → quét lại chủ đề, rồi nấu sẵn ảnh thu nhỏ.
+     *
+     * Gom 8 giây: thêm một thư mục ảnh là hàng chục sự kiện, và Drive nhỏ giọt
+     * từng file. Quét lại sau mỗi file thì máy chủ không làm gì khác được.
+     */
+    let henAnh: ReturnType<typeof setTimeout> | undefined;
+    const doiAnh = (fp: string) => {
+      clearTimeout(henAnh);
+      henAnh = setTimeout(async () => {
+        console.log(`[Watch] Ảnh/thư mục đổi (${path.basename(fp || "")}) — quét lại SSOT`);
+        const truoc = topicsData?.total ?? 0;
+        rebuild();
+        const sau = topicsData?.total ?? 0;
+        console.log(`[Watch] ${truoc} → ${sau} chủ đề, ${topicsData?.totalImages ?? 0} ảnh`);
+        broadcast({ type: "topics-updated", data: topicsData });
+        // Nấu ảnh mới ngay, đừng để tấm đầu tiên bị thu nhỏ lúc khách đang nhìn
+        try {
+          const { lam } = await nauTruoc(sourceDir);
+          if (lam) console.log(`[Watch] Nấu sẵn thêm ${lam} tấm thu nhỏ`);
+        } catch (e: any) { console.warn("[Watch] Nấu ảnh lỗi:", e?.message); }
+      }, 8000);
+    };
 
     const onchange = (fp: string) => {
       const rel = path.relative(sourceDir, fp).split(path.sep).join("/");
       const ext = path.extname(fp).toLowerCase();
       const isMd = ext === ".md";
       const isPdf = ext === ".pdf";
-      if (!isMd && !isPdf) return; // Chỉ quan tâm tài liệu; ảnh đã có luồng riêng
+      // Ảnh và thư mục đi đường riêng bên trên. Trước đây nhánh này thoát sớm ở
+      // đây, nên THÊM ảnh hay THÊM thư mục không làm gì cả — chỉ XOÁ mới quét
+      // lại. Người soạn tài liệu bỏ ảnh mới vào Drive rồi đứng chờ mãi.
+      if (IMG_EXTS.has(ext) || !ext) return doiAnh(fp);
+      if (!isMd && !isPdf) return;
       if (isMd && BO_QUA_MD.test(path.basename(fp))) return; // thread_history.md là log chat
 
       const segments = rel.split("/");
@@ -2089,9 +2445,67 @@ async function startServer() {
       .on("add", onchange)
       .on("addDir", onchange)
       .on("change", onchange)
-      .on("unlink", () => { rebuild(); broadcast({ type: "topics-updated", data: topicsData }); })
-      .on("unlinkDir", () => { rebuild(); broadcast({ type: "topics-updated", data: topicsData }); });
-    console.log(`[Watch] Monitoring: ${sourceDir}`);
+      .on("unlink", doiAnh)
+      .on("unlinkDir", doiAnh);
+    console.log(`[Watch] Theo dõi tài liệu: ${sourceDir}`);
+
+    /**
+     * TỰ QUÉT ĐỊNH KỲ — cách duy nhất chắc chắn với ổ Google Drive.
+     *
+     * chokidar, kể cả bật dò theo nhịp, chỉ theo dõi những file nó ĐÃ BIẾT; thư
+     * mục con mới sinh ra thì nó trông vào mtime của thư mục cha, mà ổ ảo của
+     * Drive không cập nhật mtime đó. Bắt được thật ngày 25/9: người soạn chia
+     * "Mặt tiền so sánh sản phẩm" thành hai thư mục Cosmo và Fusion, chờ hơn
+     * mười phút không có gì xảy ra; bấm quét tay thì ra ngay hai chủ đề con.
+     *
+     * Nên ở đây tự đi đọc cây thư mục rồi so DẤU VÂN TAY — danh sách đường dẫn
+     * kèm cỡ file. Đổi tên, thêm/bớt thư mục, thêm/bớt ảnh đều làm nó đổi.
+     * Chỉ đọc tên và cỡ, không mở file, nên rẻ.
+     */
+    const vanTaySSOT = (): string => {
+      const phan: string[] = [];
+      const QUAN_TAM = new Set([...IMG_EXTS, ".md", ".pdf"]);
+      const di = (d: string, rel: string, sau: number) => {
+        if (sau > 10) return;
+        let ds: fs.Dirent[];
+        try { ds = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+        for (const e of ds) {
+          if (e.name.startsWith(".")) continue;
+          const con = rel ? `${rel}/${e.name}` : e.name;
+          if (e.isDirectory()) { phan.push(`d:${con}`); di(path.join(d, e.name), con, sau + 1); }
+          else if (QUAN_TAM.has(path.extname(e.name).toLowerCase())) {
+            let co = 0;
+            try { co = fs.statSync(path.join(d, e.name)).size; } catch {}
+            phan.push(`f:${con}:${co}`);
+          }
+        }
+      };
+      di(sourceDir, "", 0);
+      return crypto.createHash("sha1").update(phan.sort().join("\n")).digest("hex");
+    };
+
+    const dauTien = Date.now();
+    let vanTayCu = vanTaySSOT();
+    const nhip = SSOT_DO_NHIP > 0 ? SSOT_DO_NHIP : 30000;
+    console.log(`[Watch] Đọc cây thư mục SSOT mất ${Date.now() - dauTien}ms`);
+    setInterval(() => {
+      const batDau = Date.now();
+      const moi = vanTaySSOT();
+      const mat = Date.now() - batDau;
+      if (moi === vanTayCu) return;
+      vanTayCu = moi;
+      console.log(`[Watch] SSOT đã đổi (quét cây mất ${mat}ms) — cập nhật lại`);
+      readKnowledgeSSOT();
+      readKnowledgeDuAn();
+      const truoc = topicsData?.total ?? 0;
+      rebuild();
+      console.log(`[Watch] ${truoc} → ${topicsData?.total ?? 0} chủ đề, ${topicsData?.totalImages ?? 0} ảnh`);
+      broadcast({ type: "topics-updated", data: topicsData });
+      nauTruoc(sourceDir)
+        .then(({ lam }) => { if (lam) console.log(`[Watch] Nấu sẵn thêm ${lam} tấm thu nhỏ`); })
+        .catch(e => console.warn("[Watch] Nấu ảnh lỗi:", e?.message));
+    }, nhip).unref?.();
+    console.log(`[Watch] Tự quét SSOT mỗi ${Math.round(nhip / 1000)} giây`);
   }
 
   // ── Conversation Memory ──
@@ -2388,7 +2802,17 @@ async function startServer() {
             }
           }
 
-          // AI không chọn được gì, nhưng khách vừa gọi tên một mẫu nhà kèm
+          // AI không chọn được gì → thử tra theo TÊN FILE trước, vì tên file nói
+          // đích danh tấm ảnh ("bông gió"), cụ thể hơn cả chủ đề.
+          if (!aiTopic && !aiImages.length) {
+            const theoTen = timAnhTheoTenFile(questionText);
+            if (theoTen.length) {
+              console.log(`[Tên ảnh] "${questionText.slice(0, 40)}" → ${theoTen.length} ảnh khớp tên file`);
+              aiImages = theoTen;
+            }
+          }
+
+          // Vẫn chưa có gì, nhưng khách vừa gọi tên một mẫu nhà kèm
           // tầng/phòng → tra bằng code rồi chuyển (xem timChuDeTheoTen)
           if (!aiTopic && !aiImages.length && ROOM_WORDS.test(questionText)) {
             const tuCau = timChuDeTheoTen(questionText);

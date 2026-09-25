@@ -5236,5 +5236,60 @@
       "thiết kế tích hợp"
     ],
     "displayName": "Fusion Gen 5 - Tầng 5"
+  },
+  "ssot/cosmo-gen-2/tầng-1/bếp": {
+    "vision": {
+      "keywords": [
+        "gara ô tô",
+        "không gian đa năng",
+        "hiện đại tối giản",
+        "sang trọng",
+        "BMW",
+        "xe điện",
+        "cửa kính lớn",
+        "khu tiếp khách",
+        "gạch men xám",
+        "tủ gỗ sồi",
+        "ánh sáng LED ẩn",
+        "sơn trắng",
+        "nội thất gỗ",
+        "thiết kế mở",
+        "inox",
+        "review nhà đẹp",
+        "màu trắng xám",
+        "sàn bê tông",
+        "cửa tự động",
+        "phòng khách liên thông"
+      ],
+      "description": "Gara hiện đại tối giản với thiết kế sang trọng, tích hợp không gian sống đa năng. Chiếc xe BMW điện màu trắng được trưng bày tại trung tâm, bên cạnh là khu vực tiếp khách với nội thất gỗ nhẹ, cửa kính lớn mở ra phòng khách. Sàn gạch men xám phối hợp với ánh sáng LED ẩn tạo không gian sang trọng và chuyên nghiệp.",
+      "samples": [
+        "1. gara_1.jpg",
+        "1. gara_2.jpg"
+      ],
+      "at": "2026-09-25T08:27:50.341Z"
+    },
+    "allKeywords": [
+      "gara ô tô",
+      "không gian đa năng",
+      "hiện đại tối giản",
+      "sang trọng",
+      "BMW",
+      "xe điện",
+      "cửa kính lớn",
+      "khu tiếp khách",
+      "gạch men xám",
+      "tủ gỗ sồi",
+      "ánh sáng LED ẩn",
+      "sơn trắng",
+      "nội thất gỗ",
+      "thiết kế mở",
+      "inox",
+      "review nhà đẹp",
+      "màu trắng xám",
+      "sàn bê tông",
+      "cửa tự động",
+      "phòng khách liên thông"
+    ],
+    "displayName": "Cosmo Gen 2 - Tầng 1 - Bếp"
   }
 }
