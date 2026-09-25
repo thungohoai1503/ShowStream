@@ -5,7 +5,9 @@
 - Node.js >= 18 (khuyến nghị 20+)
 - Trình duyệt Chrome hoặc Edge (bắt buộc cho Web Speech API)
 - Microphone (để lắng nghe hội thoại)
-- Kết nối internet (để gọi Gemini API)
+- **Google Drive Desktop**, đăng nhập tài khoản có lối tắt thư mục SSOT — đây là
+  nguồn ảnh và tài liệu duy nhất; thiếu nó thì máy chạy với kho rỗng
+- Kết nối internet (gọi Claude, và Gemini khi Claude lỗi)
 
 ---
 
@@ -27,7 +29,8 @@ ANTHROPIC_API_KEY=your_anthropic_api_key_here
 
 ### Lấy API key:
 
-- **Gemini (bắt buộc)**: https://aistudio.google.com/apikey → tạo key miễn phí
+- **Anthropic (bắt buộc)**: https://console.anthropic.com → Claude là engine trả lời chính
+- **Gemini (nên có)**: https://aistudio.google.com/apikey → chỉ chạy khi Claude lỗi
 - **Claude (tùy chọn)**: https://console.anthropic.com → tạo key (dùng làm fallback khi Gemini lỗi)
 
 ## Bước 3: Chạy dev server
@@ -42,161 +45,152 @@ Mở trình duyệt Chrome/Edge → http://localhost:3000
 
 ## Cấu trúc thư mục dữ liệu
 
-Thư mục nguồn ảnh nằm tại:
+Nguồn DUY NHẤT là thư mục SSOT trên Google Drive. Hai thư mục OneDrive cũ
+(01_NyAh-PhuDinh, 02_Villa-Nyah) đã bị cắt hoàn toàn: không đọc tài liệu, không
+đọc ảnh, không phục vụ qua HTTP.
+
 ```
-OneDrive - Nha Dat Co Ltd/
-├── 01_NyAh-PhuDinh/          ← THƯ MỤC GỐC (server tự đọc)
-│   ├── an_ninh/
-│   │   ├── camera_giam_sat/
-│   │   └── khoa_thong_minh/
-│   ├── canh_quan/
-│   │   ├── khuon_vien/
-│   │   ├── san_thuong/
-│   │   └── san_vuon/
-│   ├── chinh_sach/
-│   │   ├── chiet_khau/
-│   │   ├── ngan_hang/
-│   │   └── thanh_toan/
-│   ├── chu_dau_tu/
-│   │   └── nha_dat/
-│   ├── gia_ban/
-│   ├── mat_bang/
-│   ├── ngoai_that/
-│   │   ├── cosmo_gen_2/
-│   │   │   ├── mat_tien/
-│   │   │   └── phoi_canh/
-│   │   ├── fusion_gen_5/
-│   │   │   ├── mat_tien/
-│   │   │   └── phoi_canh/
-│   │   ├── opus/
-│   │   │   ├── mat_tien/
-│   │   │   └── phoi_canh/
-│   │   └── signature_by_codinachs/
-│   │       ├── mat_tien/
-│   │       └── phoi_canh/
-│   ├── noi_that/
-│   │   ├── cosmo_gen_2/
-│   │   │   ├── bep/
-│   │   │   ├── gara/
-│   │   │   ├── khac/
-│   │   │   ├── phong_khach/
-│   │   │   ├── phong_ngu/
-│   │   │   ├── tang_1_gara_phong_khach/
-│   │   │   ├── tang_2_lung_phong_ngu_ong_ba/
-│   │   │   ├── tang_3_bep_phong_an/
-│   │   │   ├── tang_4_master_suite/
-│   │   │   ├── tang_5_phong_ngu_tre_em/
-│   │   │   ├── tang_6_ban_cong/
-│   │   │   └── wc/
-│   │   ├── fusion_gen_5/
-│   │   │   └── ... (tương tự cosmo_gen_2)
-│   │   ├── opus/
-│   │   │   └── ...
-│   │   ├── signature_by_codinachs/
-│   │   │   └── ...
-│   │   └── thang_xoan/
-│   ├── phap_ly/
-│   │   ├── giay_phep/
-│   │   └── so_hong/
-│   ├── tien_do/
-│   │   └── xay_dung/
-│   ├── tien_ich/
-│   │   ├── cong_vao/
-│   │   ├── cong_vien/
-│   │   ├── ho_boi/
-│   │   ├── landmark_coffee/
-│   │   ├── lanscape-khuon-vien-anh-chup/
-│   │   ├── san_choi_tre_em/
-│   │   └── san_the_thao/
-│   ├── tong_quan/
-│   └── vi_tri/
-│       ├── ban_do/
-│       └── duong_di/
-│
-└── chatbot/
-    └── chatbot-v3/                ← PROJECT CODE
+G:\.shortcut-targets-by-id\<mã lối tắt>\ShowStream - Ny'ah Phú Định (SSOT)
+├── Mẫu nhà Cosmo Gen 2 chi tiết/
+│   ├── _msg_ Ảnh trong ngoài mẫu Cosmo Gen 2/
+│   │   ├── exterior/                     → chủ đề "Cosmo Gen 2"
+│   │   └── interior/
+│   │       ├── Tầng 1/                   → "Cosmo Gen 2 - Tầng 1"
+│   │       │   ├── bếp/                  → "Cosmo Gen 2 - Tầng 1 - bếp"
+│   │       │   └── phòng khách/
+│   │       └── Tầng 3/ ...
+│   ├── _msg_ Cosmo Gen 2 Datasheet Kỹ Thuật/   (PDF → máy tự OCR sang pdf-md/)
+│   └── _thread.md                        (kiến thức, máy tự đọc)
+├── Mẫu nhà Cosmo thế hệ thứ nhất/        → "Cosmo Gen 1"
+├── Mẫu nhà Fusion Gen 5 chi tiết/        → "Fusion Gen 5"
+├── Mẫu nhà Fusion Gen 4 chi tiết/        → "Fusion Gen 4"
+├── Cầu thang xoắn Fusion Gen 5/
+├── Mặt tiền các phiên bản nhà mẫu/       (thư mục phẳng cũng thành chủ đề)
+│   └── _msg_ Mặt tiền so sánh sản phẩm/
+│       ├── Cosmo/                        → "Mặt tiền các phiên bản nhà mẫu - Cosmo"
+│       └── Fusion/
+├── Tài liệu huấn luyện bán hàng/         (chỉ tài liệu, KHÔNG thành chủ đề ảnh)
+└── Chi tiết 50 lô đất bán/
 ```
+
+Máy đọc thư mục theo đúng bốn quy tắc này:
+
+| Thấy gì trong thư mục | Máy hiểu là |
+|---|---|
+| có `exterior/` hoặc `interior/` | một MẪU NHÀ — tầng và phòng thành chủ đề con |
+| có ảnh nhưng không theo khuôn trên | chủ đề thường — thư mục con thành chủ đề con |
+| chỉ có .md/.docx/.pdf, không có ảnh | tài liệu kiến thức, không phải chủ đề ảnh |
+| tên bắt đầu bằng `_msg_` | lớp bọc của công cụ chat — bỏ qua khi đặt tên chủ đề |
+
+Đổi tên thư mục mẫu nhà vẫn chạy được: máy tìm theo dấu hiệu trong tên ("cosmo"
++ "gen 2") rồi ghi vào log dòng `Thư mục đã đổi tên: X → Y`.
+
+Thư mục SSOT là CHỈ ĐỌC. Mọi thứ máy cần ghi (ảnh thu nhỏ, sổ chi tiêu, chọn ảnh,
+slogan) đều nằm trong thư mục dự án.
 
 ---
 
 ## Quy tắc dữ liệu đầu vào
 
 ### Hình ảnh
-- Định dạng hỗ trợ: .jpg, .jpeg, .png, .webp, .gif, .svg
-- AI Vision phân tích được: .jpg, .jpeg, .png, .webp (tối đa 10MB/ảnh)
-- Mỗi folder = 1 chủ đề
-- Tên folder dùng snake_case (ví dụ: phong_khach, ho_boi)
-- Hệ thống tự chuyển tên thành tiếng Việt (phong_khach → "Phòng khách")
-- Folder lồng nhau = chủ đề con (noi_that/cosmo_gen_2/bep → "Nội thất - Cosmo Gen 2 - Bếp")
+- Định dạng: .jpg, .jpeg, .png, .webp, .gif, .svg
+- AI nhìn được: .jpg, .jpeg, .png, .webp (tối đa 10MB mỗi ảnh)
+- Mỗi thư mục có ảnh = một chủ đề; thư mục con = chủ đề con
+- Tên thư mục viết tiếng Việt có dấu, đúng như muốn hiện trên màn hình:
+  `Tầng 3`, `phòng ngủ master`. Tên thư mục là tên chủ đề, máy không dịch
+- Đánh số đầu tên file để quyết thứ tự chiếu: `1. gara_1.jpg`, `2. bep_1.jpg`.
+  Máy giữ nguyên thứ tự người đã đánh
+- Đặt tên file có nghĩa thì khách hỏi trúng chữ đó là ra đúng ảnh, ví dụ
+  `Cosmo Ultra (mẫu bông gió).png` — khách nói "bông gió" là máy lấy đúng tấm
 
 ### File kiến thức (.md)
-- Bỏ file .md vào bất kỳ folder chủ đề nào
-- Hệ thống tự đọc nội dung, trích xuất tiêu đề và từ khóa
-- Từ khóa được merge vào hệ thống phân tích chủ đề
-- Ví dụ: tạo file `noi_that/cosmo_gen_2/thong-tin.md` với nội dung:
+- Bỏ file .md vào thư mục nào trong SSOT cũng được, máy tự đọc
+- `thread_history.md` bị bỏ qua: đó là log chat thô, không phải kiến thức
+- File PDF được OCR sang .md rồi mới đọc
+- Kiến thức đã duyệt cho cả dự án nằm ở `kien-thuc-chung.md` trong thư mục dự án
 
-```markdown
-# Cosmo Gen 2
+## Thêm chủ đề mới, thêm mẫu nhà mới
 
-**Diện tích đất**: 80m2 (5x16m)
-**Diện tích xây dựng**: 240m2
-**Số tầng**: 6 tầng + 1 tầng lửng
-**Phong cách**: Hiện đại tối giản
+Chỉ cần bỏ thư mục vào SSOT trên Google Drive:
 
-## Đặc điểm nổi bật
-- Thang xoắn trung tâm
-- Kính cường lực toàn bộ mặt tiền
-- Smart home tích hợp
-```
+1. Tạo thư mục mới, tên viết như muốn hiện trên màn hình
+2. Copy ảnh vào. Muốn chia nhóm thì tạo thư mục con — mỗi thư mục con là một
+   chủ đề con
+3. Thêm mẫu nhà mới thì tạo `exterior/` và `interior/Tầng N/phòng` bên trong,
+   máy sẽ hiểu đó là mẫu nhà và dựng chủ đề theo tầng, theo phòng
+4. (Tùy chọn) thêm file .md kiến thức
 
----
+Máy tự làm phần còn lại trong khoảng 15–20 giây, không phải bấm gì, không phải
+khởi động lại:
 
-## Thêm chủ đề mới
+- Đọc lại cây thư mục (tự quét theo nhịp, xem `SSOT_DO_NHIP`)
+- Dựng chủ đề và chủ đề con, chọn 3 ảnh đại diện cho mỗi chủ đề
+- Nấu sẵn ảnh thu nhỏ cho ảnh mới
+- Nhờ AI nhìn ảnh để rút từ khoá
+- Đẩy sang màn sale và TV ngay, không cần tải lại trang
 
-1. Tạo folder trong `01_NyAh-PhuDinh/` (ví dụ: `san_golf/`)
-2. Copy ảnh vào folder đó
-3. (Tùy chọn) Thêm file .md kiến thức
-4. Hệ thống tự động:
-   - Phát hiện folder/ảnh mới (chokidar file watcher)
-   - Rescan cây thư mục
-   - Gọi AI Vision phân tích ảnh → rút từ khóa
-   - Đọc file .md → trích xuất kiến thức
-   - Broadcast cập nhật đến tất cả client
-   - Chủ đề mới xuất hiện trên UI ngay lập tức
+Chờ mãi không thấy thì bấm nút **Quét lại** trên màn sale — cạnh nút mic, có kèm
+số chủ đề và số ảnh máy đang thấy. Thường là do Google Drive chưa đồng bộ xuống
+máy; mở thư mục đó trong Explorer một lần là Drive kéo về.
 
-Không cần restart server, không cần cấu hình thêm.
-
----
+**Riêng slogan phải người viết.** Mẫu nhà mới chưa có slogan thì đáy TV để trống,
+và log kêu đích danh: `[Slogan] CHƯA CÓ SLOGAN cho: <tên>`. Thêm một dòng vào
+`slogan.txt` (tối đa 16 chữ) là xong — mọi tầng và phòng của mẫu đó tự thừa kế.
+Slogan là chữ duy nhất máy đưa thẳng lên màn 75 inch trước mặt khách, nên không
+để máy tự viết.
 
 ## Sử dụng
 
-### Dashboard (http://localhost:3000)
-- **Lắng nghe**: Nhấn nút → cho phép microphone → nói tiếng Việt
-- **AI Học**: Nhấn lần đầu để AI Vision phân tích tất cả ảnh trong thư mục
-- **Quét lại**: Rescan thư mục nếu cần
-- **Xóa**: Xóa lịch sử transcript và phân tích
-- Click vào bất kỳ chủ đề nào để xem ảnh
-- Slideshow tự động chạy (chọn tốc độ 3s/5s/8s/12s)
+Ba màn hình, mở bằng ba đường dẫn khác nhau trên CÙNG một máy chủ.
 
-### TV Mode
-- Nhấn nút "TV Mode" hoặc F11 để fullscreen
-- Tối ưu cho TV 75 inch đứng (2160x3840, tỷ lệ 9:16)
-- Hiệu ứng crossfade mượt giữa các slide
-- Hiển thị transcript real-time ở trên màn hình
-- Tên chủ đề + mô tả ở dưới
-- Điều khiển bằng bàn phím:
-  - → hoặc Space: slide tiếp
-  - ←: slide trước
-  - Esc: thoát fullscreen
+### Màn sale — `http://localhost:3000`
 
-### Khi tư vấn viên nói chuyện
-1. Chatbot lắng nghe hội thoại (Web Speech API)
-2. Sau 2.5 giây im lặng → gửi transcript cho AI phân tích
-3. AI xác định chủ đề (Gemini → Claude fallback → heuristic)
-4. UI tự chuyển sang chủ đề đó, hiển thị ảnh tương ứng
-5. TV tự cập nhật slideshow theo chủ đề mới
+Màn LÁI. Chỉ mở đúng một cửa sổ; hai cửa sổ cùng lái thì TV bị giằng, và ứng dụng
+sẽ hiện cảnh báo "Đang có hai cửa sổ điều khiển".
 
----
+| Phím | Việc |
+|---|---|
+| **Giữ Enter** | Nghe khi còn giữ, thả ra là phân tích cả câu |
+| **Bấm Enter một cái** | Nghe 10 giây rồi tự tắt. Bấm lần nữa để dừng sớm |
+| **1–9** | Chiếu ngay ảnh ở ô đó lên TV |
+| **+ / −** | Lật tiếp rổ ảnh của hàng đang chiếu, mỗi lần một ảnh |
+| **← →** | Ảnh trước / ảnh sau |
+| **Space, P, 0** | Khoá hoặc mở khoá slideshow |
+| **Home / End** | Ảnh đầu / ảnh cuối |
+
+Trên thanh đầu: nút micro (xanh = đang nghe, đỏ = đang tắt), nút **Quét lại** kèm
+số chủ đề và ảnh máy đang thấy, nút **TV Mode**.
+
+Lưới 9 ô là băng chuyền: mỗi hàng một chủ đề, mới nhất ở trên, số phím đi theo
+chủ đề. Ô cuối hàng có dải "+N" báo còn bao nhiêu ảnh chưa xem.
+
+Cột giữa là **nhắc bài — chỉ sales thấy, khách không thấy**: tối đa 3 dòng, mỗi
+dòng 15 chữ, để liếc lấy ý rồi tự nói theo cách của mình.
+
+### TV cho khách — `?tv=1`
+
+`http://localhost:3000/?tv=1`, hoặc từ TV thì gõ `http://<IP máy chủ>:3000/?tv=1`.
+
+- Chỉ vẽ lại những gì màn sale đẩy sang, không tự quyết gì
+- Màn treo dọc mà Windows để ngang thì thêm `&xoay=90` hoặc `&xoay=270`
+- Đáy màn hiện **slogan** — câu cố định do người viết, không phải chữ máy sinh
+- Không hiện nhắc bài, không hiện hội thoại
+
+### Bảng theo dõi — `?man=admin`
+
+Chỗ ngồi xem: hội thoại, chủ đề máy nhận ra, ảnh đang chiếu. Không lái được, và
+đó là chủ ý — hai nơi cùng lái thì TV giằng nhau.
+
+### Một lượt hỏi đi qua đâu
+
+1. Sales giữ Enter, nói; thả ra là cả lượt được gom thành MỘT câu hỏi
+2. Câu đi tới máy chủ, chọn model theo độ khó (Haiku cho câu dễ, Opus cho câu
+   so sánh / phủ định / bám ngữ cảnh)
+3. Claude trả về: câu trả lời ngắn, chủ đề cần chiếu, danh sách ảnh, và phần
+   nhắc bài cho sales
+4. Máy chủ kiểm lại: ảnh có thật không, hỏi cả tầng thì nâng lên chủ đề tầng,
+   AI bỏ trống thì tra theo tên chủ đề rồi tra theo tên file
+5. Màn sale và TV cập nhật cùng lúc
 
 ## API Endpoints
 
@@ -210,6 +204,14 @@ Không cần restart server, không cần cấu hình thêm.
 | POST   | /api/analyze         | Phân tích text → chủ đề. Body: {"text":""} |
 | GET    | /api/knowledge       | Toàn bộ kiến thức. ?q=... để tìm kiếm     |
 | GET    | /api/knowledge/:path | Kiến thức của 1 chủ đề cụ thể            |
+| GET    | /api/answer-cache    | Các câu đã lưu đáp án                     |
+| POST   | /api/answer-cache/clear | Xoá đáp án đã lưu khi nghi nó giữ câu sai |
+| POST   | /api/man-hinh/xoay   | Xoay màn hình thật sang dọc/ngang         |
+
+### WebSocket: /man
+
+Kênh đồng bộ màn chiếu: màn sale đẩy trạng thái, TV và bảng theo dõi vẽ lại.
+Giữ lại tin gần nhất nên TV bật sau vẫn có ngay hình đúng.
 
 ### WebSocket: /ws
 
@@ -226,16 +228,35 @@ Không cần restart server, không cần cấu hình thêm.
 
 ## Chi phí
 
-| Dịch vụ         | Chi phí                    | Ghi chú                              |
-|------------------|---------------------------|---------------------------------------|
-| Web Speech API   | Miễn phí                  | Chạy trên trình duyệt, không cần API |
-| Gemini 2.0 Flash | Miễn phí (free tier)      | 15 requests/phút, 1M tokens/ngày     |
-| Gemini Vision    | Miễn phí (free tier)      | Chỉ chạy 1 lần rồi cache             |
-| Claude (fallback)| $3/1M input tokens        | Hầu như không dùng nếu Gemini ổn     |
+Số đo thật trên máy showroom, ngày 25/9/2026 — không phải ước lượng:
 
-**Tổng chi phí vận hành: $0/tháng** (trong giới hạn free tier)
+| Khoản | Tiền |
+|---|---|
+| Một lượt hỏi đi Haiku (câu dễ) | ~0,9 xu |
+| Một lượt hỏi đi Opus (so sánh, câu khó, bám ngữ cảnh) | ~5 xu |
+| Một ngày tư vấn bình thường | 2–4 $ |
 
----
+**85% tiền mỗi lượt là để ĐỌC LẠI prompt**, không phải để AI suy nghĩ: prompt
+chứa toàn bộ thư viện ảnh, rổ hàng 50 lô và tài liệu bán hàng, khoảng 75.800
+token. Nó được đánh dấu bộ nhớ đệm 1 giờ nên chỉ tính 10% giá đầu vào.
+
+Ba thứ đang giữ chi phí xuống:
+
+- **Bộ nhớ đệm của Anthropic**, 1 giờ. Đệm nguội quá 1 giờ thì lần hỏi sau phải
+  GHI lại, mà ghi tính gấp đôi giá vào — khoảng 15 xu, bằng 17 lượt hỏi.
+- **Chọn model theo độ khó**: câu tra một con số đi Haiku, câu so sánh / phủ định
+  / bám ngữ cảnh / dài quá 12 chữ mới đi Opus.
+- **Bộ nhớ đệm câu trả lời của chính dự án**: câu đã hỏi rồi thì lấy lại, không
+  gọi API.
+
+Gemini chỉ chạy khi Claude lỗi, và dùng cho phần nhúng vector. Web Speech của
+trình duyệt miễn phí; Deepgram tính tiền theo phút, chỉ bật khi đặt khoá.
+
+**Trần chi tiêu ngày: MẶC ĐỊNH KHÔNG CÓ.** Từng đặt 5$/ngày nhưng đã bỏ: trần
+chặn đúng vào lúc không được chặn, giữa buổi tư vấn khi khách đang đứng trước
+màn hình. Muốn bật lại thì đặt `TRAN_CHI_TIEU_NGAY=5` trong `.env`; khi đó qua
+60% trần là mọi câu bị ép xuống Haiku, chạm trần thì ngừng gọi API và màn hình
+giữ nguyên. Chi tiêu mỗi lượt vẫn luôn được ghi ra log dù có trần hay không.
 
 ## Build production
 
@@ -255,7 +276,9 @@ Output: `dist/server.mjs` (Express server) + `dist/` (Vite static files)
 | "Trình duyệt không hỗ trợ Web Speech API" | Dùng Chrome hoặc Edge |
 | Microphone không hoạt động | Kiểm tra quyền mic trong trình duyệt |
 | Gemini lỗi 429 (rate limit) | Đợi 1 phút, hoặc thêm ANTHROPIC_API_KEY làm fallback |
-| Ảnh không hiển thị | Kiểm tra đường dẫn thư mục 01_NyAh-PhuDinh có đúng vị trí |
+| Ảnh không hiển thị | Xem dòng 📁 lúc khởi động có in ra đường dẫn SSOT không; rỗng thì Google Drive chưa đồng bộ hoặc SSOT_DIR sai |
+| Thêm ảnh mà không thấy | Đợi ~20 giây, hoặc bấm Quét lại trên màn sale. Kiểm thư mục đã đồng bộ về máy chưa |
+| Mất cả một mẫu nhà | Log có dòng `[SSOT] KHÔNG THẤY ảnh của <mẫu>` — thư mục bị đổi tên quá khác hoặc bị xoá |
 | Chủ đề mới không xuất hiện | Nhấn "Quét lại" hoặc kiểm tra ảnh có đúng định dạng |
 | AI Học không chạy | Kiểm tra GEMINI_API_KEY trong file .env |
 
