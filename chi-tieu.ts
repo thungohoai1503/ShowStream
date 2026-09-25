@@ -36,8 +36,17 @@ export interface MucTieu {
 let tep = "";
 let hienTai: MucTieu = { ngay: "", do: 0, soLan: 0 };
 
-/** Trần cứng mỗi ngày, đô la. Chạm là ngừng gọi API. */
-export const TRAN_NGAY = Number(process.env.TRAN_CHI_TIEU_NGAY) || 5;
+/**
+ * Trần cứng mỗi ngày, đô la. Chạm là ngừng gọi API.
+ *
+ * MẶC ĐỊNH 0 = KHÔNG TRẦN. Trước đây mặc định 5$, nhưng trần chặn đúng vào lúc
+ * không được chặn: giữa buổi tư vấn, khách đang đứng trước màn hình. Chủ dự án
+ * chọn bỏ trần và theo dõi bằng số liệu — mỗi lượt vẫn ghi sổ và in ra log.
+ *
+ * Muốn bật lại thì đặt biến môi trường, ví dụ TRAN_CHI_TIEU_NGAY=5 trong .env
+ */
+export const TRAN_NGAY = Number(process.env.TRAN_CHI_TIEU_NGAY) || 0;
+export const CO_TRAN = TRAN_NGAY > 0;
 /** Ngưỡng mềm — quá mức này thì hạ hết xuống Haiku. Mặc định 60% trần. */
 export const NGUONG_MEM = TRAN_NGAY * 0.6;
 
@@ -91,20 +100,23 @@ export function daTieu(): MucTieu {
   return { ...hienTai };
 }
 
-/** Đã vượt trần cứng chưa — vượt thì ngừng gọi API */
+/** Đã vượt trần cứng chưa — vượt thì ngừng gọi API. Không đặt trần thì không bao giờ. */
 export function hetTien(): boolean {
+  if (!CO_TRAN) return false;
   doiNgayNeuCan();
   return hienTai.do >= TRAN_NGAY;
 }
 
 /** Đã qua ngưỡng mềm chưa — qua thì ép mọi câu xuống Haiku */
 export function phaiTietKiem(): boolean {
+  if (!CO_TRAN) return false;
   doiNgayNeuCan();
   return hienTai.do >= NGUONG_MEM;
 }
 
 /** Dòng chữ ngắn cho sales, hoặc null khi chưa cần lo */
 export function loiNhac(): string | null {
+  if (!CO_TRAN) return null;
   doiNgayNeuCan();
   if (hetTien()) return `Đã dùng hết ngân sách AI hôm nay (${TRAN_NGAY}$) — máy giữ nguyên màn hình, hỏi lại ngày mai`;
   if (phaiTietKiem()) return `Gần chạm ngân sách ngày — máy chuyển sang trả lời tiết kiệm`;

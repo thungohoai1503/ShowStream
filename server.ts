@@ -17,7 +17,7 @@ import { needsSmartModel, phuThuocNguCanh, phuThuocKhachHang } from "./model-rou
 import { MAX_DISPLAY_IMAGES } from "./shared-config.ts";
 import { autocorrectSpeech } from "./autocorrect.ts";
 import { timTopicGanDung } from "./topic-name.ts";
-import { moSoChiTieu, ghiNhan, daTieu, hetTien, phaiTietKiem, loiNhac, TRAN_NGAY } from "./chi-tieu.ts";
+import { moSoChiTieu, ghiNhan, daTieu, hetTien, phaiTietKiem, loiNhac, TRAN_NGAY, CO_TRAN } from "./chi-tieu.ts";
 import { chonAnh, docChonTay, moSoDiem, TEP_CHON } from "./chon-anh.ts";
 import { quetTaiLieu, moKhoTaiLieu, type TaiLieu } from "./tai-lieu.ts";
 import { docKienThucChung, TEP_KIEN_THUC } from "./kien-thuc-chung.ts";
@@ -1669,7 +1669,7 @@ ${buildCatalog()}`;
       if (p?.answer) {
         const tien = ghiNhan(modelDaDung, r.usage as any);
         const so = daTieu();
-        console.log(`[Tiền] lượt này ${(tien * 100).toFixed(3)} xu — hôm nay ${so.do.toFixed(3)}$ / ${TRAN_NGAY}$ qua ${so.soLan} lượt`);
+        console.log(`[Tiền] lượt này ${(tien * 100).toFixed(3)} xu — hôm nay ${so.do.toFixed(3)}$${CO_TRAN ? ` / ${TRAN_NGAY}$` : ""} qua ${so.soLan} lượt`);
         const cacheInfo = (r.usage as any).cache_read_input_tokens ? `cache-read=${(r.usage as any).cache_read_input_tokens}` : `cache-write=${(r.usage as any).cache_creation_input_tokens || 0}`;
         const outTok = (r.usage as any).output_tokens ?? 0;
         const effortInfo = modelDaDung === CLAUDE_SMART && effortOk ? `, effort=${OPUS_EFFORT}` : "";
@@ -1938,7 +1938,9 @@ async function startServer() {
   // thì tấm nào cũng bị thu nhỏ ngay lần đầu chiếu — khách ngồi trước màn hình
   // phải chờ đúng vào lúc không được chờ.
   moSoChiTieu(import.meta.dirname);
-  console.log(`💰  Trần chi tiêu AI ${TRAN_NGAY}$/ngày — hôm nay đã dùng ${daTieu().do.toFixed(2)}$`);
+  console.log(CO_TRAN
+    ? `💰  Trần chi tiêu AI ${TRAN_NGAY}$/ngày — hôm nay đã dùng ${daTieu().do.toFixed(2)}$`
+    : `💰  Chi tiêu AI hôm nay ${daTieu().do.toFixed(2)}$ — KHÔNG đặt trần (đặt TRAN_CHI_TIEU_NGAY trong .env để bật lại)`);
   moBoNhoAnh(path.join(import.meta.dirname, ".img-cache"));
   if (SSOT_DIR) {
     const batDau = Date.now();
@@ -2573,11 +2575,30 @@ async function startServer() {
    * thì thêm vào biến DEMO_HOSTS, ngăn nhau bằng dấu phẩy.
    */
   const themHosts = (process.env.DEMO_HOSTS || "").split(",").map(h => h.trim()).filter(Boolean);
-  const vite = await createViteServer({
-    server: { middlewareMode: true, allowedHosts: [".trycloudflare.com", ...themHosts] },
-    appType: "spa",
-  });
-  app.use(vite.middlewares);
+  /**
+   * Hai cách phục vụ giao diện, chọn theo việc CÓ BẢN BUILD hay không.
+   *
+   * Bản đóng gói (.exe) không mang theo Vite: nó nặng, và nó là bộ công cụ dành
+   * cho lúc viết code. Có sẵn dist/ thì phục vụ thẳng file tĩnh.
+   *
+   * Lúc phát triển vẫn đi qua Vite để giữ nạp lại nóng — sửa một dòng CSS mà phải
+   * build lại rồi khởi động lại máy chủ thì không ai chịu nổi.
+   */
+  const thuMucBuild = path.join(import.meta.dirname, "dist");
+  const coBanBuild = fs.existsSync(path.join(thuMucBuild, "index.html"));
+  if (coBanBuild) {
+    console.log("📦  Dùng giao diện đã build trong dist/");
+    app.use(express.static(thuMucBuild, { index: false }));
+    // SPA: mọi đường dẫn chưa khớp route nào ở trên đều trả về index.html.
+    // Đặt SAU các route API và /images nên không nuốt mất chúng.
+    app.get("*", (_req, res) => res.sendFile(path.join(thuMucBuild, "index.html")));
+  } else {
+    const vite = await createViteServer({
+      server: { middlewareMode: true, allowedHosts: [".trycloudflare.com", ...themHosts] },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  }
 
   server.listen(PORT, () => {
     console.log(`\n🚀  http://localhost:${PORT}`);
