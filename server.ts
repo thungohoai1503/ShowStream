@@ -1135,6 +1135,116 @@ async function chonAnhChoMoiChuDe() {
  * ảnh, không gọi AI. Gọi thẳng trong rebuild để chủ đề có slogan ngay từ lượt
  * đẩy đầu tiên — chậm một nhịp là TV chớp một cái trống rồi mới có chữ.
  */
+/** Nơi máy ĐỀ XUẤT slogan. Ứng dụng KHÔNG đọc file này — xem soanSloganNhap. */
+const TEP_SLOGAN_NHAP = "slogan-nhap.txt";
+let dangSoanNhap = false;
+
+/**
+ * Máy soạn NHÁP slogan cho chủ đề gốc mới, ghi ra file riêng để người duyệt.
+ *
+ * Ghi vào slogan-nhap.txt chứ KHÔNG ghi thẳng slogan.txt, và ứng dụng không đọc
+ * file nháp: chữ máy viết không được tự lên màn 75 inch trước mặt khách. Người
+ * đọc, sửa, rồi chép sang slogan.txt thì mới có hiệu lực.
+ *
+ * Ranh giới ở đây không phải "máy không được viết" — slogan đang dùng cũng do
+ * máy viết hồi tháng 9. Ranh giới là CÓ NGƯỜI NHÌN QUA TRƯỚC.
+ *
+ * Cho AI xem ảnh thật của chủ đề: tài liệu chữ thường chỉ liệt kê tên, nhìn ảnh
+ * mới biết ba phiên bản mặt tiền khác nhau đúng một mảng dọc.
+ */
+async function soanSloganNhap() {
+  if (dangSoanNhap || !topicsData) return;
+  const c = claude();
+  if (!c) return;
+
+  const duong = path.join(import.meta.dirname, TEP_SLOGAN_NHAP);
+  let daNhap = "";
+  try { daNhap = fs.readFileSync(duong, "utf8"); } catch {}
+
+  // Chỉ chủ đề GỐC: chủ đề con tự thừa kế câu của cha, soạn riêng là thừa
+  const thieu = topicsData.topics.filter(t =>
+    !t.caption && !t.name.includes(" - ") && t.images.length && !daNhap.includes(`[${t.name}]`)
+  );
+  if (!thieu.length) return;
+
+  dangSoanNhap = true;
+  try {
+    for (const t of thieu.slice(0, 3)) {   // mỗi lượt tối đa 3 chủ đề, đừng đốt tiền một lần
+      const anh: string[] = [];
+      for (const rel of t.images.slice(0, 3)) {
+        try { anh.push(await layAnhVua(path.join(SSOT_DIR, rel), false)); } catch {}
+      }
+      const noiDung: any[] = [{
+        type: "text",
+        text: `Viết MỘT câu slogan tiếng Việt cho chủ đề "${t.name}" của dự án nhà phố Ny'ah Phú Định.
+
+Câu này hiện ở đáy màn TV 75 inch cho khách xem, dưới ảnh đang chiếu.
+
+- TỐI ĐA 16 CHỮ, nhắm 12-14 chữ. Đếm trước khi trả lời.
+- Nói về CHÍNH CHỦ ĐỀ NÀY, không lạc sang thứ khác trong ảnh. Ảnh có thể là ảnh
+  so sánh nhiều mẫu; chỉ nói phần thuộc "${t.name}".
+- Nói thứ NHÌN THẤY trong ảnh, cụ thể, không hoa mỹ.
+- KHÔNG hứa hẹn gì về giá, lãi suất, ngày bàn giao.
+- KHÔNG xưng hô với khách: bỏ "bạn", "anh chị", "quý khách".
+- KHÔNG dùng "dạ", "liên hệ ngay", dấu chấm than.
+- Giọng như mấy câu đang dùng:
+    "Căn nhà sáng nhất của chúng tôi — sáu tầng, bốn phòng ngủ, mặt tiền năm mét."
+    "Sáu tầng, sáu chiếc thang khác nhau. Ngôi nhà không lặp lại chính nó."
+    "Đảo bếp thành quầy bar. Phòng ăn có góc riêng nhìn ra thiên nhiên."
+
+Chỉ trả về đúng câu slogan, không thêm gì khác.`,
+      }];
+      for (const p of anh) {
+        const b = img2b64(p);
+        if (b) noiDung.push({ type: "image", source: { type: "base64", media_type: b.mime, data: b.data } });
+      }
+      if (noiDung.length <= 1) continue;
+
+      try {
+        /**
+         * max_tokens rộng tay và effort thấp: Opus 5 BẬT suy nghĩ mặc định, mà
+         * phần suy nghĩ tính chung vào max_tokens. Lần đầu tôi để 200 — nghĩ xong
+         * là hết chỗ, trả về không có khối text nào, tốn 4,7 xu mà chẳng ra chữ.
+         * Viết một câu 16 chữ thì không cần nghĩ sâu.
+         */
+        const r = await c.messages.create({
+          model: CLAUDE_SMART,
+          max_tokens: 2000,
+          ...(effortOk ? { output_config: { effort: "low" } } : {}),
+          messages: [{ role: "user", content: noiDung }],
+        } as any);
+        if (r.usage) {
+          const tien = ghiNhan(CLAUDE_SMART, r.usage as any);
+          console.log(`[Slogan nháp] "${t.name}" — ${(tien * 100).toFixed(2)} xu`);
+        }
+        const tb = r.content.find((b: any) => b.type === "text");
+        const cau = tb && tb.type === "text" ? tb.text.trim().split("\n")[0].replace(/^["“”']|["“”']$/g, "").trim() : "";
+        if (!cau) continue;
+
+        const dai = demChu(cau);
+        const dauFile = daNhap ? "" : `# SLOGAN NHÁP — MÁY SOẠN, CHƯA CÓ HIỆU LỰC
+#
+# Ứng dụng KHÔNG đọc file này. Đọc xong, thấy dùng được thì chép mục đó sang
+# ${TEP_SLOGAN} — chép xong mới hiện lên TV.
+# Máy soạn sau khi xem 3 ảnh đầu của chủ đề. Sai thì sửa, đó là việc của người.
+`;
+        const muc = `${dauFile}
+# máy soạn ${new Date().toLocaleString("vi-VN")}${dai > SO_CHU_TOI_DA ? `  ⚠️ ${dai} chữ, QUÁ ${SO_CHU_TOI_DA} — phải rút gọn` : `  (${dai} chữ)`}
+[${t.name}]
+${cau}
+`;
+        fs.appendFileSync(duong, muc);
+        daNhap += muc;
+        console.log(`[Slogan nháp] → ${TEP_SLOGAN_NHAP}: "${cau}"`);
+      } catch (e: any) {
+        console.warn(`[Slogan nháp] lỗi khi soạn cho "${t.name}": ${e?.message?.slice(0, 100)}`);
+      }
+    }
+  } finally {
+    dangSoanNhap = false;
+  }
+}
+
 function ganSlogan() {
   if (!topicsData) return;
   const bang = docSlogan(path.join(import.meta.dirname, TEP_SLOGAN));
@@ -1159,6 +1269,8 @@ function ganSlogan() {
   if (thieu.length) {
     console.warn(`[Slogan] CHƯA CÓ SLOGAN cho: ${thieu.join(", ")}`);
     console.warn(`[Slogan] → thêm dòng vào ${TEP_SLOGAN} (tối đa ${SO_CHU_TOI_DA} chữ), đáy TV đang để trống cho các chủ đề này`);
+    // Máy soạn nháp để người duyệt — chạy nền, không chặn lượt quét
+    soanSloganNhap().catch(e => console.warn("[Slogan nháp] lỗi:", e?.message));
   }
 
   /**
