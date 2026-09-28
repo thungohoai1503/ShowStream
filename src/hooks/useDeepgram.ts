@@ -258,6 +258,10 @@ export function useDeepgram() {
               images: msg.images || undefined,
               phase: msg.phase || undefined,
               compareOf: msg.compareOf || undefined,
+              // Không có ảnh nhưng có câu trả lời → đưa chữ lên TV; nhóm nhạy
+              // cảm (giá, lãi suất, bàn giao) thì chờ sales bấm T
+              chuLenTv: msg.chuLenTv || undefined,
+              duyetTruoc: msg.duyetTruoc || undefined,
               at: Date.now(),
             },
             ...s.analyses,

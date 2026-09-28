@@ -821,6 +821,114 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   font-variant-numeric: tabular-nums;
 }
 
+/* Hai dòng trạng thái của slide chữ, chỉ màn sale thấy.
+   Vàng = đang chờ sales duyệt; xanh lá = chữ đang nằm trước mặt khách. */
+.bc3-cho-duyet,
+.bc3-dang-tren-tv {
+  padding: 0.55cqw 0.75cqw;
+  border-radius: 0.5cqw;
+  font-size: 0.92cqw;
+}
+.bc3-cho-duyet {
+  border-left: 3px solid #f0ad4e;
+  background: rgba(240, 173, 78, 0.14);
+  color: #f6d9a5;
+}
+.bc3-dang-tren-tv {
+  border-left: 3px solid #16a34a;
+  background: rgba(22, 163, 74, 0.14);
+  color: #86efac;
+}
+
+/* ══════════════════════════════════════════
+   SLIDE CHỮ TRÊN TV — câu hỏi có dữ liệu nhưng không có ảnh
+   ══════════════════════════════════════════
+   Đè lên cả khung ảnh, dưới lớp nền mờ đã có sẵn của TV. Làm tối thêm và mờ
+   thêm phần ảnh phía sau: chữ trên màn 75 inch phải đọc được từ xa, mà ảnh nội
+   thất thì chỗ sáng chỗ tối.
+
+   Chữ căn giữa cả hai chiều, cỡ theo cqw như mọi thứ khác trên TV nên màn 27
+   inch lúc thử và màn 75 inch lúc chạy thật cho cùng một tỷ lệ. */
+.tv-chu {
+  /* Chỉ phủ đúng vùng ẢNH — tiêu đề chủ đề bên trên và logo bên dưới vẫn còn,
+     nên slide chữ nhìn vẫn là một màn của ShowStream chứ không phải tấm đen lạ
+     đắp lên. Cũng vì vậy mà dùng top/height thay cho inset:0. */
+  position: absolute;
+  top: var(--tv-top, 0);
+  left: 0;
+  right: 0;
+  height: var(--tv-img-h, 80cqh);
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3.4cqh;
+  padding: 0 9cqw;
+  /* Tối ở hai đầu, nhạt hơn ở giữa: chữ nằm đúng chỗ nền nhạt nhất nên nét chữ
+     mảnh 300 vẫn đọc được từ xa, mà ảnh phía sau không bị bịt kín thành ô đen. */
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.80) 0%,
+    rgba(0, 0, 0, 0.60) 42%,
+    rgba(0, 0, 0, 0.60) 58%,
+    rgba(0, 0, 0, 0.82) 100%
+  );
+  backdrop-filter: blur(1.8cqw) saturate(0.85);
+  animation: tvChuHien 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+/* Đuôi mờ dần xuống dải logo. Không có nó, mép dưới lớp phủ thành một đường
+   kẻ ngang thẳng băng giữa màn — nhìn ra ngay là hai lớp dán chồng. */
+.tv-chu::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 5cqh;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0));
+  -webkit-backdrop-filter: blur(1.2cqw);
+  backdrop-filter: blur(1.2cqw);
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent);
+  mask-image: linear-gradient(180deg, #000, transparent);
+}
+@keyframes tvChuHien {
+  from { opacity: 0; transform: translateY(1.4cqh); }
+  to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-chu { animation: none; }
+}
+
+/* Gạch mảnh trên và dưới khối chữ. Không có nó, câu trả lời trôi lơ lửng giữa
+   màn như chữ quên xoá; hai vạch này đóng khung cho nó thành một khối có chủ ý.
+   Ngắn và mờ — đây là dấu chấm câu, không phải đường viền. */
+.tv-chu-gach {
+  width: 9cqw;
+  height: 0.18cqh;
+  flex: none;
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.tv-chu-text {
+  margin: 0;
+  font-family: "Inter", system-ui, sans-serif;
+  font-weight: 300;
+  /* To hơn slogan (3.72cqw) vì đây là nội dung chính của màn lúc này, không
+     phải câu phụ dưới đáy. Câu trả lời tối đa 20 chữ nên cỡ này vẫn đủ chỗ. */
+  font-size: 6.2cqw;
+  line-height: 1.38;
+  letter-spacing: 0.005em;
+  color: rgba(255, 255, 255, 0.95);
+  text-align: center;
+  text-wrap: balance;
+  max-width: 82cqw;
+  text-shadow: 0 0.2cqw 1cqw rgba(0, 0, 0, 0.55);
+}
+/* Câu dài (máy thỉnh thoảng trả lời hai vế) thì hạ cỡ chữ chứ KHÔNG cắt bớt:
+   chữ bị clip giữa chừng còn tệ hơn chữ nhỏ. Ngưỡng do App.tsx đếm. */
+.tv-chu-text.dai { font-size: 4.5cqw; line-height: 1.45; }
+
 /* ── Cột giữa: nhắc bài ── */
 .bc3-giua {
   display: flex;

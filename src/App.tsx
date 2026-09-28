@@ -125,6 +125,8 @@ function laPhimCuaUngDung(k: string): boolean {
     || k === "Insert" || k === "Home" || k === "End"
     // Enter là phím micro — bấm ở màn chiếu cũng phải về được sale
     || k === "Enter"
+    // T đưa câu trả lời lên TV
+    || k === "t" || k === "T"
     // +/- lật tiếp rổ ảnh của hàng đang chiếu
     || k === "+" || k === "=" || k === "-" || k === "_";
 }
@@ -300,6 +302,23 @@ export default function App() {
     if (e.startsWith("gemini")) return { loai: "gemini", ten: `Claude không dùng được — đang chạy bằng ${e}` };
     return null;
   })();
+  /**
+   * Quyết chữ có lên TV hay không, mỗi khi có kết quả phân tích mới.
+   *
+   * Không có ảnh mà có câu trả lời thì chữ lên thẳng. Riêng nhóm nhạy cảm (giá,
+   * lãi suất, bàn giao) thì để trống chờ sales bấm T — sales đọc câu trả lời
+   * trên màn mình trước, thấy đúng mới đưa ra trước mặt khách.
+   *
+   * Câu có ảnh thì xoá chữ đi: ảnh với chữ không chiếm cùng một màn.
+   */
+  useEffect(() => {
+    if (khongLai) return;            // màn chiếu chỉ vẽ lại, không tự quyết
+    const a = latestAnalysis;
+    if (!a) return;
+    if (a.chuLenTv && a.answer && !a.duyetTruoc) setChuTv(a.answer);
+    else setChuTv(null);
+  }, [latestAnalysis, khongLai]);
+
   const matchedTopic = useMemo(() => {
     if (!latestAnalysis || !topics.data) return null;
     if (latestAnalysis.answerOnly) return null; // Question with answer → don't switch images
@@ -644,6 +663,13 @@ export default function App() {
    *
    * Tự tắt sau 8 giây. Để mãi thì nó thành vết bẩn trên màn suốt buổi.
    */
+  /**
+   * Chữ đang hiện trên TV thay cho ảnh. null = TV chiếu ảnh như thường.
+   *
+   * Màn sale quyết, TV chỉ vẽ lại — cùng một lối với ảnh, để không có hai nơi
+   * cùng quyết màn chiếu.
+   */
+  const [chuTv, setChuTv] = useState<string | null>(null);
   const [ghiChu, setGhiChu] = useState<string | null>(null);
   useEffect(() => {
     const g = latestAnalysis?.ghiChu;
@@ -666,6 +692,7 @@ export default function App() {
       loai: "man",
       bang,
       slideIdx,
+      chuTv,
       phanTich: latestAnalysis ?? null,
       tenChuDe: activeTopic?.name ?? null,
       dangTim: dg.analyzing,
@@ -680,7 +707,7 @@ export default function App() {
       loiNoi: dg.transcript.slice(-40),
       cacPhanTich: dg.analyses.slice(0, 8),
     });
-  }, [khongLai, bang, slideIdx, latestAnalysis, activeTopic, dg.analyzing, dg.transcript, dg.analyses]);
+  }, [khongLai, bang, slideIdx, chuTv, latestAnalysis, activeTopic, dg.analyzing, dg.transcript, dg.analyses]);
 
   /**
    * MÀN CHIẾU nhận và vẽ lại. Mở sau thì xin một lần cho khỏi phải chờ câu kế tiếp.
@@ -713,6 +740,7 @@ export default function App() {
         if (doiBang || idxMoi === slideIdxRef.current) setSlideIdx(idxMoi);
         else goToSlideRef.current(idxMoi, true);
         setPhanTichNhan(m.phanTich || null);
+        setChuTv(m.chuTv ?? null);
         if (vaiTro === "admin") {
           setLoiNoiNhan(m.loiNoi || []);
           setPhanTichListNhan(m.cacPhanTich || []);
@@ -959,6 +987,19 @@ export default function App() {
        * Nhận cả "=" và "_" vì trên bàn phím Việt, + và - là phím có Shift; bấm
        * vội chưa kịp giữ Shift thì vẫn chạy, đỡ phải bấm lại giữa lúc tiếp khách.
        */
+      /**
+       * T = đưa câu trả lời lên TV. Chỉ cần cho nhóm nhạy cảm (giá, lãi suất,
+       * bàn giao) — nhóm còn lại chữ tự lên. Bấm lại để gỡ xuống.
+       */
+      if (e.key === "t" || e.key === "T") {
+        e.preventDefault();
+        if (chuTv) { setChuTv(null); showToast("⬅ Đã gỡ chữ khỏi TV"); return; }
+        const a = latestAnalysis;
+        if (!a?.chuLenTv || !a.answer) { showToast("Câu này không có chữ để đưa lên TV"); return; }
+        setChuTv(a.answer);
+        showToast("📺 Đã đưa câu trả lời lên TV");
+        return;
+      }
       if (e.key === "+" || e.key === "=" || e.key === "-" || e.key === "_") {
         e.preventDefault();
         const buoc = (e.key === "+" || e.key === "=") ? 1 : -1;
@@ -1273,6 +1314,22 @@ export default function App() {
           />
         )}
 
+        {/**
+          * SLIDE CHỮ — khi câu hỏi có dữ liệu nhưng không có ảnh (pháp lý, chính
+          * sách bán hàng, phí quản lý).
+          *
+          * Nằm ĐÈ lên toàn bộ phần ảnh, dùng chính ảnh đang chiếu làm nền đã làm
+          * tối và mờ. Trước đây TV đứng nguyên ở ảnh của câu trước, khách nghe
+          * một đằng nhìn một nẻo.
+          */}
+        {chuTv && (
+          <div className="tv-chu" role="status">
+            <span className="tv-chu-gach" />
+            <p className={`tv-chu-text${chuTv.length > 110 ? " dai" : ""}`}>{chuTv}</p>
+            <span className="tv-chu-gach" />
+          </div>
+        )}
+
         {/* Ảnh đang thoát — chốt hình dạng cũ để nó không nhảy khi ảnh mới tải
             xong và bố cục được tính lại (hai tấm vốn dùng chung biến CSS). */}
         {prevSrc && (
@@ -1345,7 +1402,10 @@ export default function App() {
          * màn hình xin lỗi thì vừa lạ vừa thừa. Ảnh cứ chạy, slogan cứ nằm đó.
          * Sales vẫn thấy cảnh báo ngoài phạm vi ở màn của mình.
          */}
-        {currentTopicInfo?.caption && (
+        {/* Slogan nói về ẢNH đang chiếu. Lúc slide chữ đang lên, ảnh đó không còn
+            là thứ khách nhìn nữa — để nguyên thì đáy màn tả một đằng, giữa màn
+            trả lời một nẻo. Ẩn đi, chừa đáy cho logo. */}
+        {currentTopicInfo?.caption && !chuTv && (
           <div className="tv-answer-area">
             <p className="tv-answer-text">{currentTopicInfo.caption}</p>
           </div>
@@ -1558,6 +1618,20 @@ export default function App() {
 
             {latestAnalysis?.answer && !latestAnalysis?.outOfScope && (
               <p className="bc3-tra-loi">{latestAnalysis.answer}</p>
+            )}
+
+            {/* Câu chạm giá / lãi suất / bàn giao: chữ KHÔNG tự lên TV. Sales đọc
+                câu trên kia trước, thấy đúng thì bấm T. Sai một con số tiền là
+                mất khách, nên chỗ này cố tình chậm lại một nhịp. */}
+            {latestAnalysis?.chuLenTv && latestAnalysis?.duyetTruoc && !chuTv && (
+              <div className="bc3-cho-duyet">
+                Câu này có số tiền — đọc lại rồi bấm <b>T</b> để đưa lên TV
+              </div>
+            )}
+            {chuTv && (
+              <div className="bc3-dang-tren-tv">
+                📺 Đang hiện chữ trên TV — bấm <b>T</b> để gỡ xuống
+              </div>
             )}
 
             <div className="bc3-nhac">

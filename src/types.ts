@@ -48,6 +48,10 @@ export interface Analysis {
   phase?: "fast" | "final";
   /** Bộ ảnh trải nhiều mẫu nhà → tên các mẫu đang được so sánh */
   compareOf?: string[];
+  /** Không có ảnh nhưng có câu trả lời → đưa CHỮ lên TV thay cho ảnh */
+  chuLenTv?: boolean;
+  /** Chữ chạm nhóm nhạy cảm (giá, lãi suất, bàn giao) → sales phải duyệt mới lên TV */
+  duyetTruoc?: boolean;
   at: number;
 }
 

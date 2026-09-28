@@ -1733,6 +1733,12 @@ function lookupLotFact(text: string): string | null {
 // Câu trả lời hiện trên TV 75 inch — khách chỉ liếc qua, sales nói chi tiết bằng miệng
 const ANSWER_MAX_WORDS = 20;
 
+/**
+ * Nhóm chữ mà sai một lần là mất khách: tiền, lãi suất, ngày bàn giao.
+ * Câu chạm vào đây thì không tự lên TV, phải sales duyệt (xem chuLenTv/duyetTruoc).
+ */
+const NHAY_CAM = /giá|tỷ|triệu|lãi suất|vay|trả góp|góp|chiết khấu|bàn giao|thanh toán|đặt cọc|cọc|hợp đồng/i;
+
 // Nhắc bài trên màn sale: tối đa 3 gạch đầu dòng, mỗi dòng 15 chữ
 const NHAC_SO_DONG = 3;
 const NHAC_CHU_MOI_DONG = 15;
@@ -2952,6 +2958,21 @@ async function startServer() {
             knowledge,
             answer: smart.answer,
             answerOnly,
+            /**
+             * Không có ảnh nhưng CÓ câu trả lời → đưa chữ lên TV.
+             *
+             * Hỏi pháp lý, chính sách bán hàng, phí quản lý thì kho không có ảnh
+             * nào để chiếu, mà dữ liệu thì có sẵn trong tài liệu. Trước đây TV
+             * đứng nguyên ở tấm ảnh của câu trước — khách nghe một đằng nhìn một
+             * nẻo. Nay chữ lên thẳng màn hình.
+             */
+            chuLenTv: answerOnly && !smart.outOfScope && !!smart.answer?.trim(),
+            /**
+             * Trừ nhóm NHẠY CẢM: giá, lãi suất, ngày bàn giao. Mấy thứ này sai
+             * một lần là mất khách, nên sales phải liếc rồi bấm phím mới lên TV.
+             * Đây đúng là chỗ hồi tháng 9 bắt được máy nói lệch giá vài tỷ.
+             */
+            duyetTruoc: NHAY_CAM.test(`${questionText} ${smart.answer || ""}`),
             // Máy định chiếu ảnh mà không ra được ảnh nào → nói lý do. Còn "chỉ trả
             // lời bằng chữ" là chuyện bình thường (hỏi giá, hỏi diện tích), đừng báo.
             ghiChu: smart.ghiChu || (smart.showImages && answerOnly ? "Không tìm được ảnh cho câu này" : undefined),
