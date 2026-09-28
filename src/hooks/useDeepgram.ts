@@ -633,5 +633,14 @@ export function useDeepgram() {
     setState((s) => ({ ...s, sttEngine: engine }));
   }, [state.listening, stopListening]);
 
-  return { ...state, startListening, stopListening, analyzeNow, clearTranscript, setCurrentTopic, switchEngine };
+  /**
+   * Lúc bộ nhận dạng nghe được tiếng nói gần nhất, tính bằng mốc thời gian máy.
+   *
+   * Trả bằng HÀM chứ không bằng state: nó đổi theo từng mẩu chữ nghe được, đưa
+   * vào state là cả màn sale vẽ lại mấy lần mỗi giây. Nơi cần nó (chốt im lặng
+   * bên App) chỉ hỏi vài trăm mili giây một lần.
+   */
+  const lucNoiCuoi = useCallback(() => lastSpeechRef.current, []);
+
+  return { ...state, startListening, stopListening, analyzeNow, clearTranscript, setCurrentTopic, switchEngine, lucNoiCuoi };
 }

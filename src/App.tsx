@@ -104,6 +104,20 @@ const NHA_ENTER_TRE = 300;
 const NHAN_NHANH = 400;
 const NGHE_MOT_LAN = 10_000;
 
+/**
+ * Bấm một cái rồi nói xong, im chừng này là DỪNG LUÔN, không chờ hết 10 giây.
+ *
+ * Mười giây là hạn trên phòng trường hợp không ai nói gì; còn khi khách đã nói
+ * xong thì mỗi giây chờ thêm là một giây họ nhìn màn hình đứng yên. 1,5 giây đủ
+ * để bắc qua nhịp ngừng giữa câu mà không cắt ngang người đang nói.
+ *
+ * Chỉ tính SAU khi nghe được tiếng nói đầu tiên: bấm xong còn quay sang khách
+ * nói "anh chị hỏi đi" thì chưa có gì để phân tích, cắt lúc đó là cắt hụt.
+ */
+const IM_LANG_DUNG = 1_500;
+/** Nhịp hỏi "im được bao lâu rồi" — 250ms đủ nhạy, không tốn gì */
+const NHIP_DO_IM_LANG = 250;
+
 function laPhimCuaUngDung(k: string): boolean {
   return /^[0-9]$/.test(k)
     || k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown"
@@ -217,7 +231,7 @@ export default function App() {
   /** Lúc bắt đầu nhấn — để biết là bấm một cái hay giữ (xem NHAN_NHANH) */
   const nhanLucRef = useRef(0);
   /** Bộ hẹn tắt của kiểu bấm một cái, và cờ "lần nhấn này là để dừng nó" */
-  const nghe10Ref = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const nghe10Ref = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const nhanDeDungRef = useRef(false);
   /**
    * Ảnh đang chiếu, chữ ký băng ảnh, và hàm chuyển cảnh — giữ dạng ref.
@@ -921,7 +935,7 @@ export default function App() {
           // Đang trong 10 giây của lần bấm trước → lần nhấn này là để DỪNG SỚM.
           // Dừng ngay ở đây thì hỏng nếu sales định giữ để nói tiếp, nên chỉ
           // đánh dấu; lúc thả phím mới biết là bấm hay giữ.
-          clearTimeout(nghe10Ref.current);
+          clearInterval(nghe10Ref.current);
           nghe10Ref.current = undefined;
           nhanDeDungRef.current = true;
           return;
@@ -948,18 +962,44 @@ export default function App() {
       if (e.key === "+" || e.key === "=" || e.key === "-" || e.key === "_") {
         e.preventDefault();
         const buoc = (e.key === "+" || e.key === "=") ? 1 : -1;
-        const nhomIdx = oAnh[slideIdx]?.nhomIdx;
-        if (nhomIdx === undefined) { showToast("Chưa có ảnh nào đang chiếu"); return; }
-        const nhom = bang[nhomIdx];
-        const bangMoi = truotNhom(bang, nhomIdx, buoc);
+        const dang = oAnh[slideIdx];
+        if (!dang) { showToast("Chưa có ảnh nào đang chiếu"); return; }
+        const nhom = bang[dang.nhomIdx];
+        // Số thứ tự tấm đang chiếu trong CẢ RỔ, không phải trong ba ô đang hiện
+        const soTrongRo = nhom.batDau + dang.anhIdx + 1;
+        const bao = (so: number) => showToast(`${nhom.ten} — ảnh ${so} / ${nhom.tatCa.length}`);
+
+        /**
+         * Đi DỌC trong hàng trước, hết hàng mới trượt rổ.
+         *
+         * Bấm + là sang ô kế bên (7 → 8 → 9). Tới ô cuối mà rổ còn ảnh thì cả
+         * hàng trượt một tấm, ảnh mới vào ô cuối và chiếu luôn — nên bấm + mãi
+         * là xem hết rổ đúng thứ tự, không phải bấm phím số để nhảy ô.
+         */
+        const oKe = dang.anhIdx + buoc;
+        if (oKe >= 0 && oKe < nhom.anh.length) {
+          const idx = oAnh.findIndex(o => o.nhomIdx === dang.nhomIdx && o.anhIdx === oKe);
+          if (idx >= 0) {
+            if (timerRef.current) clearInterval(timerRef.current);
+            goToSlide(idx, true);
+            setAutoSlide(false);
+            bao(soTrongRo + buoc);
+          }
+          return;
+        }
+
+        // Đang ở đầu hoặc cuối hàng → trượt rổ, ô đang chiếu giữ nguyên vị trí
+        const bangMoi = truotNhom(bang, dang.nhomIdx, buoc);
         if (bangMoi === bang) {
           showToast(buoc > 0 ? "Hết ảnh của chủ đề này" : "Đang ở ảnh đầu");
           return;
         }
         huongTruotRef.current = buoc;
         setBang(bangMoi);
-        const m = bangMoi[nhomIdx];
-        showToast(`${nhom.ten} — ảnh ${m.batDau + 1}-${m.batDau + m.anh.length} / ${m.tatCa.length}`);
+        if (timerRef.current) clearInterval(timerRef.current);
+        setAutoSlide(false);
+        const m = bangMoi[dang.nhomIdx];
+        showToast(`${nhom.ten} — ảnh ${m.batDau + dang.anhIdx + 1} / ${m.tatCa.length}`);
         return;
       }
       if (!displayTopic?.images.length) return;
@@ -1034,16 +1074,25 @@ export default function App() {
       }
       nhanDeDungRef.current = false;
 
-      // BẤM MỘT CÁI: nghe tiếp 10 giây rồi tự tắt. Cho sales rảnh tay chỉ vào
-      // màn hình hay lật tài liệu trong lúc khách đang nói.
+      // BẤM MỘT CÁI: nghe tối đa 10 giây, nhưng nói xong im 1,5 giây là dừng
+      // luôn. Cho sales rảnh tay chỉ vào màn hình hay lật tài liệu khi khách nói.
       if (lau < NHAN_NHANH) {
         thaEnterRef.current = undefined;
-        clearTimeout(nghe10Ref.current);
-        nghe10Ref.current = setTimeout(() => {
+        clearInterval(nghe10Ref.current);
+        const batDau = Date.now();
+        nghe10Ref.current = setInterval(() => {
+          const gio = Date.now();
+          const noiCuoi = dg.lucNoiCuoi();
+          // Chỉ chốt im lặng SAU khi đã nghe được tiếng nói trong lượt này
+          const daNoi = noiCuoi > batDau;
+          const imLau = gio - noiCuoi >= IM_LANG_DUNG;
+          const hetGio = gio - batDau >= NGHE_MOT_LAN;
+          if (!hetGio && !(daNoi && imLau)) return;
+          clearInterval(nghe10Ref.current);
           nghe10Ref.current = undefined;
-          dungNghe("⏸ Hết 10 giây — thôi nghe");
-        }, NGHE_MOT_LAN);
-        showToast(`🎙 Nghe ${NGHE_MOT_LAN / 1000} giây — bấm Enter lần nữa để dừng`);
+          dungNghe(hetGio ? "⏸ Hết 10 giây — thôi nghe" : "⏸ Nói xong — phân tích luôn");
+        }, NHIP_DO_IM_LANG);
+        showToast(`🎙 Nghe tối đa ${NGHE_MOT_LAN / 1000} giây — nói xong là phân tích ngay`);
         return;
       }
 
@@ -1061,7 +1110,7 @@ export default function App() {
     const roiCuaSo = () => {
       tha("Enter");
       if (nghe10Ref.current) {
-        clearTimeout(nghe10Ref.current);
+        clearInterval(nghe10Ref.current);
         nghe10Ref.current = undefined;
         dungNghe("⏸ Rời cửa sổ — thôi nghe");
       }
