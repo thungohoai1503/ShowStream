@@ -262,6 +262,7 @@ export function useDeepgram() {
               // cảm (giá, lãi suất, bàn giao) thì chờ sales bấm T
               chuLenTv: msg.chuLenTv || undefined,
               duyetTruoc: msg.duyetTruoc || undefined,
+              soLieu: Array.isArray(msg.soLieu) && msg.soLieu.length ? msg.soLieu : undefined,
               at: Date.now(),
             },
             ...s.analyses,

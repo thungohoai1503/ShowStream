@@ -1739,6 +1739,18 @@ const ANSWER_MAX_WORDS = 20;
  */
 const NHAY_CAM = /giá|tỷ|triệu|lãi suất|vay|trả góp|góp|chiết khấu|bàn giao|thanh toán|đặt cọc|cọc|hợp đồng/i;
 
+/**
+ * CHÍNH CÂU HỎI có hỏi con số không.
+ *
+ * Quyết bằng luật ở đây chứ không tin lệnh: lệnh đã ghi rõ "khách muốn XEM thì
+ * để soLieu rỗng", máy vẫn trả về bốn dòng số cho câu "cho tôi xem mẫu Cosmo
+ * Gen 2" — và màn data đó che đúng tấm ảnh khách vừa xin xem.
+ *
+ * Nên: không có ảnh thì có số là dựng màn data (chẳng che gì cả); CÓ ảnh thì
+ * chỉ dựng khi khách hỏi số thật.
+ */
+const HOI_SO_LIEU = /bao nhiêu|mấy |bao lớn|bao rộng|bao xa|bao lâu|giá|tiền|phí|chi phí|diện tích|m2|mét vuông|lãi|trả góp|thanh toán|rộng|dài|cao/i;
+
 // Nhắc bài trên màn sale: tối đa 3 gạch đầu dòng, mỗi dòng 15 chữ
 const NHAC_SO_DONG = 3;
 const NHAC_CHU_MOI_DONG = 15;
@@ -1785,7 +1797,64 @@ function xenNhacBai(goiY: string): string | undefined {
  * bị chặn vì hỏi quá nhanh — màn hình cứ đứng yên, sales không có cách nào biết
  * nên bấm gì tiếp. Nó hiện rất kín ở góc dưới rồi tự tắt, khách không để ý.
  */
-interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[]; outOfScope: boolean; engine: string; ghiChu?: string; goiY?: string }
+/**
+ * Một dòng số liệu để dựng MÀN DATA trên TV.
+ *
+ * Câu trả lời dạng chữ đọc được, nhưng con số nằm lẫn trong câu thì khách phải
+ * tự lọc: "giá 8,981 tỷ, sàn 250 m2, sáu tầng" đọc từ xa trên màn 75 inch là
+ * một dải chữ. Tách ra thành nhãn + số thì mắt bắt được ngay con nào là con nào.
+ *
+ * giaTri giữ NGUYÊN VĂN cách máy viết (kể cả đơn vị) — không tách số với đơn vị
+ * thành hai trường: "8,981 tỷ", "5 x 9 m", "6 tầng", "0 đồng" mỗi cái một kiểu,
+ * gộp lại thì phải tự đoán, mà đoán sai một lần là khách đọc sai giá.
+ */
+interface SoLieu { nhan: string; giaTri: string; phu?: string }
+
+interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[]; outOfScope: boolean; engine: string; ghiChu?: string; goiY?: string; soLieu?: SoLieu[] }
+
+/** Tối đa 4 dòng số liệu: màn TV dựng đứng, quá 4 dòng là chữ phải co nhỏ lại. */
+const SO_LIEU_TOI_DA = 4;
+const NHAN_TOI_DA_KY_TU = 22;
+const GIA_TRI_TOI_DA_KY_TU = 24;
+
+/**
+ * Lọc số liệu AI gửi về. Bỏ dòng thiếu nhãn hoặc thiếu giá trị, xén độ dài, và
+ * BỎ SẠCH nếu không dòng nào có chữ số — "nhãn + chữ" không phải số liệu, đó là
+ * câu trả lời bị chẻ ra làm nhiều mảnh, dựng lên màn data nhìn rất vô nghĩa.
+ */
+/** Các con số trong một câu, bỏ dấu phân cách: "11,47 tỷ" → ["1147"] */
+function layConSo(s: string): string[] {
+  return (s.match(/\d+(?:[.,]\d+)*/g) || []).map(x => x.replace(/[.,]/g, ""));
+}
+
+function locSoLieu(raw: any, cauTraLoi: string): SoLieu[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  /**
+   * CHỈ giữ dòng mà con số đã có trong câu trả lời.
+   *
+   * Lý do là lớp lọc người: sales đọc câu trả lời ở màn mình rồi mới nói ra.
+   * Con số nào không nằm trong câu đó thì sales không hề đọc qua, mà nó vẫn lên
+   * màn 75 inch trước mặt khách. Bắt được thật ngay lần thử đầu: hỏi giá lô 50,
+   * máy dựng thêm dòng "diện tích đất 57 m2" — số của lô khác, còn lô 50 là
+   * 42,92. Câu trả lời lúc đó chỉ nói giá, nên không ai soi ra con 57 đó.
+   */
+  const soTrongCau = new Set(layConSo(cauTraLoi));
+  const dong: SoLieu[] = [];
+  let boVi: string[] = [];
+  for (const r of raw) {
+    if (!r || typeof r !== "object") continue;
+    const nhan = String(r.nhan ?? "").trim().slice(0, NHAN_TOI_DA_KY_TU);
+    const giaTri = String(r.giaTri ?? "").trim().slice(0, GIA_TRI_TOI_DA_KY_TU);
+    if (!nhan || !giaTri) continue;
+    const so = layConSo(giaTri);
+    if (!so.length || !so.every(x => soTrongCau.has(x))) { boVi.push(`${nhan} ${giaTri}`); continue; }
+    const phu = String(r.phu ?? "").trim().slice(0, 28);
+    dong.push(phu ? { nhan, giaTri, phu } : { nhan, giaTri });
+    if (dong.length >= SO_LIEU_TOI_DA) break;
+  }
+  if (boVi.length) console.warn(`[Số liệu] bỏ ${boVi.length} dòng có số không nằm trong câu trả lời: ${boVi.join(" | ")}`);
+  return dong.length ? dong : undefined;
+}
 
 /**
  * Ép dùng một engine để ĐO SO SÁNH: QA_ENGINE=gemini npm run dev
@@ -1869,6 +1938,7 @@ function kiemDuyetDapAn(
     ghiChu,
     // Gợi ý nhắc bài cho sales — xén cứng về 3 dòng × 15 chữ (xem xenNhacBai)
     goiY: typeof p.goiY === "string" ? xenNhacBai(p.goiY) : undefined,
+    soLieu: locSoLieu(p.soLieu, ansText),
   };
   // CHỈ lưu đáp án của Claude, hai lý do:
   //  - Đang ép engine để đo thì lưu sẽ làm bẩn phép so sánh.
@@ -2049,8 +2119,37 @@ kéo theo một chi tiết nghe hợp lý mà không ai kiểm: bắt được t
 điện thoại. Sales tin theo là hứa một tính năng có thể không tồn tại. Thiếu thông
 tin thì nói ít lại, đừng đắp thêm.
 
+SỐ LIỆU LÊN MÀN TV — trường "soLieu":
+
+Khi KHÁCH HỎI CON SỐ, TV dựng một màn số liệu: mỗi dòng một nhãn và một con số,
+cỡ chữ lớn. Tách sẵn giúp khách nhìn từ xa bắt được ngay con nào là con nào,
+thay vì đọc một dải chữ.
+
+CHỈ điền khi CHÍNH CÂU HỎI là về con số — giá, diện tích, số tầng, số phòng,
+phí, khoảng cách, thời gian. Khách muốn XEM (ảnh, mẫu nhà, tầng, phòng) thì để
+[] dù câu trả lời có nhắc số: màn số liệu sẽ che mất tấm ảnh khách vừa xin xem.
+  * "lô 50 bao nhiêu tiền" → có soLieu.
+  * "cho xem mẫu Cosmo Gen 2" → soLieu [], dù answer có nói "6 tầng".
+
+- Mỗi dòng: {"nhan":"Giá bán","giaTri":"8,981 tỷ","phu":"chưa nội thất"}
+  * "nhan" — thứ đang đo, tối đa 22 ký tự. Đừng viết hoa cả chữ.
+  * "giaTri" — con số KÈM ĐƠN VỊ, đúng cách người ta đọc lên: "8,981 tỷ",
+    "250 m2", "6 tầng", "0 đồng", "5 x 9 m". Đừng tách số khỏi đơn vị.
+  * "phu" — ghi chú ngắn nếu con số cần điều kiện ("gói Air", "tạm tính").
+    Không cần thì bỏ hẳn trường này.
+- TỐI ĐA 4 DÒNG. Nhiều hơn thì chữ phải co nhỏ và màn hết tác dụng. Chọn 4 con
+  số khách vừa hỏi, bỏ phần còn lại.
+- Để [] khi câu trả lời không có con số, hoặc con số chỉ là cách nói ("vài
+  phút", "một vài căn"). Nhãn kèm chữ không phải số liệu.
+- "answer" vẫn viết đủ câu như bình thường. soLieu là bản rút gọn để CHIẾU chứ
+  không thay câu trả lời.
+- CHỈ ĐƯỢC DÙNG CON SỐ ĐÃ CÓ TRONG "answer". Đừng thêm con số mới vào soLieu —
+  sales chỉ đọc "answer" để kiểm trước khi nói, con số không nằm trong đó là
+  con số không ai soi mà vẫn lên màn hình trước mặt khách. Máy sẽ tự bỏ những
+  dòng đó. Muốn chiếu con số nào thì viết nó vào "answer" trước.
+
 Trả về CHỈ MỘT khối JSON, không markdown:
-{"answer":"...","topic":"tên topic hoặc null","showImages":true|false,"images":["đường/dẫn/file.jpg"],"outOfScope":false,"goiY":"- ý 1\n- ý 2"}
+{"answer":"...","topic":"tên topic hoặc null","showImages":true|false,"images":["đường/dẫn/file.jpg"],"outOfScope":false,"goiY":"- ý 1\n- ý 2","soLieu":[]}
 
 ${buildCatalog()}`;
 
@@ -2973,6 +3072,20 @@ async function startServer() {
              * Đây đúng là chỗ hồi tháng 9 bắt được máy nói lệch giá vài tỷ.
              */
             duyetTruoc: NHAY_CAM.test(`${questionText} ${smart.answer || ""}`),
+            /**
+             * Số liệu đã tách nhãn/giá trị → TV dựng MÀN DATA.
+             *
+             * Gửi kể cả khi CÓ ảnh, và màn data đè lên ảnh: khách hỏi "lô 50 bao
+             * nhiêu tiền" thì thứ họ cần là con số, còn tấm ảnh mẫu nhà lúc đó
+             * chỉ là cái nền. Ảnh vẫn nằm sau lớp phủ, bấm T là gỡ ra xem.
+             *
+             * Chốt chặn KHÔNG đặt ở lệnh mà đặt ở HOI_SO_LIEU: đã ghi rõ trong
+             * lệnh mà máy vẫn trả số cho câu "cho tôi xem mẫu Cosmo Gen 2".
+             */
+            // Lọc lại ngay trước khi gửi, KHÔNG chỉ lúc máy vừa trả lời: đáp án
+            // lấy từ bộ nhớ đệm là bản lưu hồi chưa có luật "số phải có trong câu".
+            soLieu: !smart.outOfScope && (answerOnly || HOI_SO_LIEU.test(questionText))
+              ? locSoLieu(smart.soLieu, smart.answer) : undefined,
             // Máy định chiếu ảnh mà không ra được ảnh nào → nói lý do. Còn "chỉ trả
             // lời bằng chữ" là chuyện bình thường (hỏi giá, hỏi diện tích), đừng báo.
             ghiChu: smart.ghiChu || (smart.showImages && answerOnly ? "Không tìm được ảnh cho câu này" : undefined),
@@ -3037,6 +3150,7 @@ async function startServer() {
     res.json({
       ok: true, engine: smart.engine, topic: smart.topic, summary: smart.topic,
       answer: smart.answer, images: smart.images, outOfScope: smart.outOfScope,
+      soLieu: smart.soLieu,
       goiY: smart.goiY,
       knowledge: searchKnowledge(text),
     });

@@ -28,6 +28,13 @@ export interface KnowledgeResult {
   excerpt: string;
 }
 
+/** Một dòng số liệu trên màn DATA của TV. giaTri giữ nguyên cả đơn vị. */
+export interface SoLieu {
+  nhan: string;
+  giaTri: string;
+  phu?: string;
+}
+
 export interface Analysis {
   topic: string;
   summary: string;
@@ -52,6 +59,8 @@ export interface Analysis {
   chuLenTv?: boolean;
   /** Chữ chạm nhóm nhạy cảm (giá, lãi suất, bàn giao) → sales phải duyệt mới lên TV */
   duyetTruoc?: boolean;
+  /** Con số đã tách nhãn/giá trị → TV dựng màn DATA thay cho màn chữ */
+  soLieu?: SoLieu[];
   at: number;
 }
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDeepgram } from "./hooks/useDeepgram";
 import { useTopics } from "./hooks/useTopics";
-import type { Topic, Analysis } from "./types";
+import type { Topic, Analysis, SoLieu } from "./types";
 import { MAX_DISPLAY_IMAGES, NHIP_DOI_ANH, CAC_NHIP_DOI_ANH, KHOA_NHIP } from "../shared-config";
 import { LogoShowStream } from "./LogoShowStream";
 import { kenhMan, type KenhMan } from "./kenh-man";
@@ -315,8 +315,16 @@ export default function App() {
     if (khongLai) return;            // màn chiếu chỉ vẽ lại, không tự quyết
     const a = latestAnalysis;
     if (!a) return;
-    if (a.chuLenTv && a.answer && !a.duyetTruoc) setChuTv(a.answer);
-    else setChuTv(null);
+    const so = a.soLieu?.length ? a.soLieu : null;
+    /**
+     * CÓ SỐ LIỆU thì màn data lên kể cả khi máy có ảnh: khách hỏi "lô 50 bao
+     * nhiêu tiền" thì con số là câu trả lời, tấm ảnh mẫu nhà lùi về làm nền
+     * (vẫn nằm sau lớp phủ, bấm T là gỡ ra xem).
+     * KHÔNG có số liệu thì giữ nếp cũ — chỉ đưa chữ lên khi không có ảnh nào.
+     */
+    const len = !a.outOfScope && !!a.answer && (so ? true : !!a.chuLenTv);
+    setChuTv(len && !a.duyetTruoc ? a.answer! : null);
+    setDataTv(len && !a.duyetTruoc ? so : null);
   }, [latestAnalysis, khongLai]);
 
   const matchedTopic = useMemo(() => {
@@ -670,6 +678,14 @@ export default function App() {
    * cùng quyết màn chiếu.
    */
   const [chuTv, setChuTv] = useState<string | null>(null);
+  /**
+   * Số liệu đi kèm chữ đang lên TV. Có số liệu thì TV dựng MÀN DATA (nhãn + con
+   * số cỡ lớn) thay cho màn chữ; rỗng thì vẫn là màn chữ như trước.
+   *
+   * Đi CHUNG một nhịp với chuTv — bật, tắt, bấm T đều cùng lúc. Tách ra hai
+   * đường thì có lúc TV hiện số của câu trước dưới câu trả lời của câu sau.
+   */
+  const [dataTv, setDataTv] = useState<SoLieu[] | null>(null);
   const [ghiChu, setGhiChu] = useState<string | null>(null);
   useEffect(() => {
     const g = latestAnalysis?.ghiChu;
@@ -693,6 +709,7 @@ export default function App() {
       bang,
       slideIdx,
       chuTv,
+      dataTv,
       phanTich: latestAnalysis ?? null,
       tenChuDe: activeTopic?.name ?? null,
       dangTim: dg.analyzing,
@@ -707,7 +724,7 @@ export default function App() {
       loiNoi: dg.transcript.slice(-40),
       cacPhanTich: dg.analyses.slice(0, 8),
     });
-  }, [khongLai, bang, slideIdx, chuTv, latestAnalysis, activeTopic, dg.analyzing, dg.transcript, dg.analyses]);
+  }, [khongLai, bang, slideIdx, chuTv, dataTv, latestAnalysis, activeTopic, dg.analyzing, dg.transcript, dg.analyses]);
 
   /**
    * MÀN CHIẾU nhận và vẽ lại. Mở sau thì xin một lần cho khỏi phải chờ câu kế tiếp.
@@ -741,6 +758,7 @@ export default function App() {
         else goToSlideRef.current(idxMoi, true);
         setPhanTichNhan(m.phanTich || null);
         setChuTv(m.chuTv ?? null);
+        setDataTv(Array.isArray(m.dataTv) && m.dataTv.length ? m.dataTv : null);
         if (vaiTro === "admin") {
           setLoiNoiNhan(m.loiNoi || []);
           setPhanTichListNhan(m.cacPhanTich || []);
@@ -993,10 +1011,14 @@ export default function App() {
        */
       if (e.key === "t" || e.key === "T") {
         e.preventDefault();
-        if (chuTv) { setChuTv(null); showToast("⬅ Đã gỡ chữ khỏi TV"); return; }
+        if (chuTv) { setChuTv(null); setDataTv(null); showToast("⬅ Đã gỡ chữ khỏi TV"); return; }
         const a = latestAnalysis;
-        if (!a?.chuLenTv || !a.answer) { showToast("Câu này không có chữ để đưa lên TV"); return; }
+        const so = a?.soLieu?.length ? a.soLieu : null;
+        if (!a?.answer || a.outOfScope || (!a.chuLenTv && !so)) {
+          showToast("Câu này không có chữ để đưa lên TV"); return;
+        }
         setChuTv(a.answer);
+        setDataTv(so);
         showToast("📺 Đã đưa câu trả lời lên TV");
         return;
       }
@@ -1324,9 +1346,37 @@ export default function App() {
           */}
         {chuTv && (
           <div className="tv-chu" role="status">
-            <span className="tv-chu-gach" />
-            <p className={`tv-chu-text${chuTv.length > 110 ? " dai" : ""}`}>{chuTv}</p>
-            <span className="tv-chu-gach" />
+            {dataTv ? (
+              /**
+               * MÀN DATA — câu trả lời có con số.
+               *
+               * Con số nằm lẫn trong câu thì khách phải tự lọc: "giá 8,981 tỷ,
+               * sàn 250 m2, sáu tầng" đọc từ xa trên màn 75 inch chỉ là một dải
+               * chữ. Tách nhãn ra khỏi số, số cỡ lớn, mỗi dòng một chỉ tiêu.
+               *
+               * Câu trả lời đủ vẫn để bên dưới, cỡ nhỏ: con số cần cái ngữ cảnh
+               * đó, và sales nói theo câu đó chứ không đọc bảng.
+               */
+              <>
+                <div className="tv-data">
+                  {dataTv.map((d, i) => (
+                    <div className="tv-data-dong" key={`${d.nhan}-${i}`}>
+                      <div className="tv-data-nhan">{d.nhan}</div>
+                      <div className="tv-data-so">{d.giaTri}</div>
+                      {d.phu && <div className="tv-data-phu">{d.phu}</div>}
+                    </div>
+                  ))}
+                </div>
+                <span className="tv-chu-gach" />
+                <p className="tv-chu-text nho">{chuTv}</p>
+              </>
+            ) : (
+              <>
+                <span className="tv-chu-gach" />
+                <p className={`tv-chu-text${chuTv.length > 110 ? " dai" : ""}`}>{chuTv}</p>
+                <span className="tv-chu-gach" />
+              </>
+            )}
           </div>
         )}
 
@@ -1623,14 +1673,15 @@ export default function App() {
             {/* Câu chạm giá / lãi suất / bàn giao: chữ KHÔNG tự lên TV. Sales đọc
                 câu trên kia trước, thấy đúng thì bấm T. Sai một con số tiền là
                 mất khách, nên chỗ này cố tình chậm lại một nhịp. */}
-            {latestAnalysis?.chuLenTv && latestAnalysis?.duyetTruoc && !chuTv && (
+            {latestAnalysis?.duyetTruoc && !chuTv && !latestAnalysis?.outOfScope &&
+              (latestAnalysis?.chuLenTv || !!latestAnalysis?.soLieu?.length) && (
               <div className="bc3-cho-duyet">
                 Câu này có số tiền — đọc lại rồi bấm <b>T</b> để đưa lên TV
               </div>
             )}
             {chuTv && (
               <div className="bc3-dang-tren-tv">
-                📺 Đang hiện chữ trên TV — bấm <b>T</b> để gỡ xuống
+                📺 Đang hiện {dataTv ? "số liệu" : "chữ"} trên TV — bấm <b>T</b> để gỡ xuống
               </div>
             )}
 

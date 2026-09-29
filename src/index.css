@@ -928,6 +928,71 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 /* Câu dài (máy thỉnh thoảng trả lời hai vế) thì hạ cỡ chữ chứ KHÔNG cắt bớt:
    chữ bị clip giữa chừng còn tệ hơn chữ nhỏ. Ngưỡng do App.tsx đếm. */
 .tv-chu-text.dai { font-size: 4.5cqw; line-height: 1.45; }
+/* Dưới màn DATA, câu trả lời chỉ còn là chú giải cho mấy con số bên trên —
+   để cỡ lớn thì hai khối tranh nhau, mà con số mới là thứ khách cần nhìn. */
+.tv-chu-text.nho {
+  font-size: 3cqw;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.78);
+  max-width: 76cqw;
+}
+
+/* ── MÀN DATA: nhãn + con số ──
+   Mỗi dòng một chỉ tiêu, nhãn nhỏ nằm trên, con số cỡ lớn nằm dưới. Xếp dọc
+   chứ không xếp thành bảng hai cột: màn TV dựng đứng, hai cột thì cột số bị
+   đẩy sát mép phải và mắt phải chạy ngang cả màn mới ghép được nhãn với số. */
+.tv-data {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2.6cqh;
+  width: 100%;
+  max-width: 74cqw;
+}
+/* Vạch mảnh giữa các dòng — đủ để tách hai con số mà không dựng thành khung
+   bảng. Dòng đầu không có vạch. */
+.tv-data-dong + .tv-data-dong {
+  padding-top: 2.6cqh;
+  border-top: 0.12cqh solid rgba(255, 255, 255, 0.16);
+}
+.tv-data-nhan {
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 2.3cqw;
+  font-weight: 300;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.58);
+  text-align: center;
+}
+.tv-data-so {
+  margin-top: 0.8cqh;
+  font-family: "Inter", system-ui, sans-serif;
+  /* Con số là thứ khách nhìn đầu tiên, nên nó to hơn cả câu trả lời chữ.
+     tabular-nums để mấy dòng số thẳng cột với nhau, không so le. */
+  font-size: 7.4cqw;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: #fff;
+  text-align: center;
+  text-shadow: 0 0.2cqw 1cqw rgba(0, 0, 0, 0.55);
+}
+.tv-data-phu {
+  margin-top: 0.5cqh;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 2.1cqw;
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.55);
+  text-align: center;
+}
+/* Ba, bốn dòng thì hạ cỡ số lại cho vừa vùng ảnh. Đếm bằng :has vì số dòng do
+   máy quyết, không phải mình đặt trước. */
+.tv-data:has(.tv-data-dong:nth-child(3)) .tv-data-so { font-size: 6cqw; }
+.tv-data:has(.tv-data-dong:nth-child(4)) .tv-data-so { font-size: 5.2cqw; }
+.tv-data:has(.tv-data-dong:nth-child(4)) { gap: 2cqh; }
+.tv-data:has(.tv-data-dong:nth-child(4)) .tv-data-dong + .tv-data-dong { padding-top: 2cqh; }
+
 
 /* ── Cột giữa: nhắc bài ── */
 .bc3-giua {
