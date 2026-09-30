@@ -36,29 +36,79 @@ dotenv.config();
 /**
  * ─── SSOT: thư mục ShowStream trên Google Drive ───
  *
- * Hai biến môi trường để cài trên MÁY KHÁC, vì đường dẫn dưới đây chỉ đúng với
- * máy đầu tiên: ổ Google Drive có thể là H: hay bất cứ chữ nào, và mã lối tắt
- * chỉ tồn tại nếu máy đó đăng nhập đúng tài khoản đã được chia sẻ.
+ * Máy TỰ TÌM, không cần khai gì. Đường dẫn của máy đầu tiên là
+ *   G:/.shortcut-targets-by-id/1LdqIsQd0Xkvy4B_qBCdVp2SVBHzhMprV/ShowStream …
+ * nhưng chữ ổ do Google Drive Desktop tự gán, máy khác rất dễ ra H: hay I: —
+ * mà người lắp máy thì không biết phải sửa ở đâu, chỉ thấy "0 chủ đề".
  *
- *   SSOT_DIR   trỏ THẲNG vào thư mục "ShowStream — …(SSOT)". Dùng khi biết rõ.
+ * Mã lối tắt (1Ldq…) thì GIỐNG NHAU trên mọi máy: nó là mã của thư mục trên
+ * Drive, không phải của máy. Nên cứ quét 26 chữ ổ tìm đúng mã đó là ra, đổi ổ
+ * hay cài lại Drive đều không phải sửa gì.
+ *
+ * Hai biến môi trường vẫn còn, dùng khi cần ghi đè:
+ *   SSOT_DIR   trỏ THẲNG vào thư mục "ShowStream — …(SSOT)".
  *   SSOT_BASE  trỏ vào thư mục CHA, máy tự tìm thư mục bắt đầu bằng "ShowStream".
- *
- * Không đặt gì thì giữ nguyên đường cũ của máy đầu tiên.
  */
-const SSOT_BASE = process.env.SSOT_BASE || "G:\\.shortcut-targets-by-id\\1LdqIsQd0Xkvy4B_qBCdVp2SVBHzhMprV";
-const SSOT_DIR = (() => {
+const MA_LOI_TAT_SSOT = "1LdqIsQd0Xkvy4B_qBCdVp2SVBHzhMprV";
+
+/** Thư mục con bắt đầu bằng "ShowStream" — chịu được việc người ta đổi tên nó. */
+function timThuMucShowStream(cha: string): string {
+  try {
+    const ten = fs.readdirSync(cha).find(i => i.startsWith("ShowStream"));
+    return ten ? path.join(cha, ten) : "";
+  } catch { return ""; }
+}
+
+/**
+ * Quét ổ đĩa tìm SSOT. Trả về đường dẫn rỗng nếu không thấy (chưa cài Drive,
+ * chưa đăng nhập đúng tài khoản, hoặc Drive chưa kịp tạo lối tắt).
+ *
+ * Mỗi chữ ổ chỉ tốn một lệnh kiểm tra thư mục, chạy một lần lúc khởi động.
+ */
+function doSSOT(): string {
   const chiDinh = process.env.SSOT_DIR?.trim();
   if (chiDinh) {
     if (fs.existsSync(chiDinh)) return path.resolve(chiDinh);
     console.warn(`⚠️  SSOT_DIR trong .env trỏ vào chỗ không có: ${chiDinh}`);
     return "";
   }
-  try {
-    const items = fs.readdirSync(SSOT_BASE);
-    const match = items.find(i => i.startsWith("ShowStream"));
-    return match ? path.join(SSOT_BASE, match) : "";
-  } catch { return ""; }
-})();
+  const khai = process.env.SSOT_BASE?.trim();
+  if (khai) {
+    const duoc = timThuMucShowStream(khai);
+    if (duoc) return duoc;
+    console.warn(`⚠️  SSOT_BASE trong .env không có thư mục nào tên ShowStream…: ${khai}`);
+    return "";
+  }
+  const o = "CDEFGHIJKLMNOPQRSTUVWXYZAB".split("");   // C: trước, ổ mạng hay nằm cuối
+  // Vòng 1: đúng mã lối tắt của thư mục SSOT — chắc chắn không nhận nhầm.
+  for (const chu of o) {
+    const cha = `${chu}:/.shortcut-targets-by-id/${MA_LOI_TAT_SSOT}`;
+    const duoc = timThuMucShowStream(cha);
+    if (duoc) {
+      console.log(`[SSOT] Tìm thấy ở ổ ${chu}: — không cần khai SSOT_DIR trong .env`);
+      return duoc;
+    }
+  }
+  // Vòng 2: mã lối tắt đổi (thư mục được chia sẻ lại, hoặc chuyển chủ sở hữu)
+  // thì quét mọi lối tắt trên ổ đó tìm thư mục tên ShowStream…
+  for (const chu of o) {
+    const goc = `${chu}:/.shortcut-targets-by-id`;
+    let ma: string[] = [];
+    try { ma = fs.readdirSync(goc); } catch { continue; }
+    for (const m of ma) {
+      const duoc = timThuMucShowStream(path.join(goc, m));
+      if (duoc) {
+        console.warn(`[SSOT] Tìm thấy ở ổ ${chu}: nhưng MÃ LỐI TẮT đã đổi: ${m} (mã cũ ${MA_LOI_TAT_SSOT}). Vẫn chạy được; sửa MA_LOI_TAT_SSOT trong server.ts cho lần sau tìm nhanh hơn.`);
+        return duoc;
+      }
+    }
+  }
+  console.warn("⚠️  Không tìm thấy SSOT trên ổ nào. Kiểm: Google Drive Desktop đã chạy chưa, đã đăng nhập đúng tài khoản chưa, đã mở thư mục ShowStream một lần chưa. Hoặc khai thẳng SSOT_DIR trong .env.");
+  return "";
+}
+
+const SSOT_DIR = doSSOT();
+const SSOT_BASE = SSOT_DIR ? path.dirname(SSOT_DIR) : "";
 /**
  * Bản đồ: thư mục nào trong SSOT là mẫu nhà nào.
  *

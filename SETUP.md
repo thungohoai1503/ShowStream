@@ -276,7 +276,7 @@ Output: `dist/server.mjs` (Express server) + `dist/` (Vite static files)
 | "Trình duyệt không hỗ trợ Web Speech API" | Dùng Chrome hoặc Edge |
 | Microphone không hoạt động | Kiểm tra quyền mic trong trình duyệt |
 | Gemini lỗi 429 (rate limit) | Đợi 1 phút, hoặc thêm ANTHROPIC_API_KEY làm fallback |
-| Ảnh không hiển thị | Xem dòng 📁 lúc khởi động có in ra đường dẫn SSOT không; rỗng thì Google Drive chưa đồng bộ hoặc SSOT_DIR sai |
+| Ảnh không hiển thị | Xem lúc khởi động có dòng `[SSOT] Tìm thấy ở ổ X:` không; không có thì Google Drive chưa chạy/chưa đăng nhập đúng tài khoản, hoặc `SSOT_DIR` trong `.env` trỏ sai |
 | Thêm ảnh mà không thấy | Đợi ~20 giây, hoặc bấm Quét lại trên màn sale. Kiểm thư mục đã đồng bộ về máy chưa |
 | Mất cả một mẫu nhà | Log có dòng `[SSOT] KHÔNG THẤY ảnh của <mẫu>` — thư mục bị đổi tên quá khác hoặc bị xoá |
 | Chủ đề mới không xuất hiện | Nhấn "Quét lại" hoặc kiểm tra ảnh có đúng định dạng |
@@ -310,10 +310,11 @@ nên một máy chủ chung sẽ làm TV của quầy A nhảy theo quầy B.
 1. Cài Node.js và Google Drive Desktop, đăng nhập đúng tài khoản, chờ Drive đồng
    bộ xong thư mục SSOT.
 2. Lấy mã nguồn, rồi `npm install`.
-3. Chép file `.env` từ máy cũ sang. **Mở Explorer tới thư mục SSOT, copy đường dẫn
-   thật rồi thêm dòng `SSOT_DIR=...`** — ổ Drive ở máy này có thể không phải `G:`.
-4. Chạy `ShowStream.cmd`. Dòng `📁` lúc khởi động phải in ra đường dẫn SSOT; in ra
-   rỗng là Drive chưa đồng bộ hoặc `SSOT_DIR` sai.
+3. Chép file `.env` từ máy cũ sang. **Không cần sửa đường dẫn SSOT** — máy tự quét
+   các ổ đĩa tìm lối tắt của thư mục SSOT, ổ `G:` hay `H:` đều ra.
+4. Chạy `ShowStream.cmd`. Lúc khởi động phải thấy dòng `[SSOT] Tìm thấy ở ổ X:`.
+   Không thấy thì Google Drive chưa chạy, chưa đăng nhập đúng tài khoản, hoặc chưa
+   mở thư mục ShowStream lần nào — lúc đó mới cần khai `SSOT_DIR` trong `.env`.
 5. Lần chạy đầu máy nấu sẵn ~300 ảnh thu nhỏ và tự học từ khoá cho chủ đề nào còn
    thiếu — mất vài phút và có gọi AI. Chạy trước giờ mở cửa, đừng chạy lúc có khách.
 6. TV của quầy này mở `http://<IP máy quầy này>:3000/?tv=1`. **Đặt IP tĩnh** cho
