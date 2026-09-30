@@ -2,7 +2,9 @@
 
 ## Yêu cầu hệ thống
 
-- Node.js >= 18 (khuyến nghị 20+)
+- **Windows** (bộ dò ổ đĩa tìm SSOT và mấy file `.cmd` mở nhanh đều theo Windows)
+- Node.js **22 LTS** — hoặc 18, 20, 24. Bản số LẺ (19, 21, 23) thì Vite từ chối
+  chạy: `npm install` xong nhưng `npm start` báo lỗi phiên bản, rất khó đoán.
 - Trình duyệt Chrome hoặc Edge (bắt buộc cho Web Speech API)
 - Microphone (để lắng nghe hội thoại)
 - **Google Drive Desktop**, đăng nhập tài khoản có lối tắt thư mục SSOT — đây là
