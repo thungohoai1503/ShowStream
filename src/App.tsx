@@ -686,6 +686,23 @@ export default function App() {
    * đường thì có lúc TV hiện số của câu trước dưới câu trả lời của câu sau.
    */
   const [dataTv, setDataTv] = useState<SoLieu[] | null>(null);
+  /**
+   * Bản mới nhất của hai thứ phím T cần đọc.
+   *
+   * Trình xử lý bàn phím nằm trong một effect KHÔNG có chuTv/latestAnalysis
+   * trong danh sách phụ thuộc, nên nó giữ nguyên giá trị của lần chạy gần nhất.
+   * Câu nhóm nhạy cảm thường KHÔNG đổi ảnh (không có ảnh nào để chiếu) — tức
+   * không thứ nào trong danh sách kia đổi, effect không chạy lại, và T đem câu
+   * của lượt TRƯỚC lên TV. Đúng cái phím dựng riêng cho nhóm nhạy cảm là cái sai.
+   *
+   * Dùng ref chứ không thêm vào danh sách phụ thuộc: gắn/tháo lại ba trình lắng
+   * nghe bàn phím sau mỗi lượt phân tích là đổi một chỗ dễ vỡ sang chỗ khác.
+   */
+  const chuTvRef = useRef<string | null>(null);
+  const phanTichRef = useRef<Analysis | null>(null);
+  useEffect(() => { chuTvRef.current = chuTv; }, [chuTv]);
+  useEffect(() => { phanTichRef.current = latestAnalysis ?? null; }, [latestAnalysis]);
+
   const [ghiChu, setGhiChu] = useState<string | null>(null);
   useEffect(() => {
     const g = latestAnalysis?.ghiChu;
@@ -1011,8 +1028,8 @@ export default function App() {
        */
       if (e.key === "t" || e.key === "T") {
         e.preventDefault();
-        if (chuTv) { setChuTv(null); setDataTv(null); showToast("⬅ Đã gỡ chữ khỏi TV"); return; }
-        const a = latestAnalysis;
+        if (chuTvRef.current) { setChuTv(null); setDataTv(null); showToast("⬅ Đã gỡ chữ khỏi TV"); return; }
+        const a = phanTichRef.current;
         const so = a?.soLieu?.length ? a.soLieu : null;
         if (!a?.answer || a.outOfScope || (!a.chuLenTv && !so)) {
           showToast("Câu này không có chữ để đưa lên TV"); return;
@@ -1044,6 +1061,7 @@ export default function App() {
           const idx = oAnh.findIndex(o => o.nhomIdx === dang.nhomIdx && o.anhIdx === oKe);
           if (idx >= 0) {
             if (timerRef.current) clearInterval(timerRef.current);
+            goChuTv();
             goToSlide(idx, true);
             setAutoSlide(false);
             bao(soTrongRo + buoc);
@@ -1058,6 +1076,7 @@ export default function App() {
           return;
         }
         huongTruotRef.current = buoc;
+        goChuTv();
         setBang(bangMoi);
         if (timerRef.current) clearInterval(timerRef.current);
         setAutoSlide(false);
@@ -1069,10 +1088,12 @@ export default function App() {
       const len = displayTopic.images.length;
       if (e.key === "ArrowRight" || e.key === "ArrowDown") {
         e.preventDefault();
+        goChuTv();
         goToSlide((slideIdx + 1) % len);
         showToast(`${((slideIdx + 1) % len) + 1} / ${len}`);
       } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
         e.preventDefault();
+        goChuTv();
         goToSlide((slideIdx - 1 + len) % len);
         showToast(`${((slideIdx - 1 + len) % len) + 1} / ${len}`);
       } else if (e.key === " " || e.key === "p" || e.key === "P" || e.key === "0" || e.key === "Insert") {
@@ -1083,10 +1104,12 @@ export default function App() {
         });
       } else if (e.key === "Home") {
         e.preventDefault();
+        goChuTv();
         goToSlide(0);
         showToast(`1 / ${len}`);
       } else if (e.key === "End") {
         e.preventDefault();
+        goChuTv();
         goToSlide(len - 1);
         showToast(`${len} / ${len}`);
       } else if (/^[1-9]$/.test(e.key)) {
@@ -1102,6 +1125,7 @@ export default function App() {
         // Dừng timer NGAY, đừng đợi effect dọn theo autoSlide — nếu không, một nhịp
         // slideshow đang chờ có thể chen vào và đẩy sang ảnh kế tiếp sau khi đã chọn
         if (timerRef.current) clearInterval(timerRef.current);
+        goChuTv();
         goToSlide(idx, true);
         setAutoSlide(false);
         showToast(`⏸ phím ${phim} — ${bang[o.nhomIdx]?.ten ?? ""}`.trim());
@@ -1120,6 +1144,19 @@ export default function App() {
     const dungNghe = (loi: string) => {
       dg.stopListening({ guiNot: true });
       showToast(loi);
+    };
+    /**
+     * Sales tự tay chọn ảnh (bấm số, mũi tên, +/-, bấm thumbnail) là nói "giờ
+     * nhìn ẢNH". Chữ hoặc số liệu đang phủ TV phải rút xuống theo.
+     *
+     * Không gỡ thì màn sale sáng ô số 2 mà khách vẫn đang đọc bảng giá phủ kín
+     * TV: sales tưởng đang chỉ vào ảnh, khách thì thấy thứ khác. Riêng slideshow
+     * tự chạy thì KHÔNG gỡ — nó chỉ đổi ảnh nền sau lớp phủ, không phải ý sales.
+     */
+    const goChuTv = () => {
+      if (!chuTvRef.current) return;
+      setChuTv(null);
+      setDataTv(null);
     };
     const tha = (key: string) => {
       if (key !== "Enter" || !giuEnterRef.current) return;
@@ -1624,6 +1661,8 @@ export default function App() {
                     + (truocAnh ? ` · đã qua ${truocAnh} ảnh, bấm − để lùi` : "")}
                   onClick={() => {
                     if (timerRef.current) clearInterval(timerRef.current);
+                    // Bấm ảnh cũng là chọn ảnh — gỡ chữ/số liệu như bấm phím số
+                    if (chuTvRef.current) { setChuTv(null); setDataTv(null); }
                     goToSlide(o.idx, true);
                     setAutoSlide(false);
                   }}

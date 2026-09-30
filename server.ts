@@ -3205,7 +3205,7 @@ async function startServer() {
     res.json({
       ok: true, engine: smart.engine, topic: smart.topic, summary: smart.topic,
       answer: smart.answer, images: smart.images, outOfScope: smart.outOfScope,
-      soLieu: smart.soLieu,
+      soLieu: locSoLieu(smart.soLieu, smart.answer),   // lọc như đường WS, khỏi thử bằng curl rồi tưởng đã lọt
       goiY: smart.goiY,
       knowledge: searchKnowledge(text),
     });
