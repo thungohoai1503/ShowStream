@@ -2478,10 +2478,15 @@ async function startServer() {
    *
    * KHÔNG chặn bằng mật khẩu: sales không phải người cần bị chặn, bắt họ đăng
    * nhập mỗi sáng chỉ thêm một chỗ hỏng.
+   *
+   * /assets/ là chỗ Vite đặt bundle sau khi build. Thiếu nó thì bản BUILD trắng
+   * trang hoàn toàn — chặn đúng hai file js/css mà cả giao diện nằm trong đó.
+   * Lỗi này nằm im khá lâu vì lúc viết code máy đi qua Vite, tức qua /src/;
+   * chỉ khi có thư mục dist/ máy mới chuyển sang phục vụ /assets/.
    */
   const DUONG_DAN_CHO_PHEP = [
     "/src/", "/node_modules/", "/@vite", "/@react-refresh", "/@id/", "/@fs/",
-    "/images/", "/api/", "/ws", "/man", "/favicon",
+    "/assets/", "/images/", "/api/", "/ws", "/man", "/favicon",
   ];
   /**
    * Ba module nằm ở thư mục GỐC nhưng giao diện có nhập thật (`from "../..."`),
