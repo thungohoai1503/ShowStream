@@ -829,6 +829,22 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   border-radius: 0.5cqw;
   font-size: 0.92cqw;
 }
+/* Dải báo mô hình 3D ở màn sale — màu khác hẳn hai dải kia để sales liếc là biết
+   TV đang chiếu dự án KHÁC, không phải Ny'ah. */
+.bc3-3d {
+  padding: 0.55cqw 0.75cqw;
+  border-radius: 0.5cqw;
+  font-size: 0.92cqw;
+  border-left: 3px solid #38bdf8;
+  background: rgba(56, 189, 248, 0.13);
+  color: #bae6fd;
+}
+.bc3-3d-kq {
+  margin-top: 0.35cqw;
+  opacity: 0.85;
+  font-size: 0.86cqw;
+}
+
 .bc3-cho-duyet {
   border-left: 3px solid #f0ad4e;
   background: rgba(240, 173, 78, 0.14);
@@ -849,6 +865,44 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 
    Chữ căn giữa cả hai chiều, cỡ theo cqw như mọi thứ khác trên TV nên màn 27
    inch lúc thử và màn 75 inch lúc chạy thật cho cùng một tỷ lệ. */
+/* ── MÔ HÌNH 3D ──
+   Nạp sẵn và ẩn bằng opacity chứ KHÔNG display:none: ẩn kiểu kia thì trình duyệt
+   bỏ luôn việc dựng, tới lúc hiện lại phải dựng từ đầu — mất đúng nửa phút mà
+   việc nạp sẵn sinh ra để tránh. pointer-events tắt khi ẩn để khung không nuốt
+   chuột của màn chiếu. */
+.tv-3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  z-index: 7;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+.tv-3d.hien { opacity: 1; }
+
+/* Tên dự án của mô hình. Mô hình là dự án KHÁC Ny'ah Phú Định, không ghi rõ thì
+   khách tưởng tiện ích bên kia thuộc dự án đang bán. Nằm trên khung 3D. */
+.tv-3d-nhan {
+  position: absolute;
+  left: 50%;
+  bottom: 3cqh;
+  transform: translateX(-50%);
+  z-index: 8;
+  padding: 1.1cqh 2.4cqw;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(0.8cqw);
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 2cqw;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.9);
+  white-space: nowrap;
+}
+
 .tv-chu {
   /* Chỉ phủ đúng vùng ẢNH — tiêu đề chủ đề bên trên và logo bên dưới vẫn còn,
      nên slide chữ nhìn vẫn là một màn của ShowStream chứ không phải tấm đen lạ

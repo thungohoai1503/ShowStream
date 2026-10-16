@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Mô hình 3D — ShowStream</title>
+<style>html,body{margin:0;height:100%;background:#1f3267;color:#fff;font:16px Arial}
+#bao{position:absolute;inset:0;display:grid;place-items:center}</style>
+<body>
+<div id="bao">Đang mở mô hình…</div>
+<script>
+/**
+ * TRANG NẠP CỦA SHOWSTREAM — không thay thế index.html, chỉ bọc ngoài nó.
+ *
+ * index.html là bản xuất của bên dựng 3D: 82 MB, bên trong là một khối gzip
+ * chứa trang thật, mà toàn bộ code của trang thật nằm trong IIFE nên từ ngoài
+ * không gọi được hàm nào. ShowStream cần bay camera tới một hạng mục bất kỳ
+ * theo TÊN (khách nhắc "Sales Center", "hồ bơi", "sân cầu lông"), trong khi
+ * trang chỉ có sẵn 8 góc nhìn cố định.
+ *
+ * Nên ở đây: tự giải nén y như trang gốc làm, rồi CHÈN MỘT DÒNG cầu nối vào
+ * đúng bên trong IIFE trước khi ghi ra. Làm vậy vì:
+ *  - File gốc giữ nguyên. Bên dựng 3D xuất bản mới, chép đè là xong, không ai
+ *    phải nhớ "sửa lại đoạn kia" — chỗ dễ quên nhất khi bàn giao máy.
+ *  - Không phải đóng gói lại 82 MB mỗi lần sửa một dòng.
+ */
+(async () => {
+  const bao = document.getElementById('bao');
+  try {
+    const t = await (await fetch('index.html')).text();
+    const b64 = t.match(/<script id="packed-model"[^>]*>([\s\S]*?)<\/script>/)[1];
+    const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    let html = await new Response(
+      new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))
+    ).text();
+
+    /**
+     * Mỏ neo: dòng gán onchange cho ô chọn nhà. Chọn chỗ này vì nó nằm SAU khi
+     * camera/controls/D đã dựng xong — chèn sớm hơn thì mấy biến const đó còn
+     * trong vùng chưa khởi tạo, chèn muộn hơn thì không còn mốc nào chắc chắn.
+     */
+    const neo = "$('houseSelect').onchange=";
+    if (!html.includes(neo)) throw new Error('Không tìm thấy mỏ neo để chèn cầu nối — bản 3D mới đã đổi cấu trúc');
+    html = html.replace(neo,
+      "window.__ss={focus,selectHouse,viewSelected,clearSelection,beginCameraMove,invalidate,D,T,camera,controls,houseList,presets};" + neo);
+
+    /**
+     * ?tv=1 — DỌN GIAO DIỆN CHO MÀN CHIẾU.
+     *
+     * Trang 3D vốn là công cụ cho người vận hành: bảng chọn nhà, nút góc nhìn,
+     * thanh tốc độ, dòng nhắc kéo chuột. Trên TV trước mặt khách thì toàn bộ
+     * chỗ đó vừa thừa vừa chiếm gần nửa màn dọc — mà khách cũng không bấm được.
+     *
+     * Ẩn bằng CSS chứ không xoá phần tử: ShowStream vẫn lái mô hình qua đúng
+     * mấy nút đó (ô chọn nhà), xoá đi là mất luôn đường điều khiển.
+     */
+    if (new URLSearchParams(location.search).get('tv') === '1') {
+      html = html.replace('</style>',
+        '#panel,header,footer,#flyhelp,#speedrow{display:none!important}' +
+        'body{background:#0b1220}</style>');
+    }
+
+    document.open(); document.write(html); document.close();
+
+    // Cầu nối chỉ sẵn sàng khi IIFE của trang 3D chạy tới dòng vừa chèn — cảnh
+    // nặng nên mất vài chục giây. Chờ nó rồi mới dựng bộ tra tên.
+    const san = await new Promise(ok => {
+      const h = setInterval(() => { if (window.__ss) { clearInterval(h); ok(true); } }, 200);
+      setTimeout(() => { clearInterval(h); ok(false); }, 120000);
+    });
+    if (!san) throw new Error('Mô hình nạp quá 2 phút chưa xong');
+    dungBoTra();
+  } catch (e) {
+    bao.textContent = 'Không mở được mô hình: ' + e.message;
+  }
+})();
+
+/**
+ * Bỏ dấu tiếng Việt để so khớp.
+ *
+ * Bắt buộc, vì tên đi vào đây là do MÁY NGHE từ lời sale: "hồ bơi" rất hay ra
+ * "ho boi", "hô bơi". So khớp nguyên dấu thì trượt, mà trượt ở đây nghĩa là TV
+ * đứng im giữa lúc sale đang chỉ tay.
+ */
+function khongDau(s) {
+  return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function dungBoTra() {
+  const S = window.__ss, T = S.T;
+
+  /**
+   * Gộp bounds các khối cùng một mã hạng mục → ra tâm và bề ngang.
+   * Nhóm cảnh quan chỉ có id/name/kind, toạ độ nằm rải trong landscape.meshes.
+   */
+  function khungTheoMa(ma) {
+    const box = new T.Box3();
+    for (const m of S.D.landscape.meshes) {
+      if (m.group !== ma || !m.bounds) continue;
+      box.expandByPoint(new T.Vector3(...m.bounds[0]));
+      box.expandByPoint(new T.Vector3(...m.bounds[1]));
+    }
+    return box.isEmpty() ? null : box;
+  }
+
+  /**
+   * Danh mục tra cứu, XẾP THEO THỨ TỰ ƯU TIÊN — công trình trước, cảnh quan sau,
+   * nhà sau cùng. Cùng một cái tên có thể nằm ở hai lớp: "Sales Center · 2 tầng"
+   * là công trình thật, còn "Trung tâm bán hàng" là khối tham chiếu vẽ cho đủ
+   * bối cảnh. Khách hỏi thì phải đưa cái thật.
+   */
+  /**
+   * Tên gọi thêm cho lớp công trình.
+   *
+   * Vì ưu tiên lớp công trình chỉ có tác dụng khi tên của nó KHỚP được lời khách.
+   * Mà mấy cụm chính lại đặt tên tiếng Anh ("Sales Center", "Boat House") trong
+   * khi khách nói tiếng Việt — thiếu bảng này thì "trung tâm bán hàng" rơi xuống
+   * khối tham chiếu ở lớp cảnh quan, đúng thứ vừa quyết định là không ưu tiên.
+   */
+  const TEN_THEM = {
+    A01: ['trung tâm bán hàng', 'nhà bán hàng', 'nhà mẫu bán hàng', 'sales'],
+    A02: ['sảnh đón', 'nhà đón khách', 'cầu nối'],
+    A03: ['landmark', 'vòng gương', 'hồ cảnh quan', 'biểu tượng'],
+    A04: ['bãi đỗ xe', 'bãi xe', 'chỗ đậu xe', 'chỗ để xe', 'gửi xe'],
+    B01: ['nhà thay đồ', 'khu thay đồ', 'phòng thay đồ', 'wc', 'nhà vệ sinh'],
+    B02: ['hồ bơi', 'bể bơi', 'pool bar'],
+    B03: ['boat house', 'nhà thuyền', 'quán cà phê', 'quán café', 'cafe hai tầng'],
+    B04: ['café ngoài trời', 'cà phê ngoài trời', 'sàn ven sông', 'cầu thuyền', 'bến thuyền'],
+    C01: ['khu ẩm thực', 'hawkers', 'food court', 'khu ăn uống', 'nhà hàng'],
+    L01: ['cảnh quan', 'cây xanh', 'đường dạo', 'công viên'],
+  };
+
+  const muc = [];
+  for (const c of S.D.amenities.components) {
+    if (!c.center) continue;
+    muc.push({ nhom: 'cong-trinh', ten: c.name, ma: c.id, themTen: TEN_THEM[c.id] || [],
+               tam: new T.Vector3(c.center[0], c.center[1], (c.ffl || 2.5) + 4), ban: 30 });
+  }
+  for (const f of S.D.landscape.features) {
+    const b = khungTheoMa(f.id);
+    if (!b) continue;
+    const tam = b.getCenter(new T.Vector3());
+    tam.z += 3;
+    muc.push({ nhom: 'canh-quan', ten: f.name, ma: f.id, loai: f.kind, themTen: [],
+               tam, ban: Math.max(14, b.getSize(new T.Vector3()).length()),
+               /** Trường học, trạm y tế, TTTM lân cận: KHÔNG phải tiện ích của dự
+                *  án. Tự chiếu ra là khách hiểu nhầm thành của mình. */
+               thamChieu: f.kind === 'reference' });
+  }
+  S.houseList.forEach((h, i) => {
+    muc.push({ nhom: 'nha', ten: h.name, ma: h.h.lot_label, idx: i, themTen: [] });
+  });
+  for (const m of muc) {
+    m.khoa = khongDau(m.ten);
+    m.khoaThem = (m.themTen || []).map(khongDau);
+  }
+
+  const tu = s => s.split(' ').filter(Boolean);
+
+  /**
+   * Hệ số lùi camera cho MÀN DỌC.
+   *
+   * camera.fov là góc nhìn theo CHIỀU DỌC, nên màn càng hẹp ngang thì góc nhìn
+   * ngang càng bé — đứng nguyên khoảng cách của màn ngang thì vật thể tràn ra
+   * hai bên hoặc khu đất dạt về một phía. TV showroom dựng đứng 9:16, tức hẹp
+   * gấp đôi, nên phải lùi ra.
+   */
+  function heSoDoc() {
+    const w = window.innerWidth, h = window.innerHeight;
+    return w >= h ? 1 : Math.min(2.2, Math.max(1, (h / w) * 0.78));
+  }
+
+  /**
+   * Tìm theo tên. Bốn mức, xét theo thứ tự ưu tiên của danh mục (công trình
+   * trước), trong mỗi mức thì mục nào đứng trước thắng.
+   *
+   * Mức 4 — ĐỦ TỪ — là mức bắt buộc phải có: tên trong file hay chen thêm chữ
+   * mà khách không nói. Bắt được thật lúc thử: "sân cầu lông" trượt sạch ba mức
+   * đầu vì tên đầy đủ là "Sân chơi cầu lông". Mức này không xét thứ tự từ, nên
+   * "cầu lông sân" cũng ra, đúng kiểu máy nghe đôi khi đảo chữ.
+   *
+   * `chi` = số từ thừa trong tên: giữa nhiều mục cùng đủ từ thì lấy mục sát ý
+   * nhất ("hồ bơi" ra "Hồ bơi" chứ không ra "Hồ bơi 25m và pool bar" nếu cả hai
+   * cùng lớp).
+   */
+  function tim(ten, choThamChieu) {
+    const q = khongDau(ten);
+    if (!q) return { ok: false, lyDo: 'khong-co' };
+    const qt = tu(q);
+    const hop = (m, f) => f(m.khoa) || m.khoaThem.some(f);
+    const duFu = k => { const kt = tu(k); return qt.every(t => kt.includes(t)); };
+
+    const mucDuFu = () => {
+      let tot = null, chi = Infinity;
+      for (const m of muc) {
+        if (!hop(m, duFu)) continue;
+        const d = Math.min(...[m.khoa, ...m.khoaThem].filter(duFu).map(k => tu(k).length)) - qt.length;
+        if (d < chi) { tot = m; chi = d; }
+      }
+      return tot;
+    };
+
+    const tatCa = [
+      muc.find(m => hop(m, k => k === q)),
+      muc.find(m => hop(m, k => k.includes(q))),
+      muc.find(m => hop(m, k => q.includes(k))),
+      mucDuFu(),
+    ].filter(Boolean);
+
+    const m = tatCa.find(x => !x.thamChieu || choThamChieu);
+    if (m) return { ok: true, m };
+    /**
+     * Chỉ khớp được khối THAM CHIẾU (trường học, trạm y tế, TTTM lân cận).
+     * Báo riêng chứ không gộp vào "không có": sales cần biết là máy TÌM RA
+     * nhưng cố tình không chiếu, để còn giải thích với khách — khác hẳn với
+     * việc mô hình không có hạng mục đó.
+     */
+    if (tatCa.length) return { ok: false, lyDo: 'tham-chieu', ten: tatCa[0].ten };
+    return { ok: false, lyDo: 'khong-co' };
+  }
+
+  window.SS3D = {
+    /** Mọi thứ trỏ được, để ShowStream đối chiếu khi khớp lời nói */
+    danhSach: () => muc.map(m => ({ nhom: m.nhom, ten: m.ten, ma: m.ma, thamChieu: !!m.thamChieu })),
+
+    /**
+     * Trỏ tới một hạng mục theo TÊN. Trả về mục đã trỏ, hoặc null khi không có.
+     *
+     * Luôn trả về một kết quả có cờ `ok`, không bao giờ im lặng: không có đường
+     * báo ngược thì ShowStream tưởng đã trỏ xong trong khi TV đứng im — sale nói
+     * "nằm chỗ này ạ" mà màn hình chẳng chỉ vào đâu.
+     *   { ok:true, nhom, ten, ma }
+     *   { ok:false, lyDo:'khong-co' }            mô hình không có hạng mục này
+     *   { ok:false, lyDo:'tham-chieu', ten }     có, nhưng là công trình lân cận
+     */
+    tro(ten, { choThamChieu = false } = {}) {
+      const kq = tim(ten, choThamChieu);
+      if (!kq.ok) return kq;
+      const m = kq.m;
+      if (m.nhom === 'nha') {
+        const o = document.getElementById('houseSelect');
+        o.value = String(m.idx);
+        o.dispatchEvent(new Event('change', { bubbles: true }));  // tự tô sáng + bay tới
+      } else {
+        const r = m.ban * heSoDoc();
+        S.beginCameraMove(m.tam.clone().add(new S.T.Vector3(r * 0.9, -r * 1.0, r * 0.75)), m.tam);
+        S.invalidate && S.invalidate();
+      }
+      return { ok: true, nhom: m.nhom, ten: m.ten, ma: m.ma };
+    },
+
+    /**
+     * Về toàn khu, bỏ chọn nhà đang tô sáng.
+     *
+     * KHÔNG gọi focus('whole') của trang: góc máy đó dựng cho màn NGANG, đưa lên
+     * TV dựng đứng thì khu đất dạt sang một bên, nửa màn còn lại là nền trống.
+     * Lấy đúng tâm của preset đó rồi tự lùi camera theo tỷ lệ màn.
+     */
+    ve() {
+      S.clearSelection();
+      const p = S.presets && S.presets.whole;
+      if (!p) { S.focus('whole'); return; }
+      const t = new T.Vector3(...p.target);
+      const o = new T.Vector3(...p.offset).multiplyScalar(heSoDoc());
+      S.beginCameraMove(t.clone().add(o), t);
+      S.invalidate && S.invalidate();
+    },
+  };
+  console.log('[3D] sẵn sàng —', muc.length, 'hạng mục trỏ được theo tên');
+}
+</script>
+</html>

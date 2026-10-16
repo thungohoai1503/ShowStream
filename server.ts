@@ -2487,6 +2487,8 @@ async function startServer() {
   const DUONG_DAN_CHO_PHEP = [
     "/src/", "/node_modules/", "/@vite", "/@react-refresh", "/@id/", "/@fs/",
     "/assets/", "/images/", "/api/", "/ws", "/man", "/favicon",
+    // Mô hình 3D khu đất — trang HTML tự chứa, phục vụ từ thư mục 3d/
+    "/3d/",
   ];
   /**
    * Ba module nằm ở thư mục GỐC nhưng giao diện có nhập thật (`from "../..."`),
@@ -3176,6 +3178,32 @@ async function startServer() {
     knowledge: topicsData?.totalKnowledge || 0,
     cached: Object.keys(cache).length,
   }));
+
+  /**
+   * Có mô hình 3D trong thư mục 3d/ hay không, và nó là dự án nào.
+   *
+   * Màn chiếu hỏi một lần lúc mở để quyết định có nạp sẵn khung 3D không — nạp
+   * một trang 82 MB khi thư mục trống thì chỉ tổ báo lỗi giữa buổi tiếp khách.
+   *
+   * Tên dự án đọc từ thẻ <title>, và nó BẮT BUỘC phải hiện trên TV: mô hình
+   * đang có là dự án khác (SD92 · Nhã Đạt · R04), không phải Ny'ah Phú Định.
+   * Lẫn hai dự án là khách tưởng tiện ích bên kia thuộc về dự án đang bán.
+   */
+  app.get("/api/3d", (_req, res) => {
+    const tep = path.join(import.meta.dirname, "3d", "index.html");
+    if (!fs.existsSync(tep)) return res.json({ co: false });
+    let ten = "Mô hình 3D";
+    try {
+      // Chỉ đọc phần đầu: cả file là 82 MB, còn <title> nằm trong 1 KB đầu tiên.
+      const fd = fs.openSync(tep, "r");
+      const dem = Buffer.alloc(2048);
+      fs.readSync(fd, dem, 0, 2048, 0);
+      fs.closeSync(fd);
+      const m = dem.toString("utf-8").match(/<title>([^<]{1,120})<\/title>/i);
+      if (m) ten = m[1].trim();
+    } catch {}
+    res.json({ co: true, ten });
+  });
 
   app.get("/api/topics", (_req, res) => {
     if (!topicsData) rebuild();
