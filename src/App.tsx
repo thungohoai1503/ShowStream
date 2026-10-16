@@ -129,8 +129,9 @@ function laPhimCuaUngDung(k: string): boolean {
     || k === "t" || k === "T"
     // +/- lật tiếp rổ ảnh của hàng đang chiếu
     || k === "+" || k === "=" || k === "-" || k === "_"
-    // M bật/tắt mô hình 3D
-    || k === "m" || k === "M";
+    // * bật/tắt mô hình 3D. Trên bàn phím Việt là Shift+8, bàn phím số cũng cho
+    // ra đúng ký tự này — nên bấm kiểu nào cũng chạy.
+    || k === "*";
 }
 
 export default function App() {
@@ -711,7 +712,7 @@ export default function App() {
    *
    * KHÔNG chen vào lưới 9 ô và KHÔNG tự nhảy lên khi khách hỏi tiện ích: mô hình
    * này là dự án SD92 · Nhã Đạt · R04, lẫn vào Ny'ah là khách tưởng tiện ích bên
-   * kia thuộc dự án đang bán. Chỉ lên khi sales chủ động bấm M.
+   * kia thuộc dự án đang bán. Chỉ lên khi sales chủ động bấm phím *.
    *
    * `luc` để bấm lại cùng một hạng mục vẫn bay lại — nếu không, đẩy đúng giá trị
    * cũ thì màn chiếu coi như không có gì đổi và đứng im.
@@ -753,7 +754,7 @@ export default function App() {
    * Lấy thẳng câu vừa nói, không qua AI: tên hạng mục nằm sẵn trong file 3D và
    * việc so khớp làm ngay trong trình duyệt, nên không tốn một xu nào và không
    * phải chờ. Đang mở mô hình rồi thì trỏ tới hạng mục không còn là "nhảy dự án"
-   * nữa, nên chỗ này tự động được — khác với việc BẬT mô hình, vẫn phải bấm M.
+   * nữa, nên chỗ này tự động được — khác với việc BẬT mô hình, vẫn phải bấm *.
    */
   useEffect(() => {
     if (khongLai || !man3D) return;
@@ -1103,13 +1104,13 @@ export default function App() {
        * bàn giao) — nhóm còn lại chữ tự lên. Bấm lại để gỡ xuống.
        */
       /**
-       * M = bật/tắt mô hình 3D trên TV.
+       * * = bật/tắt mô hình 3D trên TV.
        *
        * PHẢI do sales bấm, không tự lên theo câu hỏi: mô hình là dự án khác, tự
        * nhảy sang giữa lúc đang tư vấn Ny'ah là đúng kiểu gây nhầm lẫn cần tránh.
        * Bật rồi thì lời sales lái camera (xem effect "lái mô hình bằng lời nói").
        */
-      if (e.key === "m" || e.key === "M") {
+      if (e.key === "*") {
         e.preventDefault();
         if (!co3D.co) { showToast("Chưa có mô hình 3D trong thư mục 3d/"); return; }
         if (man3DRef.current) {
@@ -1836,7 +1837,7 @@ export default function App() {
             {/* Mô hình 3D: dự án KHÁC, nên dải báo ghi rõ tên dự án */}
             {man3D && (
               <div className="bc3-3d">
-                <b>🏙 {co3D.ten || "Mô hình 3D"}</b> — bấm <b>M</b> để tắt
+                <b>🏙 {co3D.ten || "Mô hình 3D"}</b> — bấm <b>*</b> để tắt
                 {kq3D && (
                   <div className="bc3-3d-kq">
                     {kq3D.ok
