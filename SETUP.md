@@ -178,6 +178,24 @@ dòng 15 chữ, để liếc lấy ý rồi tự nói theo cách của mình.
 - Đáy màn hiện **slogan** — câu cố định do người viết, không phải chữ máy sinh
 - Không hiện nhắc bài, không hiện hội thoại
 
+### Mô hình 3D — phím `M`
+
+Dự án **khác** Ny'ah Phú Định, nên tách riêng: không nằm trong lưới 9 ô, không
+tự lên khi khách hỏi tiện ích. Sales bấm `M` mới lên, bấm `M` lần nữa để tắt.
+TV luôn in tên dự án của mô hình để khách không nhầm.
+
+Đang mở mô hình rồi thì **nói tên hạng mục là camera bay tới** — "hồ bơi",
+"trung tâm bán hàng", "sân cầu lông", "khu vui chơi trẻ em", "Villa 03"… Việc
+so khớp làm ngay trong trình duyệt, không gọi AI nên không tốn tiền.
+
+Chép bản xuất 3D vào `3d/index.html` (xem `3d/DOC-TRUOC.md`). Máy nạp sẵn và ẩn
+đi ngay lúc mở màn chiếu, vì nạp mất khoảng nửa phút — chờ tới lúc khách hỏi mới
+nạp thì cả phòng ngồi nhìn màn hình chờ. Không có file thì phím `M` báo và không
+nạp gì cả.
+
+Trường học, trạm y tế, trung tâm thương mại lân cận có trong mô hình nhưng
+**không tự chiếu**: chúng là công trình xung quanh, không phải tiện ích dự án.
+
 ### Bảng theo dõi — `?man=admin`
 
 Chỗ ngồi xem: hội thoại, chủ đề máy nhận ra, ảnh đang chiếu. Không lái được, và
