@@ -416,7 +416,19 @@ export default function App() {
      * hàng ba tấm ảnh Cosmo đang xem. Thêm chữ "Trả lời ·" để hai hàng đứng
      * cạnh nhau mà không giẫm chân.
      */
-    const tenChuDe = a.topic ? `Trả lời · ${a.topic}` : "Trả lời";
+    /**
+     * Tên hàng = LĨNH VỰC của câu hỏi ("Pháp lý", "Giá & thanh toán"…).
+     *
+     * Ghi "Trả lời" thì mọi câu hỏi không ảnh đều dồn vào một hàng cùng tên, mà
+     * nhìn vào lưới cũng không biết hàng đó nói chuyện gì. Lĩnh vực do AI chọn
+     * trong một danh sách ĐÓNG, AI chết thì server đoán bằng chữ — nên tên hàng
+     * luôn có, và luôn nằm trong chín nhãn đã định.
+     *
+     * Danh sách đóng còn tránh đụng tên chủ đề thật: themNhom coi tên hàng là
+     * danh tính, trùng tên là nuốt mất hàng ảnh của chủ đề đó. Đã soát 73 chủ đề
+     * trong SSOT, không cái nào mang tên giống chín nhãn này.
+     */
+    const tenChuDe = a.linhVuc || "Trả lời";
     const khoaChu = `${TIEN_TO_THE}chu:${a.at}`;
     const theChu: TheChu = { loai: "chu", chu: a.answer!, soLieu: so ?? undefined, tenChuDe };
     setTheTrongLuoi(cu => ({ ...cu, [khoaChu]: theChu }));

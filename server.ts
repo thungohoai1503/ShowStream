@@ -1814,6 +1814,41 @@ const NHAY_CAM = /giá|tỷ|triệu|lãi suất|vay|trả góp|góp|chiết kh�
 const HOI_SO_LIEU = /bao nhiêu|mấy |bao lớn|bao rộng|bao xa|bao lâu|giá|tiền|phí|chi phí|diện tích|m2|mét vuông|lãi|trả góp|thanh toán|rộng|dài|cao/i;
 
 /**
+ * LĨNH VỰC của câu hỏi — dùng làm tên hàng cho thẻ chữ trong lưới 9 ô.
+ *
+ * Danh sách ĐÓNG. Để máy tự nghĩ ra tên lĩnh vực thì mỗi câu một kiểu ("pháp lý",
+ * "giấy tờ", "sổ sách"), lưới thành một mớ nhãn lệch nhau. Đóng danh sách thì
+ * sales liếc là biết ngay hàng nào nói về cái gì.
+ */
+const LINH_VUC = [
+  "Pháp lý", "Giá & thanh toán", "Chính sách bán hàng", "Kết cấu & diện tích",
+  "Tiện ích", "Bàn giao & nội thất", "Vị trí & giao thông", "Tiến độ", "Khác",
+] as const;
+type LinhVuc = typeof LINH_VUC[number];
+
+/**
+ * Đoán lĩnh vực bằng CHỮ. Đường dự phòng khi AI không trả lời được — mà đó là
+ * đúng lúc thẻ chữ vẫn phải có tên tử tế, không lẽ ghi "Khác" cho mọi câu.
+ *
+ * Xét theo thứ tự: câu "bàn giao có nội thất không" chạm cả "bàn giao" lẫn "nội
+ * thất", mà nhóm đứng trước mới là ý chính của câu.
+ */
+const DAU_HIEU_LINH_VUC: [LinhVuc, RegExp][] = [
+  ["Pháp lý", /pháp l[ýy]|sổ hồng|sổ đỏ|sổ riêng|giấy phép|giấy tờ|công chứng|sang tên|hợp đồng|hoàn công|quy hoạch|sở hữu/i],
+  ["Giá & thanh toán", /giá|bao nhiêu tiền|tỷ|triệu|chiết khấu|trả góp|vay|lãi suất|thanh toán|đặt cọc|cọc|ngân hàng/i],
+  ["Chính sách bán hàng", /chính sách|ưu đãi|khuyến mãi|quà tặng|cam kết|hỗ trợ|ân hạn|tiến độ thanh toán/i],
+  ["Bàn giao & nội thất", /bàn giao|nội thất|gói air|gói max|thiết bị|hoàn thiện|sơn|gạch|bếp từ|điều hoà|máy lạnh/i],
+  ["Kết cấu & diện tích", /diện tích|mét vuông|m2|mặt tiền|kết cấu|tầng|phòng ngủ|phòng tắm|sàn|thang máy|móng|cọc bê tông/i],
+  ["Tiện ích", /tiện ích|hồ bơi|công viên|sân chơi|gym|trường|chợ|siêu thị|bệnh viện|cà phê|nhà hàng|bbq/i],
+  ["Vị trí & giao thông", /vị trí|ở đâu|cách|bao xa|đường|cầu|kẹt xe|metro|bến xe|quận|trung tâm/i],
+  ["Tiến độ", /tiến độ|khi nào xong|bao giờ xong|thi công|xây tới đâu|mở bán|ra hàng/i],
+];
+function linhVucTuCau(cau: string): LinhVuc {
+  for (const [ten, mau] of DAU_HIEU_LINH_VUC) if (mau.test(cau)) return ten;
+  return "Khác";
+}
+
+/**
  * Bắt câu hỏi khoảng cách BẰNG CHỮ, không cần AI.
  *
  * Đường chính là trường diaDiemNgoai do AI điền — nó hiểu được cả câu nói vòng
@@ -1921,7 +1956,7 @@ function xenNhacBai(goiY: string): string | undefined {
  */
 interface SoLieu { nhan: string; giaTri: string; phu?: string }
 
-interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[]; outOfScope: boolean; engine: string; ghiChu?: string; goiY?: string; soLieu?: SoLieu[]; diaDiemNgoai?: string }
+interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[]; outOfScope: boolean; engine: string; ghiChu?: string; goiY?: string; soLieu?: SoLieu[]; diaDiemNgoai?: string; linhVuc?: string }
 
 /** Tối đa 4 dòng số liệu: màn TV dựng đứng, quá 4 dòng là chữ phải co nhỏ lại. */
 const SO_LIEU_TOI_DA = 4;
@@ -2064,6 +2099,13 @@ function kiemDuyetDapAn(
     soLieu: locSoLieu(p.soLieu, ansText),
     diaDiemNgoai: typeof p.diaDiemNgoai === "string" && p.diaDiemNgoai.trim()
       ? p.diaDiemNgoai.trim().slice(0, 80) : undefined,
+    /**
+     * Lĩnh vực: chỉ nhận đúng giá trị trong danh sách đóng; máy trả tên lạ thì
+     * đoán lại bằng chữ. Nhãn lệch chuẩn lọt vào là lưới có hai hàng cùng nói
+     * một chuyện mà tên khác nhau.
+     */
+    linhVuc: (LINH_VUC as readonly string[]).includes(String(p.linhVuc))
+      ? String(p.linhVuc) : linhVucTuCau(question),
   };
   // CHỈ lưu đáp án của Claude, hai lý do:
   //  - Đang ép engine để đo thì lưu sẽ làm bẩn phép so sánh.
@@ -2244,6 +2286,16 @@ kéo theo một chi tiết nghe hợp lý mà không ai kiểm: bắt được t
 điện thoại. Sales tin theo là hứa một tính năng có thể không tồn tại. Thiếu thông
 tin thì nói ít lại, đừng đắp thêm.
 
+LĨNH VỰC CỦA CÂU HỎI — trường "linhVuc":
+
+Chọn ĐÚNG MỘT trong các giá trị sau, chép nguyên văn, không tự nghĩ tên khác:
+  "Pháp lý" · "Giá & thanh toán" · "Chính sách bán hàng" · "Kết cấu & diện tích"
+  "Tiện ích" · "Bàn giao & nội thất" · "Vị trí & giao thông" · "Tiến độ" · "Khác"
+
+Dùng làm tên hàng trong lưới của sales, nên phải theo ý CHÍNH của câu hỏi: "sổ
+hồng riêng từng căn hả" là "Pháp lý"; "bàn giao có nội thất không" là "Bàn giao
+& nội thất"; "lô 50 bao nhiêu tiền" là "Giá & thanh toán".
+
 ĐỊA ĐIỂM NGOÀI DỰ ÁN — trường "diaDiemNgoai":
 
 Khách hỏi dự án cách một nơi NGOÀI dự án bao xa, hoặc có gần nơi đó không, thì
@@ -2293,7 +2345,7 @@ phí, khoảng cách, thời gian. Khách muốn XEM (ảnh, mẫu nhà, tầng,
   dòng đó. Muốn chiếu con số nào thì viết nó vào "answer" trước.
 
 Trả về CHỈ MỘT khối JSON, không markdown:
-{"answer":"...","topic":"tên topic hoặc null","showImages":true|false,"images":["đường/dẫn/file.jpg"],"outOfScope":false,"goiY":"- ý 1\n- ý 2","soLieu":[],"diaDiemNgoai":""}
+{"answer":"...","topic":"tên topic hoặc null","showImages":true|false,"images":["đường/dẫn/file.jpg"],"outOfScope":false,"goiY":"- ý 1\n- ý 2","soLieu":[],"diaDiemNgoai":"","linhVuc":"Khác"}
 
 ${buildCatalog()}`;
 
@@ -3152,6 +3204,7 @@ async function startServer() {
             const theKhiLoi = await theBanDo(diaDiemTuCau(questionText));
             ws.send(JSON.stringify({ type: "analysis", engine: "error", topic: ctx || "", summary: "", keywords: [], confidence: 0, knowledge: [], answer: lotFact, answerOnly: true, phase: "final",
               the: theKhiLoi,
+              linhVuc: linhVucTuCau(questionText),
               // Hết ngân sách và AI lỗi là hai chuyện khác nhau — sales cần biết
               // đúng cái nào để xử: một cái chờ mai, một cái hỏi lại ngay.
               ghiChu: theKhiLoi
@@ -3233,6 +3286,8 @@ async function startServer() {
             knowledge,
             answer: smart.answer,
             answerOnly,
+            // Lĩnh vực → tên hàng của thẻ chữ trong lưới 9 ô
+            linhVuc: smart.linhVuc || linhVucTuCau(questionText),
             /**
              * Không có ảnh nhưng CÓ câu trả lời → đưa chữ lên TV.
              *

@@ -104,6 +104,8 @@ export interface Analysis {
   soLieu?: SoLieu[];
   /** Thẻ bản đồ đường đi tới một nơi ngoài dự án */
   the?: TheBanDo;
+  /** Lĩnh vực của câu hỏi ("Pháp lý", "Giá & thanh toán"…) — tên hàng cho thẻ chữ */
+  linhVuc?: string;
   at: number;
 }
 

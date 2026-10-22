@@ -25,7 +25,8 @@
     "tao:slogan": "tsx scripts/tao-slogan.mts",
     "test:dia-diem": "tsx scripts/test-dia-diem.mts",
     "tao:tien-ich": "tsx scripts/tao-tien-ich.mts",
-    "test:dong-tv": "tsx scripts/test-dong-tv.mts"
+    "test:dong-tv": "tsx scripts/test-dong-tv.mts",
+    "test:linh-vuc": "tsx scripts/test-linh-vuc.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.52.0",
