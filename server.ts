@@ -1828,10 +1828,29 @@ const HOI_DUONG = [
   // riêng: gộp "không" vào mẫu trên thì "đi tắm không" cũng thành tên nơi chốn.
   /gần\s+(.{3,45}?)\s*(?:không|hông|hem)\s*\??$/i,
 ];
+/**
+ * Chữ đệm bám hai đầu tên nơi chốn.
+ *
+ * Phải dọn, vì người ta nói "cách Aeon Mall Bình Tân LÀ bao xa" — luật trên bắt
+ * đúng tên nhưng dính chữ "là" ở đuôi, thế là tra "Aeon Mall Bình Tân là" và
+ * không ra gì. Bắt được đúng câu này lúc user thử thật.
+ */
+/** Gồm cả từ dẫn (tới, đến, đi...) vì câu hay có HAI từ dẫn lồng nhau:
+ *  "ĐI TỪ ĐÂY TỚI Vincom Thủ Đức thì bao lâu" — bắt từ "đi" thì phần tên còn
+ *  dính "tới" ở đầu. */
+const DEM_DAU = /^(đây|dự án|chỗ|cái|bên|khu|từ|ở|tại|tới|đến|ra|đi|cách)\s+/i;
+const DEM_DUOI = /\s+(là|thì|rồi|đó|ấy|này|nhỉ|nha|vậy|có|khoảng|chừng|độ|cỡ|tầm)$/i;
+
 function diaDiemTuCau(cau: string): string | undefined {
   const m = HOI_DUONG.map(r => cau.match(r)).find(Boolean);
   if (!m) return undefined;
-  const ten = m[1].trim().replace(/^(đây|dự án|chỗ|cái|bên)\s+/i, "").trim();
+  let ten = m[1].trim();
+  // Lặp vì chữ đệm hay đi thành chùm: "cách cái chỗ Aeon kia thì bao xa"
+  for (let i = 0; i < 3; i++) {
+    const truoc = ten;
+    ten = ten.replace(DEM_DAU, "").replace(DEM_DUOI, "").trim();
+    if (ten === truoc) break;
+  }
   // Quá ngắn thì không phải tên nơi chốn, mà là lỗi cắt câu ("cách đó bao xa")
   return ten.length >= 3 ? ten : undefined;
 }
