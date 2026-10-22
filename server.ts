@@ -2585,6 +2585,8 @@ async function startServer() {
     "/3d/",
     // Trang bản đồ tự vẽ (public/ban-do.html)
     "/ban-do.html",
+    // Bản xem thử bố cục, mở bằng tay để duyệt — không phần nào của app dùng tới
+    "/thu-chu-tv.html",
   ];
   /**
    * Ba module nằm ở thư mục GỐC nhưng giao diện có nhập thật (`from "../..."`),

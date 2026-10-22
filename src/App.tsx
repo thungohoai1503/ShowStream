@@ -127,6 +127,62 @@ const NHIP_DO_IM_LANG = 250;
 const TIEN_TO_THE = "the:ban-do:";
 const laThe = (s: string) => s.startsWith(TIEN_TO_THE);
 
+/** Tối đa ba gạch đầu dòng trên màn chữ — quá ba là khách không đọc hết. */
+const TOI_DA_DONG_TV = 3;
+
+/**
+ * Tách câu trả lời thành các gạch đầu dòng.
+ *
+ * Cắt ở dấu chấm phẩy, gạch ngang dài và dấu chấm giữa câu — máy vốn trả lời
+ * bằng MỘT câu ngắn, mà câu đó thường đã có sẵn mấy vế ngăn bằng chấm phẩy.
+ *
+ * Lấy thẳng từ câu trả lời chứ KHÔNG hỏi AI một danh sách riêng: sales kiểm câu
+ * trả lời ở màn mình rồi mới nói ra, hai bản chữ khác nhau là lớp lọc người mất
+ * tác dụng — chữ trên TV lúc đó không ai đọc qua.
+ */
+function tachDongTv(cau: string): string[] {
+  const don = (ds: string[]) => ds.map(d => d.trim().replace(/[.;,]+$/, "").trim()).filter(Boolean);
+
+  let ds = don(cau.split(/\s*[;–—]\s*|\.\s+/));
+
+  /**
+   * Không có dấu ngăn mạnh mà câu lại dài → cắt tiếp ở DẤU PHẨY.
+   *
+   * Máy hay trả lời kiểu liệt kê bằng phẩy: "Sổ hồng riêng từng căn, sở hữu vĩnh
+   * viễn, có sẵn giấy phép xây dựng, công chứng sang tên ngay" — chỉ cắt ở chấm
+   * phẩy thì cả câu dồn vào MỘT gạch đầu dòng dài thượt, đúng thứ kiểu ba gạch
+   * đầu dòng sinh ra để tránh. Chỉ cắt khi câu dài, vì câu ngắn có phẩy thì tách
+   * ra thành mấy mẩu cụt lủn còn khó đọc hơn.
+   */
+  if (ds.length === 1 && ds[0].length > 40) ds = don(ds[0].split(/,\s*/));
+
+  /**
+   * Dư thì GỘP vào dòng cuối, không cắt bỏ.
+   *
+   * Bản đầu dùng slice(0,3) — tức là lẳng lặng vứt phần sau của câu trả lời,
+   * trong khi sales ở màn bên vẫn đọc đủ cả câu. Khách đọc thiếu một vế mà
+   * không ai biết là đang thiếu, đó mới là kiểu hỏng khó phát hiện nhất.
+   */
+  if (ds.length > TOI_DA_DONG_TV) {
+    ds = [...ds.slice(0, TOI_DA_DONG_TV - 1), ds.slice(TOI_DA_DONG_TV - 1).join(", ")];
+  }
+  return ds;
+}
+
+/**
+ * Tô đậm và phóng to phần SỐ trong một dòng.
+ *
+ * Bắt cả dấu phần trăm liền sau: tách "30" khỏi "%" thì nhìn gãy. Đơn vị bằng
+ * chữ ("đồng", "tháng", "m²") thì để cỡ thường — số mới là thứ cần đập vào mắt.
+ */
+const MAU_SO = /(\d+(?:[.,]\d+)*\s*%?)/g;
+function toSo(dong: string) {
+  // split với nhóm bắt → phần tử lẻ chính là phần khớp, khỏi phải thử lại regex
+  return dong.split(MAU_SO).map((p, i) =>
+    i % 2 === 1 ? <span key={i} className="tv-chu-so">{p}</span> : p
+  );
+}
+
 function laPhimCuaUngDung(k: string): boolean {
   return /^[0-9]$/.test(k)
     || k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown"
@@ -1621,12 +1677,16 @@ export default function App() {
                   ))}
                 </div>
                 <span className="tv-chu-gach" />
-                <p className="tv-chu-text nho">{chuTv}</p>
+                <p className="tv-chu-text-nho">{chuTv}</p>
               </>
             ) : (
               <>
                 <span className="tv-chu-gach" />
-                <p className={`tv-chu-text${chuTv.length > 110 ? " dai" : ""}`}>{chuTv}</p>
+                <ul className="tv-chu-ds">
+                  {tachDongTv(chuTv).map((d, i) => (
+                    <li className="tv-chu-dong" key={i}>{toSo(d)}</li>
+                  ))}
+                </ul>
                 <span className="tv-chu-gach" />
               </>
             )}

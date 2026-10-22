@@ -4,9 +4,12 @@
    thống mà không ai nhận ra cho tới lúc khách đã ngồi trước màn hình. Gói
    @fontsource nằm trong node_modules nên đóng gói cùng ứng dụng, chạy ngoại
    tuyến. Có sẵn subset vietnamese — slogan đầy dấu nên đây là điều kiện bắt buộc.
-   Chỉ nạp ĐÚNG độ đậm đang dùng — 300 cho slogan. Thêm 400 "phòng khi cần" là
-   bắt mọi máy tải một bộ font không ai dùng. */
+   Chỉ nạp ĐÚNG độ đậm đang dùng — 300 cho chữ, 700 cho SỐ trên màn chữ của TV.
+   Thêm 400 "phòng khi cần" là bắt mọi máy tải một bộ font không ai dùng.
+   700 phải là font thật: ép đậm một font chỉ có nét 300 thì trình duyệt tự bóp
+   nét, lên màn 75 inch là nhoè — đã vấp một lần với tên chủ đề trên TV. */
 @import "@fontsource/inter/300.css";
+@import "@fontsource/inter/700.css";
 html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09090b; color:#f4f4f5; font-family:system-ui,sans-serif; }
 * { box-sizing:border-box; }
 ::-webkit-scrollbar { width:5px; }
@@ -1010,31 +1013,70 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   background: rgba(255, 255, 255, 0.34);
 }
 
-.tv-chu-text {
+/**
+ * BA GẠCH ĐẦU DÒNG — cỡ chữ bằng SLOGAN (3.72cqw), không to hơn.
+ *
+ * Bản đầu để 6.2cqw cho "nổi", nhưng trên màn dựng đứng thì một câu chữ to
+ * chiếm gần nửa màn mà vẫn chỉ nói được một ý. Bằng cỡ slogan thì ba ý cùng nằm
+ * gọn, và hai khối chữ duy nhất trên TV cùng một cỡ nên nhìn là một thể.
+ */
+.tv-chu-ds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2.6cqh;
+  width: 100%;
+  max-width: 78cqw;
+}
+.tv-chu-dong {
+  position: relative;
+  padding-left: 3.4cqw;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 3.72cqw;
+  font-weight: 300;
+  line-height: 1.5;
+  /* Sáng hơn slogan (70%) vì đây là nội dung chính của màn lúc này, còn slogan
+     là câu phụ ở đáy. */
+  color: rgba(255, 255, 255, 0.9);
+  text-wrap: balance;
+  text-shadow: 0 0.1cqw 0.5cqw rgba(0, 0, 0, 0.5);
+}
+/* Dấu đầu dòng vẽ bằng CSS: ký tự "•" của Inter to và nặng hơn mức cần, lạc
+   tông với nét chữ mảnh của cả màn. */
+.tv-chu-dong::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 2.5cqh;
+  width: 1.9cqw;
+  height: 0.16cqh;
+  background: rgba(255, 255, 255, 0.45);
+}
+/* SỐ: to gấp 1,5 lần chữ và đậm thật (Inter 700 nhúng ở đầu file).
+   line-height 1 để dòng có số không bị giãn cao hơn mấy dòng kia. */
+.tv-chu-so {
+  font-size: 5.58cqw;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Câu trả lời đủ, đặt DƯỚI màn data làm chú giải cho mấy con số bên trên.
+   Nhỏ hơn cỡ slogan: con số mới là thứ khách cần nhìn. */
+.tv-chu-text-nho {
   margin: 0;
   font-family: "Inter", system-ui, sans-serif;
-  font-weight: 300;
-  /* To hơn slogan (3.72cqw) vì đây là nội dung chính của màn lúc này, không
-     phải câu phụ dưới đáy. Câu trả lời tối đa 20 chữ nên cỡ này vẫn đủ chỗ. */
-  font-size: 6.2cqw;
-  line-height: 1.38;
-  letter-spacing: 0.005em;
-  color: rgba(255, 255, 255, 0.95);
-  text-align: center;
-  text-wrap: balance;
-  max-width: 82cqw;
-  text-shadow: 0 0.2cqw 1cqw rgba(0, 0, 0, 0.55);
-}
-/* Câu dài (máy thỉnh thoảng trả lời hai vế) thì hạ cỡ chữ chứ KHÔNG cắt bớt:
-   chữ bị clip giữa chừng còn tệ hơn chữ nhỏ. Ngưỡng do App.tsx đếm. */
-.tv-chu-text.dai { font-size: 4.5cqw; line-height: 1.45; }
-/* Dưới màn DATA, câu trả lời chỉ còn là chú giải cho mấy con số bên trên —
-   để cỡ lớn thì hai khối tranh nhau, mà con số mới là thứ khách cần nhìn. */
-.tv-chu-text.nho {
   font-size: 3cqw;
+  font-weight: 300;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.78);
   max-width: 76cqw;
+  text-align: center;
+  text-shadow: 0 0.2cqw 1cqw rgba(0, 0, 0, 0.55);
 }
 
 /* ── MÀN DATA: nhãn + con số ──

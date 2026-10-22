@@ -24,7 +24,8 @@
     "gom:kien-thuc": "tsx scripts/gom-kien-thuc.mts",
     "tao:slogan": "tsx scripts/tao-slogan.mts",
     "test:dia-diem": "tsx scripts/test-dia-diem.mts",
-    "tao:tien-ich": "tsx scripts/tao-tien-ich.mts"
+    "tao:tien-ich": "tsx scripts/tao-tien-ich.mts",
+    "test:dong-tv": "tsx scripts/test-dong-tv.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.52.0",
