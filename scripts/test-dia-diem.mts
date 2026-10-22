@@ -11,6 +11,13 @@
 const HOI_DUONG = [
   /(?:cách|tới|đến|ra|đi)\s+(.{3,45}?)\s*(?:bao xa|xa không|bao nhiêu km|mấy km|bao lâu|mất bao)/i,
   /(?:gần|quanh|xung quanh)\s+(.{3,45}?)\s*(?:không|hông|hem)\s*\??$/i,
+  /**
+   * "<nơi chốn> gần nhất" — dạng cụt, không có từ dẫn lẫn đuôi hỏi.
+   *
+   * Thiếu mẫu này thì câu ngắn gọn nhất lại là câu máy không hiểu: user nói
+   * "chợ gần nhất" và không ra gì cả.
+   */
+  /^(?:cho\s+(?:tôi|em|anh|chị)\s+)?(?:xem|tìm|tra|chỉ)?\s*(.{2,45}?)\s+gần (?:nhất|đây nhất)/i,
 ];
 /** Gồm cả từ dẫn (tới, đến, đi...) vì câu hay có HAI từ dẫn lồng nhau:
  *  "ĐI TỪ ĐÂY TỚI Vincom Thủ Đức thì bao lâu" — bắt từ "đi" thì phần tên còn
@@ -44,6 +51,10 @@ const CA: [string, string | undefined][] = [
   // Hỏi theo LOẠI, không nêu tên — ban-do.ts sẽ tra ra chỗ gần nhất của loại đó
   ["gần đây có bệnh viện nào không", "bệnh viện"],
   ["quanh đây có siêu thị nào không", "siêu thị"],
+  // Dạng cụt — user nói đúng câu này và trước đó máy không hiểu
+  ["chợ gần nhất", "chợ"],
+  ["bệnh viện gần nhất ở đâu", "bệnh viện"],
+  ["cho tôi xem trường học gần nhất", "trường học"],
 
   // KHÔNG hỏi đường — phải im lặng
   ["hồ bơi ở đâu", undefined],

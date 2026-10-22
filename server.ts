@@ -1827,6 +1827,13 @@ const HOI_DUONG = [
   // "gần <nơi> không" — dạng này đuôi chỉ có mỗi chữ "không", nên phải tách
   // riêng: gộp "không" vào mẫu trên thì "đi tắm không" cũng thành tên nơi chốn.
   /(?:gần|quanh|xung quanh)\s+(.{3,45}?)\s*(?:không|hông|hem)\s*\??$/i,
+  /**
+   * "<nơi chốn> gần nhất" — dạng cụt, không có từ dẫn lẫn đuôi hỏi.
+   *
+   * Thiếu mẫu này thì câu ngắn gọn nhất lại là câu máy không hiểu: user nói
+   * "chợ gần nhất" và không ra gì cả.
+   */
+  /^(?:cho\s+(?:tôi|em|anh|chị)\s+)?(?:xem|tìm|tra|chỉ)?\s*(.{2,45}?)\s+gần (?:nhất|đây nhất)/i,
 ];
 /**
  * Chữ đệm bám hai đầu tên nơi chốn.
@@ -2244,6 +2251,14 @@ Khách hỏi dự án cách một nơi NGOÀI dự án bao xa, hoặc có gần 
 Tây". Máy tự tra đường rồi dựng một thẻ bản đồ cho sales.
 
 - Viết tên đầy đủ, có loại hình ("bệnh viện", "chợ", "trường") để tra cho đúng.
+- ĐỪNG TỰ ĐOÁN KHOẢNG CÁCH trong câu trả lời ("cách khoảng 3km"). Máy đo đường
+  đi thật rồi hiện lên thẻ bản đồ; bạn đoán một con số khác là hai chỗ trên cùng
+  màn hình đá nhau, mà sales thì đọc theo bạn. Nói "gần", "ngay cạnh" thì được.
+- Khách hỏi "X GẦN NHẤT" / "gần đây có X nào không" thì điền ĐÚNG LOẠI ("chợ",
+  "bệnh viện", "siêu thị"), ĐỪNG đoán tên một nơi cụ thể. Máy có sẵn danh sách
+  200 tiện ích quanh dự án, nó biết chỗ nào gần nhất — còn đoán tên thì sai:
+  hỏi "chợ gần nhất" mà đoán "Chợ Bình Tây" là chỉ sang một cái chợ cách 6 km
+  trong khi chợ Phú Định cách 600 m.
 - Để "" khi khách hỏi thứ BÊN TRONG dự án (hồ bơi, nhà mẫu, tầng 3) — mấy thứ đó
   đã có ảnh và có mô hình, không phải việc của bản đồ.
 - Để "" khi câu không hỏi khoảng cách.
@@ -3082,7 +3097,15 @@ async function startServer() {
 
           // Lọc tiếng đệm TRƯỚC khi báo "đang phân tích" — khỏi nháy màn hình
           // vì một câu mà đằng nào cũng không gọi API
-          if (isJunkUtterance(questionText)) {
+          /**
+           * Câu hỏi đường đi KHÔNG bị bộ lọc vu vơ cắt.
+           *
+           * Bộ lọc đòi câu phải có dạng hỏi, mà "chợ gần nhất" thì cụt lủn —
+           * user nói đúng câu đó và máy im re. Nó có tên nơi chốn là đủ coi như
+           * câu hỏi: việc trả lời lại không tốn một lượt API nào (tra trong danh
+           * sách 200 tiện ích sẵn có), nên cho qua chẳng mất gì.
+           */
+          if (isJunkUtterance(questionText) && !diaDiemTuCau(questionText)) {
             console.log(`[Bỏ qua] "${questionText.slice(0, 40)}" — không phải câu hỏi, không gọi API`);
             return;
           }
@@ -3244,7 +3267,21 @@ async function startServer() {
              * bản đồ ngay khi sales bấm thẻ, không phải chờ tra lại giữa lúc
              * khách đang nhìn. Tra một lần, dùng cả hai màn.
              */
-            the: await theBanDo(smart.diaDiemNgoai || diaDiemTuCau(questionText)),
+            /**
+             * Hỏi "X GẦN NHẤT" thì tin LUẬT CHỮ, không tin AI.
+             *
+             * AI đoán tên một nơi nổi tiếng: hỏi "chợ gần nhất" nó trả "Chợ Bình
+             * Tây" — cách 6,1 km, trong khi chợ Phú Định cách 600 m. Nó không
+             * có danh sách 200 tiện ích quanh dự án nên không thể biết chỗ nào
+             * gần nhất; luật chữ bóc ra đúng chữ "chợ" rồi máy tự tra là xong.
+             * Sửa lệnh thôi chưa đủ: đáp án cũ nằm trong bộ nhớ đệm vẫn trả về
+             * tên nó đã đoán.
+             */
+            the: await theBanDo(
+              /gần (?:nhất|đây)/i.test(questionText)
+                ? (diaDiemTuCau(questionText) || smart.diaDiemNgoai)
+                : (smart.diaDiemNgoai || diaDiemTuCau(questionText))
+            ),
             // Máy định chiếu ảnh mà không ra được ảnh nào → nói lý do. Còn "chỉ trả
             // lời bằng chữ" là chuyện bình thường (hỏi giá, hỏi diện tích), đừng báo.
             ghiChu: smart.ghiChu || (smart.showImages && answerOnly ? "Không tìm được ảnh cho câu này" : undefined),

@@ -129,26 +129,43 @@ function timQuanhDay(ten: string): DiaDiem | null {
   const tu = q.split(" ").filter(t => t.length >= 2 && !TU_CHUNG_NOI.test(t));
 
   /**
-   * Khớp TÊN: mọi từ đặc trưng của câu hỏi phải nằm trong tên.
-   * Danh sách đã xếp theo khoảng cách nên mục đầu tiên khớp là mục gần nhất.
+   * LOẠI mà câu hỏi nhắc tới, lấy nhãn DÀI NHẤT khớp được.
+   *
+   * Dài nhất vì tên loại lồng nhau: "bệnh viện Chợ Rẫy" chứa cả "bệnh viện" lẫn
+   * "chợ", mà loại đúng là bệnh viện.
    */
-  const theoTen = quanhDay.find(x => {
-    const k = khongDau(x.ten);
-    return tu.length ? tu.every(t => k.includes(t)) : k === q;
-  });
-  if (theoTen) return { ten: `${theoTen.ten} (${theoTen.loai})`, lat: theoTen.lat, lon: theoTen.lon };
+  const nhan = [...new Set(quanhDay.map(x => x.loai))]
+    .filter(l => q.includes(khongDau(l)))
+    .sort((a, b) => b.length - a.length)[0];
 
   /**
-   * Khớp LOẠI: "gần đây có bệnh viện nào không" → bệnh viện gần nhất.
-   * Chỉ nhận khi câu hỏi KHÔNG có từ đặc trưng nào ngoài tên loại — "bệnh viện
-   * Chợ Rẫy" thì phải ra đúng Chợ Rẫy chứ không phải bệnh viện gần nhất.
+   * Có nhắc loại thì CHỈ xét trong loại đó.
+   *
+   * Thiếu chốt này thì từ loại bị vứt đi cùng với mấy từ chung, và chỉ còn mấy
+   * từ riêng để so: "Chợ Bình Tây" còn ["binh","tay"] → khớp luôn "Nhà thờ Tin
+   * Lành Bình Tây" vì nhà thờ đó gần hơn. Bắt được đúng cảnh đó khi thử.
    */
-  const theoLoai = quanhDay.find(x => {
-    const l = khongDau(x.loai);
-    return q.includes(l) && tu.every(t => l.includes(t)) && !nhanSai(x);
-  });
-  if (theoLoai) return { ten: `${theoLoai.ten} (${theoLoai.loai} gần nhất)`, lat: theoLoai.lat, lon: theoLoai.lon };
+  const trongLoai = nhan
+    ? quanhDay.filter(x => x.loai === nhan && !nhanSai(x))
+    : quanhDay;
 
+  /**
+   * Khớp TÊN: mọi từ đặc trưng của câu hỏi phải nằm trong tên.
+   * Danh sách đã xếp theo quãng đường bộ nên mục đầu tiên khớp là mục gần nhất.
+   */
+  if (tu.length) {
+    const theoTen = trongLoai.find(x => tu.every(t => khongDau(x.ten).includes(t)));
+    if (theoTen) return { ten: `${theoTen.ten} (${theoTen.loai})`, lat: theoTen.lat, lon: theoTen.lon };
+    // Có tên riêng mà trong vùng không có → để Nominatim tra, đừng đưa bừa một
+    // chỗ cùng loại: khách hỏi Chợ Rẫy thì không thể đưa bệnh viện khác.
+    return null;
+  }
+
+  /** Không có từ riêng nào → khách hỏi theo LOẠI: đưa chỗ gần nhất của loại đó. */
+  if (nhan && trongLoai.length) {
+    const g = trongLoai[0];
+    return { ten: `${g.ten} (${g.loai} gần nhất)`, lat: g.lat, lon: g.lon };
+  }
   return null;
 }
 
