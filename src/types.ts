@@ -55,6 +55,27 @@ export interface TheBanDo {
   tuDauDen: { tu: [number, number]; den: [number, number] };
 }
 
+/**
+ * Thẻ CHỮ / SỐ LIỆU — câu hỏi có dữ liệu nhưng không có ảnh.
+ *
+ * Cũng là một thẻ thuộc một chủ đề, y như thẻ bản đồ: nó nằm trong lưới 9 ô,
+ * tự lên TV ngay sau khi hỏi, nhưng hỏi sang chủ đề khác thì nhường màn cho chủ
+ * đề mới — và vẫn còn đó trong lưới để sales bấm số gọi lại.
+ *
+ * Trước đây nó là một lớp phủ không thuộc về ai: lên rồi thì nằm lì trên TV.
+ */
+export interface TheChu {
+  loai: "chu";
+  /** Câu trả lời đủ — sales đọc câu này để kiểm trước khi nói */
+  chu: string;
+  /** Có số liệu thì TV dựng màn DATA thay cho màn chữ */
+  soLieu?: SoLieu[];
+  /** Chủ đề mà câu hỏi thuộc về, để ghi tên hàng trong lưới */
+  tenChuDe: string;
+}
+
+export type TheLuoi = TheBanDo | TheChu;
+
 export interface Analysis {
   topic: string;
   summary: string;

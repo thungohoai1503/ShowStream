@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDeepgram } from "./hooks/useDeepgram";
 import { useTopics } from "./hooks/useTopics";
-import type { Topic, Analysis, SoLieu, TheBanDo } from "./types";
+import type { Topic, Analysis, SoLieu, TheBanDo, TheChu, TheLuoi } from "./types";
 import { MAX_DISPLAY_IMAGES, NHIP_DOI_ANH, CAC_NHIP_DOI_ANH, KHOA_NHIP } from "../shared-config";
 import { LogoShowStream } from "./LogoShowStream";
 import { kenhMan, type KenhMan } from "./kenh-man";
@@ -124,7 +124,7 @@ const NHIP_DO_IM_LANG = 250;
  * Dùng dấu hai chấm vì tên file ảnh trên Windows không bao giờ chứa nó — không
  * có cách nào một tấm ảnh thật bị nhận nhầm thành thẻ.
  */
-const TIEN_TO_THE = "the:ban-do:";
+const TIEN_TO_THE = "the:";
 const laThe = (s: string) => s.startsWith(TIEN_TO_THE);
 
 /** Tối đa ba gạch đầu dòng trên màn chữ — quá ba là khách không đọc hết. */
@@ -393,6 +393,34 @@ export default function App() {
     const len = !a.outOfScope && !!a.answer && (so ? true : !!a.chuLenTv);
     setChuTv(len && !a.duyetTruoc ? a.answer! : null);
     setDataTv(len && !a.duyetTruoc ? so : null);
+
+    /**
+     * Và thêm nó vào LƯỚI thành một thẻ thuộc chủ đề, y như thẻ bản đồ.
+     *
+     * Trước đây chữ chỉ là một lớp phủ không thuộc về ai: lên rồi thì nằm trên TV
+     * cho tới khi có câu khác đủ điều kiện hoặc sales bấm phím — hỏi sang chủ đề
+     * mới mà chủ đề đó không ra ảnh là màn chữ cũ cứ thế treo.
+     *
+     * Thành thẻ thì nó có chỗ để quay về: chủ đề mới chiếm màn, còn thẻ vẫn nằm
+     * trong lưới, bấm số của ô đó là chữ lên lại.
+     */
+    if (!len) return;
+    const dauChu = `chu@${a.at}`;
+    if (theChuDaThemRef.current === dauChu) return;
+    theChuDaThemRef.current = dauChu;
+    /**
+     * Tên hàng phải KHÁC tên chủ đề, dù thẻ thuộc về chủ đề đó.
+     *
+     * themNhom coi tên hàng là danh tính: trùng tên thì nó gộp vào hàng cũ và
+     * thay sạch ảnh. Đặt đúng tên chủ đề ("Cosmo Gen 2") là thẻ chữ nuốt luôn
+     * hàng ba tấm ảnh Cosmo đang xem. Thêm chữ "Trả lời ·" để hai hàng đứng
+     * cạnh nhau mà không giẫm chân.
+     */
+    const tenChuDe = a.topic ? `Trả lời · ${a.topic}` : "Trả lời";
+    const khoaChu = `${TIEN_TO_THE}chu:${a.at}`;
+    const theChu: TheChu = { loai: "chu", chu: a.answer!, soLieu: so ?? undefined, tenChuDe };
+    setTheTrongLuoi(cu => ({ ...cu, [khoaChu]: theChu }));
+    setBang(cu => themNhom(cu, tenChuDe, [khoaChu]));
   }, [latestAnalysis, khongLai]);
 
   const matchedTopic = useMemo(() => {
@@ -791,7 +819,7 @@ export default function App() {
    * ảnh, nên băng chuyền (themNhom, truotNhom, phím số, +/-) chạy y như cũ,
    * không phải dựng thêm một hệ thứ hai chỉ để chứa một loại ô mới.
    */
-  const [theTrongLuoi, setTheTrongLuoi] = useState<Record<string, TheBanDo>>({});
+  const [theTrongLuoi, setTheTrongLuoi] = useState<Record<string, TheLuoi>>({});
   /** Bản đồ đang chiếu trên TV. null = không chiếu. */
   const [manBanDo, setManBanDo] = useState<TheBanDo | null>(null);
   const manBanDoRef = useRef<TheBanDo | null>(null);
@@ -833,6 +861,7 @@ export default function App() {
   }, []);
 
   const theDaThemRef = useRef("");
+  const theChuDaThemRef = useRef("");
   useEffect(() => {
     if (khongLai) return;
     const the = latestAnalysis?.the;
@@ -840,7 +869,7 @@ export default function App() {
     const dau = `${the.ten}@${latestAnalysis?.at}`;
     if (theDaThemRef.current === dau) return;   // cùng một lượt phân tích, đừng thêm hai lần
     theDaThemRef.current = dau;
-    const khoa = `${TIEN_TO_THE}${the.ten}`;
+    const khoa = `${TIEN_TO_THE}ban-do:${the.ten}`;
     setTheTrongLuoi(cu => ({ ...cu, [khoa]: the }));
     setBang(cu => themNhom(cu, `${the.tuDuAn} → ${the.ten.split(",")[0]}`, [khoa]));
   }, [latestAnalysis, khongLai]);
@@ -1127,10 +1156,17 @@ export default function App() {
    * Gỡ hết mấy lớp phủ khác (chữ, số liệu, mô hình 3D): TV chỉ có một màn, hai
    * thứ cùng phủ lên nhau thì khách thấy một mớ.
    */
-  const hienThe = useCallback((the: TheBanDo) => {
-    setChuTv(null); setDataTv(null); setMan3D(null);
-    setManBanDo(the);
-    showToast(`🗺 ${the.tuDuAn} → ${the.ten.split(",")[0]} · ${String(the.km).replace(".", ",")} km`);
+  const hienThe = useCallback((the: TheLuoi) => {
+    // Dọn sạch trước: TV chỉ có một màn, hai lớp phủ chồng nhau là khách thấy mớ
+    setChuTv(null); setDataTv(null); setMan3D(null); setManBanDo(null);
+    if (the.loai === "ban-do") {
+      setManBanDo(the);
+      showToast(`🗺 ${the.tuDuAn} → ${the.ten.split(",")[0]} · ${String(the.km).replace(".", ",")} km`);
+    } else {
+      setChuTv(the.chu);
+      setDataTv(the.soLieu?.length ? the.soLieu : null);
+      showToast(the.soLieu?.length ? "📊 Số liệu lên TV" : "📺 Chữ lên TV");
+    }
   }, [showToast]);
 
 
@@ -1946,18 +1982,33 @@ export default function App() {
                     setAutoSlide(false);
                   }}
                 >
-                  {/* Ô THẺ: không có ảnh, vẽ nội dung thẻ. Hiện mới chỉ có thẻ
-                      bản đồ; thêm loại thẻ khác thì rẽ nhánh ngay chỗ này. */}
-                  {theTrongLuoi[o.anh] ? (
-                    <span className="bc3-the">
-                      <span className="bc3-the-icon">🗺</span>
-                      <span className="bc3-the-km">
-                        {String(theTrongLuoi[o.anh].km).replace(".", ",")} km
+                  {/* Ô THẺ: không có ảnh, vẽ nội dung thẻ theo từng loại. */}
+                  {theTrongLuoi[o.anh] ? (() => {
+                    const t = theTrongLuoi[o.anh];
+                    return t.loai === "ban-do" ? (
+                      <span className="bc3-the">
+                        <span className="bc3-the-icon">🗺</span>
+                        <span className="bc3-the-km">{String(t.km).replace(".", ",")} km</span>
+                        <span className="bc3-the-den">{t.ten.split(",")[0]}</span>
+                        <span className="bc3-the-nhac">bấm để mở bản đồ</span>
                       </span>
-                      <span className="bc3-the-den">{theTrongLuoi[o.anh].ten.split(",")[0]}</span>
-                      <span className="bc3-the-nhac">bấm để mở bản đồ</span>
-                    </span>
-                  ) : (
+                    ) : (
+                      /* Thẻ CHỮ / SỐ LIỆU. Hiện con số đầu tiên cho dễ nhận ra từ
+                         xa; không có số thì hiện mấy chữ đầu của câu trả lời. */
+                      <span className="bc3-the the-chu">
+                        <span className="bc3-the-icon">{t.soLieu?.length ? "📊" : "📺"}</span>
+                        {t.soLieu?.length ? (
+                          <>
+                            <span className="bc3-the-km">{t.soLieu[0].giaTri}</span>
+                            <span className="bc3-the-den">{t.soLieu[0].nhan}</span>
+                          </>
+                        ) : (
+                          <span className="bc3-the-chu-tom">{t.chu}</span>
+                        )}
+                        <span className="bc3-the-nhac">bấm để đưa lên TV</span>
+                      </span>
+                    );
+                  })() : (
                   <>
                   {/* Ảnh CŨ của đúng ô này, giữ lại để mờ dần đi trước khi ảnh
                       mới hiện lên. Không giữ thì đổi chủ đề là ảnh thay ngay

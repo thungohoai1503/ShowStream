@@ -884,6 +884,24 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 }
 .bc3-the-nhac { font-size: 0.72cqw; opacity: 0.6; margin-top: 0.2cqw; }
 
+/* Thẻ CHỮ / SỐ LIỆU — khác màu thẻ bản đồ để sales liếc là biết loại nào. */
+.bc3-the.the-chu {
+  background: linear-gradient(160deg, rgba(167, 139, 250, 0.16), rgba(167, 139, 250, 0.05));
+  border-color: rgba(167, 139, 250, 0.35);
+  color: #ede9fe;
+}
+/* Câu trả lời tóm trong ô: ô bé nên cho tối đa ba dòng rồi cắt — đây chỉ là chỗ
+   để nhận ra thẻ, còn đọc đủ thì sales đọc ở cột giữa. */
+.bc3-the-chu-tom {
+  font-size: 0.8cqw;
+  line-height: 1.3;
+  opacity: 0.95;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .bc3-cho-duyet {
   border-left: 3px solid #f0ad4e;
   background: rgba(240, 173, 78, 0.14);
