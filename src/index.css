@@ -970,15 +970,19 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   white-space: nowrap;
 }
 
+/* Màn CHỮ / SỐ LIỆU: giấu luôn tấm ảnh SẮC NÉT, chỉ chừa ảnh nền đã mờ.
+   Để ảnh nét lại thì nó chiếm nguyên khoảng giữa màn và tranh chỗ với chữ —
+   mà lúc này ảnh chỉ còn vai trò làm nền cho chữ, không phải thứ khách nhìn. */
+.tv-root:has(.tv-chu) .tv-img { display: none; }
+
 .tv-chu {
-  /* Chỉ phủ đúng vùng ẢNH — tiêu đề chủ đề bên trên và logo bên dưới vẫn còn,
-     nên slide chữ nhìn vẫn là một màn của ShowStream chứ không phải tấm đen lạ
-     đắp lên. Cũng vì vậy mà dùng top/height thay cho inset:0. */
+  /* Phủ CẢ MÀN.
+     Bản trước chỉ phủ vùng ảnh, chừa tiêu đề trên và dải ảnh dưới — nhìn ra ngay
+     là hai thứ của chủ đề cũ còn sót: tên "Cosmo Gen 2 · Tầng 1 · phòng khách"
+     nằm ngay trên một câu nói về pháp lý, và một dải ảnh chưa làm tối ở đáy.
+     Màn chữ chỉ để lại đúng ảnh nền đã làm mờ, không gì khác. */
   position: absolute;
-  top: var(--tv-top, 0);
-  left: 0;
-  right: 0;
-  height: var(--tv-img-h, 80cqh);
+  inset: 0;
   z-index: 6;
   display: flex;
   flex-direction: column;
@@ -988,30 +992,21 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   padding: 0 9cqw;
   /* Tối ở hai đầu, nhạt hơn ở giữa: chữ nằm đúng chỗ nền nhạt nhất nên nét chữ
      mảnh 300 vẫn đọc được từ xa, mà ảnh phía sau không bị bịt kín thành ô đen. */
+  /* Nhẹ tay hơn hẳn bản trước (0,60–0,82).
+     Hồi lớp phủ chỉ che vùng ảnh thì bên dưới là tấm ảnh SẮC NÉT sáng nguyên,
+     cần phủ đậm mới đọc được chữ. Nay phủ cả màn, tức phủ lên ảnh nền vốn đã bị
+     hạ sáng còn 35% — giữ nguyên độ đậm cũ thì màn đen kịt, mất luôn cái nền mà
+     màn chữ cần giữ lại. */
   background: linear-gradient(
     180deg,
-    rgba(0, 0, 0, 0.80) 0%,
-    rgba(0, 0, 0, 0.60) 42%,
-    rgba(0, 0, 0, 0.60) 58%,
-    rgba(0, 0, 0, 0.82) 100%
+    rgba(0, 0, 0, 0.45) 0%,
+    rgba(0, 0, 0, 0.25) 42%,
+    rgba(0, 0, 0, 0.25) 58%,
+    rgba(0, 0, 0, 0.48) 100%
   );
-  backdrop-filter: blur(1.8cqw) saturate(0.85);
+  /* Ảnh nền đã mờ sẵn 0.9cqw nên chỉ làm mờ thêm chút cho ảnh sắc nét phía dưới */
+  backdrop-filter: blur(1cqw) saturate(0.9);
   animation: tvChuHien 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-}
-/* Đuôi mờ dần xuống dải logo. Không có nó, mép dưới lớp phủ thành một đường
-   kẻ ngang thẳng băng giữa màn — nhìn ra ngay là hai lớp dán chồng. */
-.tv-chu::after {
-  content: "";
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  height: 5cqh;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0));
-  -webkit-backdrop-filter: blur(1.2cqw);
-  backdrop-filter: blur(1.2cqw);
-  -webkit-mask-image: linear-gradient(180deg, #000, transparent);
-  mask-image: linear-gradient(180deg, #000, transparent);
 }
 @keyframes tvChuHien {
   from { opacity: 0; transform: translateY(1.4cqh); }

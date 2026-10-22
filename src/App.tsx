@@ -1514,7 +1514,24 @@ export default function App() {
   }, [activeTopic, tvMode, slideIdx, goToSlide, showToast, bang, oAnh, co3D, theTrongLuoi, hienThe, veVoiAnh,
       dg.listening, dg.startListening, dg.stopListening]);
 
-  const currentImage = displayTopic?.images[slideIdx];
+  /**
+   * Ảnh đang chiếu — BỎ QUA ô thẻ.
+   *
+   * Ô thẻ (bản đồ, chữ, số liệu) không phải ảnh: chỗ chứa đường dẫn của nó mang
+   * một mã đánh dấu. Lấy thẳng theo chỉ số thì màn chiếu đi tải
+   * "/images/the:chu:1792661349928" → 404 → TV đen thui phía sau lớp chữ. Bắt
+   * được đúng cảnh đó khi lớp phủ chuyển sang mờ nhẹ: trước đây phủ đậm nên cái
+   * nền hỏng bị che mất, không ai thấy.
+   *
+   * Thẻ thì lấy ảnh THẬT gần nhất trong băng làm nền — đúng thứ màn chữ cần:
+   * ảnh của chủ đề vừa xem.
+   */
+  const anhThat = (ds: string[] | undefined, i: number) => {
+    const d = ds?.[i];
+    if (d && !laThe(d)) return d;
+    return ds?.find(x => !laThe(x));
+  };
+  const currentImage = anhThat(displayTopic?.images, slideIdx);
 
   // Bảng tra "file ảnh → chủ đề", ưu tiên chủ đề cụ thể nhất chứa ảnh đó.
   // Cần vì bộ ảnh so sánh trải nhiều mẫu: tiêu đề, mô tả và tài liệu đều phải
@@ -1548,7 +1565,7 @@ export default function App() {
       })
       .catch(() => setTopicKnowledge([]));
   }, [knowledgePath]);
-  const prevImage = prevSlideIdx >= 0 ? displayTopic?.images[prevSlideIdx] : null;
+  const prevImage = prevSlideIdx >= 0 ? anhThat(displayTopic?.images, prevSlideIdx) : null;
 
   // TV layout: compute image position + margins based on actual image dimensions
   const [tvLayout, setTvLayout] = useState({ top: 0, imgH: 0, bottom: 0 });
@@ -1784,8 +1801,13 @@ export default function App() {
             Ảnh đứng lấp gần hết chiều cao thì tvLayout.top = 0, trước đây tiêu đề
             biến mất hẳn. Nhưng khi so sánh hai mẫu, đây chính là thứ để khách biết
             đang nhìn Cosmo hay Fusion — nên hết chỗ thì in mờ lên góc trên của ảnh,
-            màu chữ đảo theo nền sáng/tối để lúc nào cũng đọc được. */}
-        {activeTopic && currentTopicName && (
+            màu chữ đảo theo nền sáng/tối để lúc nào cũng đọc được.
+
+            ẨN khi đang chiếu màn CHỮ / SỐ LIỆU: lúc đó ảnh chỉ còn là nền mờ, mà
+            tiêu đề nằm trên lại là tên chủ đề CŨ — khách đọc "Cosmo Gen 2 · Tầng 1
+            · phòng khách" ngay phía trên một câu nói về pháp lý thì tưởng hai thứ
+            dính nhau. Màn chữ chỉ để lại đúng cái nền, không gì khác. */}
+        {activeTopic && currentTopicName && !chuTv && (
           <div
             className={
               tvLayout.top > 10
