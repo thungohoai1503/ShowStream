@@ -975,6 +975,11 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
    mà lúc này ảnh chỉ còn vai trò làm nền cho chữ, không phải thứ khách nhìn. */
 .tv-root:has(.tv-chu) .tv-img { display: none; }
 
+/* Logo NẰM TRÊN lớp phủ, không bị làm mờ theo.
+   Lớp phủ che cả màn nên mặc định logo chìm xuống dưới và xỉn đi cùng cái nền —
+   mà nó là dấu của mình, không phải thứ của chủ đề cũ cần giấu. */
+.tv-root:has(.tv-chu) .tv-bottom-area { z-index: 8; }
+
 .tv-chu {
   /* Phủ CẢ MÀN.
      Bản trước chỉ phủ vùng ảnh, chừa tiêu đề trên và dải ảnh dưới — nhìn ra ngay
