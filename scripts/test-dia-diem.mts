@@ -10,13 +10,13 @@
  */
 const HOI_DUONG = [
   /(?:cách|tới|đến|ra|đi)\s+(.{3,45}?)\s*(?:bao xa|xa không|bao nhiêu km|mấy km|bao lâu|mất bao)/i,
-  /gần\s+(.{3,45}?)\s*(?:không|hông|hem)\s*\??$/i,
+  /(?:gần|quanh|xung quanh)\s+(.{3,45}?)\s*(?:không|hông|hem)\s*\??$/i,
 ];
 /** Gồm cả từ dẫn (tới, đến, đi...) vì câu hay có HAI từ dẫn lồng nhau:
  *  "ĐI TỪ ĐÂY TỚI Vincom Thủ Đức thì bao lâu" — bắt từ "đi" thì phần tên còn
  *  dính "tới" ở đầu. */
-const DEM_DAU = /^(đây|dự án|chỗ|cái|bên|khu|từ|ở|tại|tới|đến|ra|đi|cách)\s+/i;
-const DEM_DUOI = /\s+(là|thì|rồi|đó|ấy|này|nhỉ|nha|vậy|có|khoảng|chừng|độ|cỡ|tầm)$/i;
+const DEM_DAU = /^(đây|dự án|chỗ|cái|bên|khu|từ|ở|tại|tới|đến|ra|đi|cách|có|còn)\s+/i;
+const DEM_DUOI = /\s+(là|thì|rồi|đó|ấy|này|nhỉ|nha|vậy|có|khoảng|chừng|độ|cỡ|tầm|nào|gì|nữa)$/i;
 function diaDiemTuCau(cau: string): string | undefined {
   const m = HOI_DUONG.map(r => cau.match(r)).find(Boolean);
   if (!m) return undefined;
@@ -41,6 +41,9 @@ const CA: [string, string | undefined][] = [
   ["dự án cách Aeon Mall Bình Tân là bao xa", "Aeon Mall Bình Tân"],
   ["cách chợ Bình Điền khoảng bao nhiêu km", "chợ Bình Điền"],
   ["đi từ đây tới Vincom Thủ Đức thì bao lâu", "Vincom Thủ Đức"],
+  // Hỏi theo LOẠI, không nêu tên — ban-do.ts sẽ tra ra chỗ gần nhất của loại đó
+  ["gần đây có bệnh viện nào không", "bệnh viện"],
+  ["quanh đây có siêu thị nào không", "siêu thị"],
 
   // KHÔNG hỏi đường — phải im lặng
   ["hồ bơi ở đâu", undefined],

@@ -1,0 +1,1610 @@
+{
+ "tam": [
+  10.7168642,
+  106.6258822
+ ],
+ "banKinh": 5000,
+ "luc": "2026-10-22T07:14:44.954Z",
+ "ds": [
+  {
+   "ten": "Đình Đông Phú",
+   "loai": "nơi thờ tự",
+   "lat": 10.7167147,
+   "lon": 106.6257154,
+   "xa": 0,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Bình Đông",
+   "loai": "trường học",
+   "lat": 10.7172007,
+   "lon": 106.625935,
+   "xa": 0.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Nguyễn Công Trứ",
+   "loai": "trường học",
+   "lat": 10.7181393,
+   "lon": 106.6247274,
+   "xa": 0.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chùa Sùng Chính",
+   "loai": "nơi thờ tự",
+   "lat": 10.7183837,
+   "lon": 106.6236992,
+   "xa": 0.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chùa Định Lâm",
+   "loai": "nơi thờ tự",
+   "lat": 10.7132627,
+   "lon": 106.6243045,
+   "xa": 0.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ Phú Định",
+   "loai": "chợ",
+   "lat": 10.7198025,
+   "lon": 106.6232129,
+   "xa": 0.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chùa Giác Linh",
+   "loai": "nơi thờ tự",
+   "lat": 10.712775,
+   "lon": 106.6236886,
+   "xa": 0.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công An Phường 16 Quận 8",
+   "loai": "công an",
+   "lat": 10.7124607,
+   "lon": 106.6239147,
+   "xa": 0.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà Thuốc Thiên Trang",
+   "loai": "nhà thuốc",
+   "lat": 10.7215376,
+   "lon": 106.6284587,
+   "xa": 0.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông Chuyên năng khiếu TDTT Nguyễn Thị Định",
+   "loai": "trường học",
+   "lat": 10.7238592,
+   "lon": 106.6218004,
+   "xa": 1.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung Học Phổ Thông Nguyễn Thị Định",
+   "loai": "trường học",
+   "lat": 10.7249371,
+   "lon": 106.6220847,
+   "xa": 1.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Bình Tân",
+   "loai": "trường học",
+   "lat": 10.7220559,
+   "lon": 106.6158638,
+   "xa": 1.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Sacombank",
+   "loai": "ngân hàng",
+   "lat": 10.7276953,
+   "lon": 106.6201554,
+   "xa": 1.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Castrol",
+   "loai": "cây xăng",
+   "lat": 10.7109813,
+   "lon": 106.6178248,
+   "xa": 1.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Comeco",
+   "loai": "cây xăng",
+   "lat": 10.7123487,
+   "lon": 106.6175397,
+   "xa": 1.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ Kiến Đức 2",
+   "loai": "chợ",
+   "lat": 10.7288181,
+   "lon": 106.6198563,
+   "xa": 1.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Đình Hòa Lục",
+   "loai": "nơi thờ tự",
+   "lat": 10.7321674,
+   "lon": 106.6324077,
+   "xa": 2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chùa Viên Giác",
+   "loai": "nơi thờ tự",
+   "lat": 10.7134648,
+   "lon": 106.6164215,
+   "xa": 2.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà Thuốc Tây Phúc Hanh",
+   "loai": "nhà thuốc",
+   "lat": 10.7314053,
+   "lon": 106.6207063,
+   "xa": 2.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường liên cấp quốc tế Royal School",
+   "loai": "trường học",
+   "lat": 10.7267028,
+   "lon": 106.6156162,
+   "xa": 2.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Lê Tấn Bê",
+   "loai": "trường học",
+   "lat": 10.7273486,
+   "lon": 106.6143158,
+   "xa": 2.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Hoàng Anh",
+   "loai": "mầm non",
+   "lat": 10.727054,
+   "lon": 106.6138255,
+   "xa": 2.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà Thuốc Tây Quàng Hòa",
+   "loai": "bệnh viện",
+   "lat": 10.7353073,
+   "lon": 106.6212215,
+   "xa": 2.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Lê Công Phép",
+   "loai": "trường học",
+   "lat": 10.7376635,
+   "lon": 106.6212706,
+   "xa": 2.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "WinMart",
+   "loai": "siêu thị",
+   "lat": 10.7321198,
+   "lon": 106.6158396,
+   "xa": 2.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công viên Chung cư Lý Chiêu Hoàng",
+   "loai": "công viên",
+   "lat": 10.736477,
+   "lon": 106.6189449,
+   "xa": 3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Hotel Chi Minh",
+   "loai": "hotel",
+   "lat": 10.7389076,
+   "lon": 106.622062,
+   "xa": 3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Cây xăng Hồng Quế",
+   "loai": "cây xăng",
+   "lat": 10.7229953,
+   "lon": 106.6135981,
+   "xa": 3.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Hoa Đào",
+   "loai": "mầm non",
+   "lat": 10.7376034,
+   "lon": 106.6207293,
+   "xa": 3.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông Bình Phú",
+   "loai": "trường học",
+   "lat": 10.7354988,
+   "lon": 106.6275544,
+   "xa": 3.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ An Dương Vương",
+   "loai": "chợ",
+   "lat": 10.7419252,
+   "lon": 106.6222988,
+   "xa": 3.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Đình Mỹ Thuận",
+   "loai": "nơi thờ tự",
+   "lat": 10.7352049,
+   "lon": 106.6224441,
+   "xa": 3.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông An Lạc",
+   "loai": "trường học",
+   "lat": 10.7315151,
+   "lon": 106.6121963,
+   "xa": 3.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà chờ Phương Trang",
+   "loai": "bến xe",
+   "lat": 10.7407578,
+   "lon": 106.6201054,
+   "xa": 3.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Pharmacity",
+   "loai": "nhà thuốc",
+   "lat": 10.7419923,
+   "lon": 106.623588,
+   "xa": 3.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Nguyễn Thái Bình",
+   "loai": "trường học",
+   "lat": 10.7364349,
+   "lon": 106.6278183,
+   "xa": 3.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Phú Định",
+   "loai": "trường học",
+   "lat": 10.7358889,
+   "lon": 106.6328817,
+   "xa": 3.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Hưng Minh Tự",
+   "loai": "nơi thờ tự",
+   "lat": 10.7363283,
+   "lon": 106.6312673,
+   "xa": 3.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Phạm Văn Chí - Cơ sở 2",
+   "loai": "trường học",
+   "lat": 10.7369366,
+   "lon": 106.6352143,
+   "xa": 3.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Đình Bình Hòa",
+   "loai": "nơi thờ tự",
+   "lat": 10.7377786,
+   "lon": 106.6352405,
+   "xa": 3.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Thảo Đường Thiền tự",
+   "loai": "nơi thờ tự",
+   "lat": 10.7405388,
+   "lon": 106.6282388,
+   "xa": 3.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Rạng Đông 11A",
+   "loai": "mầm non",
+   "lat": 10.7436801,
+   "lon": 106.6251898,
+   "xa": 3.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Đình Phú Định",
+   "loai": "nơi thờ tự",
+   "lat": 10.7352846,
+   "lon": 106.6310326,
+   "xa": 4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học An Lạc 1",
+   "loai": "trường học",
+   "lat": 10.72869,
+   "lon": 106.6100131,
+   "xa": 4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nam Phuc",
+   "loai": "cây xăng",
+   "lat": 10.7358,
+   "lon": 106.6140603,
+   "xa": 4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công viên Lò Gốm",
+   "loai": "công viên",
+   "lat": 10.7401542,
+   "lon": 106.6341862,
+   "xa": 4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Phú Định",
+   "loai": "trường học",
+   "lat": 10.7378177,
+   "lon": 106.6302738,
+   "xa": 4.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Mầm non Rạng đông 10",
+   "loai": "mầm non",
+   "lat": 10.7387957,
+   "lon": 106.6310889,
+   "xa": 4.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chùa Hồng Thanh",
+   "loai": "nơi thờ tự",
+   "lat": 10.7374838,
+   "lon": 106.6356273,
+   "xa": 4.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Thiên",
+   "loai": "bách hoá",
+   "lat": 10.7392566,
+   "lon": 106.6313666,
+   "xa": 4.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Phú lâm",
+   "loai": "bách hoá",
+   "lat": 10.7397357,
+   "lon": 106.6319375,
+   "xa": 4.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Đình An Lạc",
+   "loai": "nơi thờ tự",
+   "lat": 10.7282612,
+   "lon": 106.6038294,
+   "xa": 4.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Hùng Vương",
+   "loai": "trường học",
+   "lat": 10.7392943,
+   "lon": 106.6363525,
+   "xa": 4.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Tin An",
+   "loai": "cây xăng",
+   "lat": 10.7446164,
+   "lon": 106.6220724,
+   "xa": 4.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ Hồ Trọng Quý",
+   "loai": "chợ",
+   "lat": 10.7401689,
+   "lon": 106.6321336,
+   "xa": 4.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Rạng Đông 8",
+   "loai": "mầm non",
+   "lat": 10.7414451,
+   "lon": 106.6353786,
+   "xa": 4.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Phù Đổng",
+   "loai": "trường học",
+   "lat": 10.7438101,
+   "lon": 106.6295109,
+   "xa": 4.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "PV Oil",
+   "loai": "cây xăng",
+   "lat": 10.7362127,
+   "lon": 106.6136197,
+   "xa": 4.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trạm Xăng Dầu Số 22",
+   "loai": "cây xăng",
+   "lat": 10.7381045,
+   "lon": 106.6149062,
+   "xa": 4.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Văn Thân",
+   "loai": "trường học",
+   "lat": 10.7400793,
+   "lon": 106.6375795,
+   "xa": 4.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhi",
+   "loai": "bách hoá",
+   "lat": 10.7444383,
+   "lon": 106.6289402,
+   "xa": 4.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Rạng Đông",
+   "loai": "mầm non",
+   "lat": 10.744347,
+   "lon": 106.6296399,
+   "xa": 4.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chùa Diệu Pháp",
+   "loai": "nơi thờ tự",
+   "lat": 10.7451304,
+   "lon": 106.6276149,
+   "xa": 4.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Bưu Điện Việt Nam",
+   "loai": "bưu điện",
+   "lat": 10.7462339,
+   "lon": 106.628018,
+   "xa": 4.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Cao đẳng Giao thông vận tải Trung ương VI",
+   "loai": "cao đẳng",
+   "lat": 10.7475288,
+   "lon": 106.626684,
+   "xa": 4.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Đinh Công Tráng",
+   "loai": "trường học",
+   "lat": 10.7203852,
+   "lon": 106.6029211,
+   "xa": 4.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công viên Bình Phú",
+   "loai": "công viên",
+   "lat": 10.7426559,
+   "lon": 106.632167,
+   "xa": 4.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Phạm Văn Chí",
+   "loai": "trường học",
+   "lat": 10.740969,
+   "lon": 106.6390971,
+   "xa": 4.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Saigon Petro",
+   "loai": "cây xăng",
+   "lat": 10.7442777,
+   "lon": 106.6224859,
+   "xa": 4.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công viên Phú Lâm",
+   "loai": "công viên",
+   "lat": 10.7480109,
+   "lon": 106.6253245,
+   "xa": 4.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Hồ bơi Phú Lâm",
+   "loai": "hồ bơi",
+   "lat": 10.7484398,
+   "lon": 106.6277815,
+   "xa": 4.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Phân hiệu Trường Cao đẳng Nông nghiệp Nam Bộ tại Thành phố Hồ Chí Minh",
+   "loai": "cao đẳng",
+   "lat": 10.7483782,
+   "lon": 106.6227306,
+   "xa": 4.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông Hàm Nghi",
+   "loai": "trường học",
+   "lat": 10.7211554,
+   "lon": 106.6027699,
+   "xa": 4.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Bệnh viện Triều An",
+   "loai": "bệnh viện",
+   "lat": 10.7391983,
+   "lon": 106.6171202,
+   "xa": 4.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà thờ Bình Phước",
+   "loai": "nơi thờ tự",
+   "lat": 10.7408537,
+   "lon": 106.6388563,
+   "xa": 4.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Nhật Tảo",
+   "loai": "trường học",
+   "lat": 10.741447,
+   "lon": 106.6388555,
+   "xa": 4.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Kokomart",
+   "loai": "siêu thị",
+   "lat": 10.7482897,
+   "lon": 106.6200153,
+   "xa": 4.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học An Lạc 3",
+   "loai": "trường học",
+   "lat": 10.7388262,
+   "lon": 106.6130455,
+   "xa": 4.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Siêu thị MM Mega Market Bình Phú",
+   "loai": "siêu thị",
+   "lat": 10.7423793,
+   "lon": 106.6312082,
+   "xa": 4.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Lam Sơn",
+   "loai": "trường học",
+   "lat": 10.7464641,
+   "lon": 106.6304529,
+   "xa": 4.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Phòng Khám Chuyên Khoa Tai-Mũi-Họng",
+   "loai": "phòng khám",
+   "lat": 10.7468043,
+   "lon": 106.6304042,
+   "xa": 4.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Giaohangtietkiem",
+   "loai": "bưu điện",
+   "lat": 10.7479693,
+   "lon": 106.6198458,
+   "xa": 4.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà Thuốc Quanh Minh",
+   "loai": "nhà thuốc",
+   "lat": 10.7482923,
+   "lon": 106.6196829,
+   "xa": 4.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà Thuốc Lê Quang",
+   "loai": "nhà thuốc",
+   "lat": 10.7482916,
+   "lon": 106.6189284,
+   "xa": 4.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "K22",
+   "loai": "cây xăng",
+   "lat": 10.7381954,
+   "lon": 106.6146868,
+   "xa": 4.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ An Lạc",
+   "loai": "chợ",
+   "lat": 10.7418176,
+   "lon": 106.6201119,
+   "xa": 4.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Cao đẳng Kinh tế - Kỹ thuật Thành phố Hồ Chí Minh",
+   "loai": "cao đẳng",
+   "lat": 10.7438512,
+   "lon": 106.6340411,
+   "xa": 4.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà Thuốc Long Châu",
+   "loai": "nhà thuốc",
+   "lat": 10.7469348,
+   "lon": 106.6309604,
+   "xa": 4.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "STS",
+   "loai": "cây xăng",
+   "lat": 10.74726,
+   "lon": 106.6313137,
+   "xa": 4.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Lam Sơn",
+   "loai": "trường học",
+   "lat": 10.7476732,
+   "lon": 106.6300708,
+   "xa": 4.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Hotel Minh Quân",
+   "loai": "hotel",
+   "lat": 10.7479955,
+   "lon": 106.6183557,
+   "xa": 4.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Khách Sạn Minh Quân",
+   "loai": "hotel",
+   "lat": 10.7482837,
+   "lon": 106.6183387,
+   "xa": 4.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Siêu Thị 7Map",
+   "loai": "siêu thị",
+   "lat": 10.7405361,
+   "lon": 106.6173551,
+   "xa": 4.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Đội Cảnh sát giao thông An Lạc",
+   "loai": "công an",
+   "lat": 10.7204812,
+   "lon": 106.5998073,
+   "xa": 4.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Petrolimex",
+   "loai": "cây xăng",
+   "lat": 10.7427588,
+   "lon": 106.620651,
+   "xa": 4.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà thi đấu Quận 6",
+   "loai": "sân vận động",
+   "lat": 10.7439378,
+   "lon": 106.6331414,
+   "xa": 4.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chùa Giác Phước",
+   "loai": "nơi thờ tự",
+   "lat": 10.7322223,
+   "lon": 106.6011969,
+   "xa": 4.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Rạng Đông 7",
+   "loai": "mầm non",
+   "lat": 10.741449,
+   "lon": 106.6426259,
+   "xa": 4.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Bệnh viện Đa khoa Bình Phú",
+   "loai": "bệnh viện",
+   "lat": 10.7465336,
+   "lon": 106.6345704,
+   "xa": 4.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà thờ Tin Lành Phú Lâm",
+   "loai": "nơi thờ tự",
+   "lat": 10.7477101,
+   "lon": 106.6325754,
+   "xa": 4.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Phòng Khám Đông Y Nguyễn Koha",
+   "loai": "phòng khám",
+   "lat": 10.7483119,
+   "lon": 106.6178532,
+   "xa": 4.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà Thuốc Pharmacity",
+   "loai": "nhà thuốc",
+   "lat": 10.7485585,
+   "lon": 106.6183713,
+   "xa": 4.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công An Phường 12 Quận 6",
+   "loai": "công an",
+   "lat": 10.7507286,
+   "lon": 106.630413,
+   "xa": 4.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Bến xe Miền Tây",
+   "loai": "bến xe",
+   "lat": 10.7400828,
+   "lon": 106.6191788,
+   "xa": 4.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Cầu lông Tên Lửa",
+   "loai": "sân thể thao",
+   "lat": 10.7396996,
+   "lon": 106.6133756,
+   "xa": 4.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công An Quận Bình Tân",
+   "loai": "công an",
+   "lat": 10.7305965,
+   "lon": 106.6020235,
+   "xa": 4.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Nguyễn Văn Luông",
+   "loai": "trường học",
+   "lat": 10.7438433,
+   "lon": 106.6366645,
+   "xa": 4.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Tịnh xá Giác Thông",
+   "loai": "nơi thờ tự",
+   "lat": 10.7410731,
+   "lon": 106.6426364,
+   "xa": 4.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chùa Thiên Đức",
+   "loai": "nơi thờ tự",
+   "lat": 10.7435407,
+   "lon": 106.6411478,
+   "xa": 4.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trạm Y tế phường 8",
+   "loai": "phòng khám",
+   "lat": 10.7442701,
+   "lon": 106.6401487,
+   "xa": 4.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Rạng Đông 3",
+   "loai": "mầm non",
+   "lat": 10.74278,
+   "lon": 106.6436422,
+   "xa": 4.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Phú Lâm 2",
+   "loai": "nhà thuốc",
+   "lat": 10.7483184,
+   "lon": 106.6170021,
+   "xa": 4.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà Thuốc Tây Thịnh Phát 5",
+   "loai": "nhà thuốc",
+   "lat": 10.7483252,
+   "lon": 106.6165518,
+   "xa": 4.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Kingfoodmart",
+   "loai": "siêu thị",
+   "lat": 10.7483206,
+   "lon": 106.6161996,
+   "xa": 4.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Him Lam",
+   "loai": "trường học",
+   "lat": 10.7526925,
+   "lon": 106.6250676,
+   "xa": 4.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Tịnh thất Viên Quang",
+   "loai": "nơi thờ tự",
+   "lat": 10.7398224,
+   "lon": 106.6410689,
+   "xa": 5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chùa Huệ Nghiêm",
+   "loai": "nơi thờ tự",
+   "lat": 10.7428051,
+   "lon": 106.616199,
+   "xa": 5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Thánh đường Jamia Al Sa'adah",
+   "loai": "nơi thờ tự",
+   "lat": 10.7404783,
+   "lon": 106.6426019,
+   "xa": 5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ Bình Trị Đông B",
+   "loai": "chợ",
+   "lat": 10.738334,
+   "lon": 106.6051369,
+   "xa": 5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Kim Đồng",
+   "loai": "trường học",
+   "lat": 10.7407147,
+   "lon": 106.6441176,
+   "xa": 5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chùa Nam Tông",
+   "loai": "nơi thờ tự",
+   "lat": 10.7455409,
+   "lon": 106.617177,
+   "xa": 5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Phú Định 1",
+   "loai": "nhà thuốc",
+   "lat": 10.7478433,
+   "lon": 106.6345987,
+   "xa": 5,
+   "theoDuong": true
+  },
+  {
+   "ten": "BIDV",
+   "loai": "ngân hàng",
+   "lat": 10.7483171,
+   "lon": 106.6154339,
+   "xa": 5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Đình Nghi Hòa",
+   "loai": "nơi thờ tự",
+   "lat": 10.7557181,
+   "lon": 106.6242848,
+   "xa": 5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Vikki Bank",
+   "loai": "ngân hàng",
+   "lat": 10.738737,
+   "lon": 106.6152589,
+   "xa": 5.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Eximbank",
+   "loai": "ngân hàng",
+   "lat": 10.7388793,
+   "lon": 106.615338,
+   "xa": 5.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trung Tâm Tiếng Anh Yola",
+   "loai": "trường học",
+   "lat": 10.7440495,
+   "lon": 106.6122495,
+   "xa": 5.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chùa Pháp Hải",
+   "loai": "nơi thờ tự",
+   "lat": 10.7420266,
+   "lon": 106.6442306,
+   "xa": 5.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà Thuốc Tây Tây Đô",
+   "loai": "nhà thuốc",
+   "lat": 10.7476089,
+   "lon": 106.6336813,
+   "xa": 5.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "BAOVIET Bank",
+   "loai": "ngân hàng",
+   "lat": 10.7476687,
+   "lon": 106.6339224,
+   "xa": 5.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chùa Quang Minh",
+   "loai": "nơi thờ tự",
+   "lat": 10.718348,
+   "lon": 106.5986219,
+   "xa": 5.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Đình thần Hưng Nhơn",
+   "loai": "nơi thờ tự",
+   "lat": 10.7125119,
+   "lon": 106.597335,
+   "xa": 5.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Lương Thế Vinh",
+   "loai": "trường học",
+   "lat": 10.746408,
+   "lon": 106.6162566,
+   "xa": 5.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Khách Sạn Tám Tín",
+   "loai": "hotel",
+   "lat": 10.7449587,
+   "lon": 106.6116788,
+   "xa": 5.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Nguyễn Văn Luông",
+   "loai": "trường học",
+   "lat": 10.7473849,
+   "lon": 106.63721,
+   "xa": 5.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "University of Green",
+   "loai": "trường học",
+   "lat": 10.7441909,
+   "lon": 106.6442522,
+   "xa": 5.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Thổ Công Miếu",
+   "loai": "nơi thờ tự",
+   "lat": 10.7429505,
+   "lon": 106.6465312,
+   "xa": 5.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông Quốc Trí",
+   "loai": "trường học",
+   "lat": 10.7497039,
+   "lon": 106.6352856,
+   "xa": 5.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Ngoại Ngữ Thần Đồng",
+   "loai": "trường học",
+   "lat": 10.7527587,
+   "lon": 106.6330513,
+   "xa": 5.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học An Lạc 2",
+   "loai": "trường học",
+   "lat": 10.7537836,
+   "lon": 106.6207957,
+   "xa": 5.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chùa Thiền Lâm",
+   "loai": "nơi thờ tự",
+   "lat": 10.7536049,
+   "lon": 106.6317916,
+   "xa": 5.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Miếu Da Sà",
+   "loai": "nơi thờ tự",
+   "lat": 10.7571953,
+   "lon": 106.6249619,
+   "xa": 5.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Hương Sen",
+   "loai": "mầm non",
+   "lat": 10.7462986,
+   "lon": 106.6136221,
+   "xa": 5.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông Nguyễn Tất Thành",
+   "loai": "trường học",
+   "lat": 10.747166,
+   "lon": 106.6361592,
+   "xa": 5.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà Thuốc Minh Anh",
+   "loai": "nhà thuốc",
+   "lat": 10.7466914,
+   "lon": 106.6429498,
+   "xa": 5.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Bình Tiên",
+   "loai": "trường học",
+   "lat": 10.7476044,
+   "lon": 106.6420968,
+   "xa": 5.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở&Trung học phổ thông Dân Lập Đào Duy Anh",
+   "loai": "trường học",
+   "lat": 10.7506496,
+   "lon": 106.6351937,
+   "xa": 5.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Tịnh xá Trung tâm",
+   "loai": "nơi thờ tự",
+   "lat": 10.7537887,
+   "lon": 106.631998,
+   "xa": 5.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "ACBbank",
+   "loai": "ngân hàng",
+   "lat": 10.75354,
+   "lon": 106.6340077,
+   "xa": 5.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "ÆON MALL Bình Tân",
+   "loai": "trung tâm thương mại",
+   "lat": 10.742703,
+   "lon": 106.6119346,
+   "xa": 5.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Sân Bóng Đá Mini Nguyễn Hữu Đan",
+   "loai": "sân thể thao",
+   "lat": 10.7446349,
+   "lon": 106.6107209,
+   "xa": 5.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Đền Thờ Quan Đệ Nhị",
+   "loai": "nơi thờ tự",
+   "lat": 10.7488167,
+   "lon": 106.6345919,
+   "xa": 5.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "ACB",
+   "loai": "ngân hàng",
+   "lat": 10.7457912,
+   "lon": 106.6427476,
+   "xa": 5.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Bác Sĩ Thanh",
+   "loai": "phòng khám",
+   "lat": 10.7497356,
+   "lon": 106.618403,
+   "xa": 5.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông Phạm Phú Thứ",
+   "loai": "trường học",
+   "lat": 10.7432151,
+   "lon": 106.647661,
+   "xa": 5.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ Bình Tiên",
+   "loai": "chợ",
+   "lat": 10.7459406,
+   "lon": 106.6443656,
+   "xa": 5.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Đội Cảnh Sát Trật Tự Giao Thông Q6",
+   "loai": "công an",
+   "lat": 10.7487052,
+   "lon": 106.6392164,
+   "xa": 5.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Rạng đông 4",
+   "loai": "mầm non",
+   "lat": 10.7451244,
+   "lon": 106.6459842,
+   "xa": 5.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Khách sạn Long Sinh",
+   "loai": "hotel",
+   "lat": 10.7537504,
+   "lon": 106.6189528,
+   "xa": 5.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Bùi Hữu Nghĩa",
+   "loai": "trường học",
+   "lat": 10.7544314,
+   "lon": 106.6218376,
+   "xa": 5.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "CI Hospital",
+   "loai": "bệnh viện",
+   "lat": 10.7403535,
+   "lon": 106.6077583,
+   "xa": 5.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Bệnh viện Gia An 115",
+   "loai": "bệnh viện",
+   "lat": 10.7405442,
+   "lon": 106.607722,
+   "xa": 5.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Khách Sạn Mỹ Kim",
+   "loai": "hotel",
+   "lat": 10.742865,
+   "lon": 106.6096893,
+   "xa": 5.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công viên 3 - Tiểu khu 1",
+   "loai": "công viên",
+   "lat": 10.7459389,
+   "lon": 106.6106093,
+   "xa": 5.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Bệnh Viện Quốc Tế Minh Anh",
+   "loai": "bệnh viện",
+   "lat": 10.747644,
+   "lon": 106.6143869,
+   "xa": 5.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ Phú Lâm",
+   "loai": "chợ",
+   "lat": 10.7555561,
+   "lon": 106.6314179,
+   "xa": 5.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Bệnh viện Quốc tế Thành Đô",
+   "loai": "bệnh viện",
+   "lat": 10.741251,
+   "lon": 106.6092346,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Đình Phú Hòa",
+   "loai": "nơi thờ tự",
+   "lat": 10.7476468,
+   "lon": 106.6391668,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu Học Bình Trị 2",
+   "loai": "trường học",
+   "lat": 10.7493191,
+   "lon": 106.616933,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chùa Liên Hoa",
+   "loai": "nơi thờ tự",
+   "lat": 10.748101,
+   "lon": 106.6392002,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "VietinBank",
+   "loai": "ngân hàng",
+   "lat": 10.7499444,
+   "lon": 106.611371,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Saigon Tech",
+   "loai": "cao đẳng",
+   "lat": 10.7449269,
+   "lon": 106.6497682,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công an Quận 6",
+   "loai": "công an",
+   "lat": 10.7464436,
+   "lon": 106.6487342,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Hotel Yến Nhi",
+   "loai": "hotel",
+   "lat": 10.752963,
+   "lon": 106.6163552,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Khách sạn Lâm Anh",
+   "loai": "hotel",
+   "lat": 10.7532951,
+   "lon": 106.6173014,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công viên Da Sà",
+   "loai": "công viên",
+   "lat": 10.753875,
+   "lon": 106.617476,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm Non Tuổi Thơ Việt",
+   "loai": "mầm non",
+   "lat": 10.7546865,
+   "lon": 106.6187943,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Co.opMart Phú Lâm",
+   "loai": "siêu thị",
+   "lat": 10.7545704,
+   "lon": 106.6336408,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Hotel Sài Gòn",
+   "loai": "hotel",
+   "lat": 10.755006,
+   "lon": 106.6191111,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường mầm non Mặt Trời Nhỏ",
+   "loai": "mầm non",
+   "lat": 10.7442966,
+   "lon": 106.5979888,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "NCP Clinic",
+   "loai": "phòng khám",
+   "lat": 10.7550547,
+   "lon": 106.6188314,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông Phú Lâm",
+   "loai": "trường học",
+   "lat": 10.7557278,
+   "lon": 106.6307125,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Phú Lâm",
+   "loai": "trường học",
+   "lat": 10.7551561,
+   "lon": 106.634301,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông tư thục Phú Lâm",
+   "loai": "trường học",
+   "lat": 10.7558269,
+   "lon": 106.6310299,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở An Lạc",
+   "loai": "trường học",
+   "lat": 10.7562847,
+   "lon": 106.6208264,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Satra",
+   "loai": "cây xăng",
+   "lat": 10.7597564,
+   "lon": 106.6254489,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "BƯU ĐIỆN TÂN HOÀ ĐÔNG",
+   "loai": "bưu điện",
+   "lat": 10.760033,
+   "lon": 106.6254276,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông Trần Nhân Tông",
+   "loai": "trường học",
+   "lat": 10.7603947,
+   "lon": 106.6239435,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Đặng Nguyên Cẩn",
+   "loai": "trường học",
+   "lat": 10.7533945,
+   "lon": 106.6322364,
+   "xa": 5.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung cấp Kinh tế kỹ thuật Hồng Hà",
+   "loai": "cao đẳng",
+   "lat": 10.7435738,
+   "lon": 106.5994319,
+   "xa": 5.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chùa Giác Hải",
+   "loai": "nơi thờ tự",
+   "lat": 10.7528778,
+   "lon": 106.636324,
+   "xa": 5.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà thờ Tin Lành Bình Tây",
+   "loai": "nơi thờ tự",
+   "lat": 10.7462497,
+   "lon": 106.6495092,
+   "xa": 5.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trạm Y tế phường Phú Lâm",
+   "loai": "phòng khám",
+   "lat": 10.7542213,
+   "lon": 106.6295576,
+   "xa": 5.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Chìa Khóa Vàng",
+   "loai": "mầm non",
+   "lat": 10.7459565,
+   "lon": 106.6505222,
+   "xa": 5.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Bắc Á Bank",
+   "loai": "ngân hàng",
+   "lat": 10.7467626,
+   "lon": 106.6498303,
+   "xa": 5.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Tịnh xá Ngọc Hòa",
+   "loai": "nơi thờ tự",
+   "lat": 10.7550452,
+   "lon": 106.6330552,
+   "xa": 5.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ Cây Da Sà",
+   "loai": "chợ",
+   "lat": 10.7562248,
+   "lon": 106.618891,
+   "xa": 5.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung Cấp Tây Nam Á",
+   "loai": "trường học",
+   "lat": 10.749066,
+   "lon": 106.6425078,
+   "xa": 5.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Phạm Đình Hổ",
+   "loai": "trường học",
+   "lat": 10.745309,
+   "lon": 106.6492043,
+   "xa": 5.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Châu Văn Liêm",
+   "loai": "trường học",
+   "lat": 10.7482499,
+   "lon": 106.6460198,
+   "xa": 5.8,
+   "theoDuong": true
+  }
+ ]
+}

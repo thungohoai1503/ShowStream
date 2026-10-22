@@ -85,9 +85,84 @@ function tenKhop(hoi: string, ketQua: string): boolean {
   return tu.some(t => kq.includes(t));
 }
 
+/**
+ * Danh sách tiện ích quanh dự án, lấy sẵn về máy (npm run tao:tien-ich).
+ *
+ * Tra ở đây TRƯỚC khi hỏi mạng, ba cái lợi:
+ *  - Nhanh: không chờ mạng giữa lúc khách ngồi trước mặt.
+ *  - Đúng: chỉ có những chỗ quanh dự án, không thể ra một nơi ở tỉnh khác như
+ *    lần "chợ Bình Tây" ra "Đường Vành đai 4".
+ *  - Trả lời được câu HỎI THEO LOẠI ("gần đây có trường nào không") — tra theo
+ *    tên thì chịu, vì khách không nêu tên.
+ * Không có file thì vẫn chạy, chỉ là mất ba cái lợi trên.
+ */
+interface TienIch { ten: string; loai: string; lat: number; lon: number; xa: number }
+let quanhDay: TienIch[] = [];
+try {
+  const d = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "tien-ich-quanh-du-an.json"), "utf-8"));
+  quanhDay = Array.isArray(d?.ds) ? d.ds : [];
+  if (quanhDay.length) console.log(`[Bản đồ] ${quanhDay.length} tiện ích quanh dự án có sẵn — tra tại chỗ, khỏi hỏi mạng`);
+} catch { /* chưa chạy tao:tien-ich bao giờ */ }
+
+/**
+ * Nhãn loại có mâu thuẫn với chính cái tên không — TIN TÊN HƠN TIN NHÃN.
+ *
+ * Dữ liệu bản đồ mở do người dùng đóng góp nên có chỗ gắn nhãn sai, và sai ngay
+ * chỗ đau: "Nhà Thuốc Tây Quàng Hòa" bị ghi là BỆNH VIỆN, lại gần nhất, nên hỏi
+ * "gần đây có bệnh viện không" là máy chỉ vào một tiệm thuốc cách 2,6 km trong
+ * khi bệnh viện thật (Triều An) cách 4,5 km. Tên nó đã tự khai là nhà thuốc.
+ *
+ * Chỉ dùng cho câu hỏi THEO LOẠI. Khách gọi đích danh tên thì vẫn đưa đúng chỗ
+ * đó, dù nhãn có sai — họ hỏi tên chứ không hỏi loại.
+ */
+function nhanSai(x: TienIch): boolean {
+  const ten = khongDau(x.ten);
+  const cuaNo = khongDau(x.loai);
+  return [...new Set(quanhDay.map(y => y.loai))]
+    .some(l => khongDau(l) !== cuaNo && ten.includes(khongDau(l)));
+}
+
+/** Tra trong danh sách tại chỗ. Trả về mục gần nhất khớp tên hoặc khớp LOẠI. */
+function timQuanhDay(ten: string): DiaDiem | null {
+  if (!quanhDay.length) return null;
+  const q = khongDau(ten);
+  const tu = q.split(" ").filter(t => t.length >= 2 && !TU_CHUNG_NOI.test(t));
+
+  /**
+   * Khớp TÊN: mọi từ đặc trưng của câu hỏi phải nằm trong tên.
+   * Danh sách đã xếp theo khoảng cách nên mục đầu tiên khớp là mục gần nhất.
+   */
+  const theoTen = quanhDay.find(x => {
+    const k = khongDau(x.ten);
+    return tu.length ? tu.every(t => k.includes(t)) : k === q;
+  });
+  if (theoTen) return { ten: `${theoTen.ten} (${theoTen.loai})`, lat: theoTen.lat, lon: theoTen.lon };
+
+  /**
+   * Khớp LOẠI: "gần đây có bệnh viện nào không" → bệnh viện gần nhất.
+   * Chỉ nhận khi câu hỏi KHÔNG có từ đặc trưng nào ngoài tên loại — "bệnh viện
+   * Chợ Rẫy" thì phải ra đúng Chợ Rẫy chứ không phải bệnh viện gần nhất.
+   */
+  const theoLoai = quanhDay.find(x => {
+    const l = khongDau(x.loai);
+    return q.includes(l) && tu.every(t => l.includes(t)) && !nhanSai(x);
+  });
+  if (theoLoai) return { ten: `${theoLoai.ten} (${theoLoai.loai} gần nhất)`, lat: theoLoai.lat, lon: theoLoai.lon };
+
+  return null;
+}
+
 async function timDiaDiem(ten: string): Promise<DiaDiem | null> {
   const khoa = chuanHoa(ten);
   if (khoa in nho) return nho[khoa];
+
+  const gan = timQuanhDay(ten);
+  if (gan) {
+    console.log(`[Bản đồ] "${ten}" → ${gan.ten} (lấy từ danh sách quanh dự án)`);
+    nho[khoa] = gan;
+    ghiNho();
+    return gan;
+  }
 
   const cho = CACH_NHAU - (Date.now() - lanTraCuoi);
   if (cho > 0) await new Promise(r => setTimeout(r, cho));

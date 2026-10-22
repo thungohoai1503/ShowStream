@@ -202,6 +202,19 @@ Không tra theo tên: tra "Ny'ah Phú Định" ra một người tên Đinh Văn
 Địa điểm đã tra được lưu ở `ban-do-cache.json` để khỏi tra lại — xoá file đó là máy
 tra lại từ đầu.
 
+**200 tiện ích quanh dự án** nằm sẵn trong `tien-ich-quanh-du-an.json`, dựng lại bằng:
+
+```
+npm run tao:tien-ich            # bán kính 5 km, 200 chỗ
+npm run tao:tien-ich -- 8000 300
+```
+
+Nhờ có nó, máy tra tại chỗ trước khi hỏi mạng: nhanh hơn, không lạc sang tỉnh khác,
+và trả lời được cả câu **hỏi theo loại** — "gần đây có bệnh viện nào không" → bệnh
+viện gần nhất, không cần khách nêu tên. Khoảng cách trong file là **đường bộ thật**
+(đo bằng phép ma trận của OSRM), không phải đường chim bay: Phú Định nằm cạnh sông
+nên có chỗ gần chim bay mà phải vòng 12 km qua cầu.
+
 ### Mô hình 3D — phím `*`
 
 Dự án **khác** Ny'ah Phú Định, nên tách riêng: không nằm trong lưới 9 ô, không

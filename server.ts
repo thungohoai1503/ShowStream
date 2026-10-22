@@ -1826,7 +1826,7 @@ const HOI_DUONG = [
   /(?:cách|tới|đến|ra|đi)\s+(.{3,45}?)\s*(?:bao xa|xa không|bao nhiêu km|mấy km|bao lâu|mất bao)/i,
   // "gần <nơi> không" — dạng này đuôi chỉ có mỗi chữ "không", nên phải tách
   // riêng: gộp "không" vào mẫu trên thì "đi tắm không" cũng thành tên nơi chốn.
-  /gần\s+(.{3,45}?)\s*(?:không|hông|hem)\s*\??$/i,
+  /(?:gần|quanh|xung quanh)\s+(.{3,45}?)\s*(?:không|hông|hem)\s*\??$/i,
 ];
 /**
  * Chữ đệm bám hai đầu tên nơi chốn.
@@ -1838,8 +1838,8 @@ const HOI_DUONG = [
 /** Gồm cả từ dẫn (tới, đến, đi...) vì câu hay có HAI từ dẫn lồng nhau:
  *  "ĐI TỪ ĐÂY TỚI Vincom Thủ Đức thì bao lâu" — bắt từ "đi" thì phần tên còn
  *  dính "tới" ở đầu. */
-const DEM_DAU = /^(đây|dự án|chỗ|cái|bên|khu|từ|ở|tại|tới|đến|ra|đi|cách)\s+/i;
-const DEM_DUOI = /\s+(là|thì|rồi|đó|ấy|này|nhỉ|nha|vậy|có|khoảng|chừng|độ|cỡ|tầm)$/i;
+const DEM_DAU = /^(đây|dự án|chỗ|cái|bên|khu|từ|ở|tại|tới|đến|ra|đi|cách|có|còn)\s+/i;
+const DEM_DUOI = /\s+(là|thì|rồi|đó|ấy|này|nhỉ|nha|vậy|có|khoảng|chừng|độ|cỡ|tầm|nào|gì|nữa)$/i;
 
 function diaDiemTuCau(cau: string): string | undefined {
   const m = HOI_DUONG.map(r => cau.match(r)).find(Boolean);
