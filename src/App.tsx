@@ -759,6 +759,23 @@ export default function App() {
    * Thẻ bản đồ về → thêm một HÀNG mới vào lưới, đúng cửa themNhom như chủ đề
    * thường. Băng chuyền giữ nguyên các chủ đề trước đó, sales vẫn quay lại được.
    */
+  /**
+   * Sales tự tay chọn ảnh (phím số, mũi tên, +/-, bấm vào ô) là nói "giờ nhìn
+   * ẢNH" → gỡ MỌI lớp phủ trên TV: chữ, số liệu, bản đồ, mô hình 3D.
+   *
+   * Trước đây chỗ này chỉ gỡ chữ và số liệu, nên bấm phím số lúc đang chiếu bản
+   * đồ thì TV đổi ảnh BÊN DƯỚI còn bản đồ vẫn treo đè lên: màn sale sáng ô số 2
+   * mà khách vẫn đang nhìn bản đồ. Lớp nào cũng là lớp phủ, nên gỡ thì gỡ hết.
+   *
+   * Riêng slideshow tự chạy thì KHÔNG gỡ — nó chỉ đổi ảnh nền sau lớp phủ, đó
+   * không phải ý của sales.
+   */
+  const veVoiAnh = useCallback(() => {
+    if (chuTvRef.current) { setChuTv(null); setDataTv(null); }
+    if (manBanDoRef.current) setManBanDo(null);
+    if (man3DRef.current) { setMan3D(null); setKq3D(null); }
+  }, []);
+
   const theDaThemRef = useRef("");
   useEffect(() => {
     if (khongLai) return;
@@ -1231,7 +1248,7 @@ export default function App() {
           const idx = oAnh.findIndex(o => o.nhomIdx === dang.nhomIdx && o.anhIdx === oKe);
           if (idx >= 0) {
             if (timerRef.current) clearInterval(timerRef.current);
-            goChuTv();
+            veVoiAnh();
             goToSlide(idx, true);
             setAutoSlide(false);
             bao(soTrongRo + buoc);
@@ -1246,7 +1263,7 @@ export default function App() {
           return;
         }
         huongTruotRef.current = buoc;
-        goChuTv();
+        veVoiAnh();
         setBang(bangMoi);
         if (timerRef.current) clearInterval(timerRef.current);
         setAutoSlide(false);
@@ -1258,12 +1275,12 @@ export default function App() {
       const len = displayTopic.images.length;
       if (e.key === "ArrowRight" || e.key === "ArrowDown") {
         e.preventDefault();
-        goChuTv();
+        veVoiAnh();
         goToSlide((slideIdx + 1) % len);
         showToast(`${((slideIdx + 1) % len) + 1} / ${len}`);
       } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
         e.preventDefault();
-        goChuTv();
+        veVoiAnh();
         goToSlide((slideIdx - 1 + len) % len);
         showToast(`${((slideIdx - 1 + len) % len) + 1} / ${len}`);
       } else if (e.key === " " || e.key === "p" || e.key === "P" || e.key === "0" || e.key === "Insert") {
@@ -1274,12 +1291,12 @@ export default function App() {
         });
       } else if (e.key === "Home") {
         e.preventDefault();
-        goChuTv();
+        veVoiAnh();
         goToSlide(0);
         showToast(`1 / ${len}`);
       } else if (e.key === "End") {
         e.preventDefault();
-        goChuTv();
+        veVoiAnh();
         goToSlide(len - 1);
         showToast(`${len} / ${len}`);
       } else if (/^[1-9]$/.test(e.key)) {
@@ -1298,7 +1315,7 @@ export default function App() {
         // Dừng timer NGAY, đừng đợi effect dọn theo autoSlide — nếu không, một nhịp
         // slideshow đang chờ có thể chen vào và đẩy sang ảnh kế tiếp sau khi đã chọn
         if (timerRef.current) clearInterval(timerRef.current);
-        goChuTv();
+        veVoiAnh();
         goToSlide(idx, true);
         setAutoSlide(false);
         showToast(`⏸ phím ${phim} — ${bang[o.nhomIdx]?.ten ?? ""}`.trim());
@@ -1317,19 +1334,6 @@ export default function App() {
     const dungNghe = (loi: string) => {
       dg.stopListening({ guiNot: true });
       showToast(loi);
-    };
-    /**
-     * Sales tự tay chọn ảnh (bấm số, mũi tên, +/-, bấm thumbnail) là nói "giờ
-     * nhìn ẢNH". Chữ hoặc số liệu đang phủ TV phải rút xuống theo.
-     *
-     * Không gỡ thì màn sale sáng ô số 2 mà khách vẫn đang đọc bảng giá phủ kín
-     * TV: sales tưởng đang chỉ vào ảnh, khách thì thấy thứ khác. Riêng slideshow
-     * tự chạy thì KHÔNG gỡ — nó chỉ đổi ảnh nền sau lớp phủ, không phải ý sales.
-     */
-    const goChuTv = () => {
-      if (!chuTvRef.current) return;
-      setChuTv(null);
-      setDataTv(null);
     };
     const tha = (key: string) => {
       if (key !== "Enter" || !giuEnterRef.current) return;
@@ -1403,7 +1407,7 @@ export default function App() {
       window.removeEventListener("blur", roiCuaSo);
       boNghe?.();
     };
-  }, [activeTopic, tvMode, slideIdx, goToSlide, showToast, bang, oAnh, co3D, theTrongLuoi, hienThe,
+  }, [activeTopic, tvMode, slideIdx, goToSlide, showToast, bang, oAnh, co3D, theTrongLuoi, hienThe, veVoiAnh,
       dg.listening, dg.startListening, dg.stopListening]);
 
   const currentImage = displayTopic?.images[slideIdx];
@@ -1876,8 +1880,8 @@ export default function App() {
                     // Ô thẻ không phải ảnh: bấm vào là đưa THẺ lên TV
                     const t = theTrongLuoi[o.anh];
                     if (t) { hienThe(t); return; }
-                    // Bấm ảnh cũng là chọn ảnh — gỡ chữ/số liệu như bấm phím số
-                    if (chuTvRef.current) { setChuTv(null); setDataTv(null); }
+                    // Bấm ảnh cũng là chọn ảnh — gỡ mọi lớp phủ như bấm phím số
+                    veVoiAnh();
                     goToSlide(o.idx, true);
                     setAutoSlide(false);
                   }}
