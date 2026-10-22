@@ -35,6 +35,26 @@ export interface SoLieu {
   phu?: string;
 }
 
+/**
+ * Thẻ BẢN ĐỒ — khách hỏi dự án cách một nơi ngoài dự án bao xa.
+ *
+ * Mang theo luôn tuyến đường chứ không chỉ mỗi tên: sales bấm thẻ là màn chiếu
+ * vẽ được ngay, không phải tra lại giữa lúc khách đang nhìn.
+ *
+ * KHÔNG có trường thời gian, và đó là cố ý: nguồn đường đi miễn phí không biết
+ * kẹt xe, đo thử Phú Định → Chợ Rẫy ra 10 phút trong khi thực tế 22 phút.
+ */
+export interface TheBanDo {
+  loai: "ban-do";
+  tuDuAn: string;
+  /** Tên nơi đến, như bản đồ ghi nhận */
+  ten: string;
+  km: number;
+  /** Toạ độ [vĩ độ, kinh độ] dọc tuyến, để vẽ đường */
+  diem: [number, number][];
+  tuDauDen: { tu: [number, number]; den: [number, number] };
+}
+
 export interface Analysis {
   topic: string;
   summary: string;
@@ -61,6 +81,8 @@ export interface Analysis {
   duyetTruoc?: boolean;
   /** Con số đã tách nhãn/giá trị → TV dựng màn DATA thay cho màn chữ */
   soLieu?: SoLieu[];
+  /** Thẻ bản đồ đường đi tới một nơi ngoài dự án */
+  the?: TheBanDo;
   at: number;
 }
 

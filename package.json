@@ -22,7 +22,8 @@
     "tao:chon": "tsx scripts/tao-chon-txt.mts",
     "xem:man": "tsx scripts/xem-man-hinh.mts",
     "gom:kien-thuc": "tsx scripts/gom-kien-thuc.mts",
-    "tao:slogan": "tsx scripts/tao-slogan.mts"
+    "tao:slogan": "tsx scripts/tao-slogan.mts",
+    "test:dia-diem": "tsx scripts/test-dia-diem.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.52.0",

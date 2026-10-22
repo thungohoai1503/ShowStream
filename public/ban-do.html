@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>Bản đồ — ShowStream</title>
+<!--
+  TRANG BẢN ĐỒ CHO MÀN CHIẾU.
+
+  Tự vẽ thay vì nhúng Google: mọi URL Google Maps trả về X-Frame-Options:
+  SAMEORIGIN nên không nhúng được, kể cả link chỉ đường. Cũng không kéo thêm thư
+  viện bản đồ nào — việc cần làm chỉ là xếp vài chục tấm ảnh nền rồi vẽ một đường
+  lên trên, mà thêm một gói phụ thuộc là thêm một thứ phải nhớ cập nhật.
+
+  Nhận tham số qua URL: ?du=<JSON đã nén base64> hoặc để ShowStream gọi thẳng
+  window.veBanDo(duLieu) — cùng gốc nên gọi được.
+-->
+<style>
+  :root {
+    --nen: #0b1220;
+    --chu: rgba(255, 255, 255, 0.95);
+    --tuyen: #38bdf8;
+    --diem-di: #22c55e;
+    --diem-den: #ef4444;
+  }
+  html, body { margin: 0; height: 100%; background: var(--nen); overflow: hidden;
+               font-family: Inter, system-ui, Arial, sans-serif; color: var(--chu); }
+  #khung { position: absolute; inset: 0; }
+  /* Lớp ảnh nền: các tấm ảnh bản đồ ghép lại. Dịch chuyển cả lớp cho khớp khung. */
+  #anhNen { position: absolute; transform-origin: 0 0; }
+  #anhNen img { position: absolute; width: 256px; height: 256px; display: block;
+                /* Ảnh nền OSM sáng màu, hạ sáng xuống cho tuyến đường nổi lên,
+                   và để cả màn không chói giữa phòng tối. */
+                filter: brightness(0.82) saturate(0.85) contrast(1.05); }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #bao { position: absolute; inset: 0; display: grid; place-items: center;
+         font-size: 2.4cqw; opacity: 0.8; }
+
+  /* Thẻ số liệu: chỉ QUÃNG ĐƯỜNG. Không ghi thời gian — dữ liệu đường đi miễn
+     phí không có kẹt xe, mà ở Sài Gòn thì chênh gấp đôi. */
+  #so {
+    position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%);
+    display: flex; align-items: baseline; gap: 1.4vw; white-space: nowrap;
+    padding: 1.6vh 3vw; border-radius: 999px;
+    background: rgba(0, 0, 0, 0.62); backdrop-filter: blur(10px);
+  }
+  #so .km { font-size: 5vh; font-weight: 300; letter-spacing: -0.01em;
+            font-variant-numeric: tabular-nums; }
+  #so .den { font-size: 2.2vh; font-weight: 300; opacity: 0.8; }
+  #tieuDe {
+    position: absolute; left: 50%; top: 4%; transform: translateX(-50%);
+    padding: 1.3vh 2.6vw; border-radius: 999px; white-space: nowrap;
+    background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(10px);
+    font-size: 2.1vh; font-weight: 300; letter-spacing: 0.03em;
+  }
+</style>
+<body>
+<div id="khung">
+  <div id="anhNen"></div>
+  <svg id="ve"></svg>
+  <div id="bao">Chưa có tuyến đường nào</div>
+</div>
+
+<script>
+/** Kích thước một tấm ảnh nền, theo chuẩn của nguồn ảnh. */
+const O = 256;
+const NGUON = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+/** Đổi vĩ độ/kinh độ sang toạ độ phẳng (Web Mercator), đơn vị = số tấm ảnh. */
+function phang(lat, lon, z) {
+  const n = Math.pow(2, z);
+  const r = lat * Math.PI / 180;
+  return {
+    x: (lon + 180) / 360 * n,
+    y: (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n,
+  };
+}
+
+/**
+ * Chọn mức phóng lớn nhất mà cả tuyến vẫn nằm trong khung.
+ *
+ * Dò từ gần tới xa rồi lấy mức đầu tiên vừa: tính ngược bằng công thức thì phải
+ * xử lý riêng trường hợp tuyến dẹt ngang hoặc dẹt dọc, mà vòng lặp 19 bước thì
+ * chạy xong trước khi mắt kịp thấy.
+ */
+function chonMuc(diem, rongPx, caoPx, leTrong = 0.12) {
+  const r = rongPx * (1 - leTrong * 2), c = caoPx * (1 - leTrong * 2);
+  for (let z = 18; z >= 2; z--) {
+    const p = diem.map(d => phang(d[0], d[1], z));
+    const dx = (Math.max(...p.map(q => q.x)) - Math.min(...p.map(q => q.x))) * O;
+    const dy = (Math.max(...p.map(q => q.y)) - Math.min(...p.map(q => q.y))) * O;
+    if (dx <= r && dy <= c) return z;
+  }
+  return 2;
+}
+
+/**
+ * Vẽ một tuyến đường.
+ *
+ * du = { ten, km, diem: [[lat,lon], ...], tuDauDen: { tu, den } }
+ */
+function veBanDo(du) {
+  const khung = document.getElementById('khung');
+  const lopAnh = document.getElementById('anhNen');
+  const ve = document.getElementById('ve');
+  const bao = document.getElementById('bao');
+  document.querySelectorAll('#so,#tieuDe').forEach(e => e.remove());
+
+  if (!du || !du.diem || du.diem.length < 2) {
+    bao.hidden = false; bao.textContent = 'Chưa có tuyến đường nào';
+    lopAnh.innerHTML = ''; ve.innerHTML = '';
+    return false;
+  }
+  bao.hidden = true;
+
+  const W = khung.clientWidth, H = khung.clientHeight;
+  const z = chonMuc(du.diem, W, H);
+  const p = du.diem.map(d => phang(d[0], d[1], z));
+  const giua = {
+    x: (Math.max(...p.map(q => q.x)) + Math.min(...p.map(q => q.x))) / 2,
+    y: (Math.max(...p.map(q => q.y)) + Math.min(...p.map(q => q.y))) / 2,
+  };
+  // Góc trên-trái của khung, tính bằng đơn vị tấm ảnh
+  const goc = { x: giua.x - W / 2 / O, y: giua.y - H / 2 / O };
+  const sangPx = q => ({ x: (q.x - goc.x) * O, y: (q.y - goc.y) * O });
+
+  // ── Ảnh nền ──
+  lopAnh.innerHTML = '';
+  lopAnh.style.transform = `translate(${-((goc.x % 1) * O)}px, ${-((goc.y % 1) * O)}px)`;
+  const n = Math.pow(2, z);
+  const x0 = Math.floor(goc.x), y0 = Math.floor(goc.y);
+  const soX = Math.ceil(W / O) + 1, soY = Math.ceil(H / O) + 1;
+  for (let i = 0; i < soX; i++) {
+    for (let j = 0; j < soY; j++) {
+      const tx = x0 + i, ty = y0 + j;
+      if (ty < 0 || ty >= n) continue;                 // quá cực bắc/nam
+      const img = document.createElement('img');
+      img.loading = 'eager';
+      img.src = NGUON.replace('{z}', z).replace('{x}', ((tx % n) + n) % n).replace('{y}', ty);
+      img.style.left = (i * O) + 'px';
+      img.style.top = (j * O) + 'px';
+      lopAnh.appendChild(img);
+    }
+  }
+
+  // ── Tuyến đường ──
+  const d = p.map(sangPx).map((q, i) => `${i ? 'L' : 'M'}${q.x.toFixed(1)},${q.y.toFixed(1)}`).join('');
+  const tu = sangPx(phang(du.tuDauDen.tu[0], du.tuDauDen.tu[1], z));
+  const den = sangPx(phang(du.tuDauDen.den[0], du.tuDauDen.den[1], z));
+  // Vẽ hai lớp: lớp dưới tối và dày làm viền, lớp trên là màu tuyến. Không có
+  // viền thì đường sáng chạy qua vùng ảnh nền sáng là mất hút.
+  ve.innerHTML = `
+    <path d="${d}" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="11"
+          stroke-linejoin="round" stroke-linecap="round"/>
+    <path d="${d}" fill="none" stroke="var(--tuyen)" stroke-width="6"
+          stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${tu.x}" cy="${tu.y}" r="11" fill="var(--diem-di)"
+            stroke="rgba(0,0,0,.6)" stroke-width="3"/>
+    <circle cx="${den.x}" cy="${den.y}" r="11" fill="var(--diem-den)"
+            stroke="rgba(0,0,0,.6)" stroke-width="3"/>`;
+
+  // ── Chữ ──
+  khung.insertAdjacentHTML('beforeend',
+    `<div id="tieuDe">${du.tuDuAn || 'Dự án'} → ${du.ten.split(',')[0]}</div>` +
+    `<div id="so"><span class="km">${String(du.km).replace('.', ',')} km</span>` +
+    `<span class="den">đường bộ</span></div>`);
+  return true;
+}
+
+window.veBanDo = veBanDo;
+
+// Vẽ lại khi khung đổi kích thước (TV xoay dọc/ngang, hoặc cửa sổ đổi cỡ)
+let duCuoi = null;
+const veLai = () => duCuoi && veBanDo(duCuoi);
+window.addEventListener('resize', () => { clearTimeout(window.__h); window.__h = setTimeout(veLai, 200); });
+const goc = window.veBanDo;
+window.veBanDo = du => { duCuoi = du; return goc(du); };
+
+// Mở thẳng bằng URL để thử: ?du=<json>
+try {
+  const q = new URLSearchParams(location.search).get('du');
+  if (q) window.veBanDo(JSON.parse(decodeURIComponent(q)));
+} catch (e) { document.getElementById('bao').textContent = 'Dữ liệu tuyến đường hỏng: ' + e.message; }
+</script>
+</html>

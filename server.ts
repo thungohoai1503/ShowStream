@@ -24,6 +24,7 @@ import { docKienThucChung, TEP_KIEN_THUC } from "./kien-thuc-chung.ts";
 import { docSlogan, sloganCuaChuDe, demChu, SO_CHU_TOI_DA, TEP_SLOGAN } from "./slogan.ts";
 import { layAnhVua, moBoNhoAnh, nauTruoc, DUOI_ANH } from "./image-cache.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
+import { duongDiTu, TEN_DU_AN } from "./ban-do.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
 
@@ -382,6 +383,17 @@ async function retryGemini<T>(fn: () => Promise<T>, maxRetries = 3): Promise<T> 
       const msg = e?.message || "";
       const is429 = e?.status === 429 || msg.includes("429") || msg.includes("RESOURCE_EXHAUSTED");
       const isDailyQuota = msg.includes("limit: 0") || msg.includes("PerDay");
+      /**
+       * HẾT TIỀN thì đừng thử lại. Khác với bị chặn nhịp: chặn nhịp chờ vài giây
+       * là qua, còn hết tiền thì chờ bao lâu cũng vậy.
+       *
+       * Đo được: cả hai nhà cùng hết tiền thì mỗi câu hỏi ngồi chờ ~30 giây cho
+       * đủ ba lượt thử rồi mới rơi xuống nhánh dự phòng — 30 giây đứng hình
+       * trước mặt khách, để đổi lấy đúng một câu lỗi y như lần đầu.
+       */
+      const hetTien = e?.status === 402 || msg.includes("402")
+        || /credit|prepayment|billing|depleted|balance is too low/i.test(msg);
+      if (hetTien) { console.warn("[Gemini] Hết tiền — bỏ thử lại, xuống nhánh dự phòng ngay"); throw e; }
       if (!is429 || isDailyQuota || i === maxRetries) throw e;
       const retryMatch = msg.match(/retry in (\d+)/i);
       const delay = retryMatch ? parseInt(retryMatch[1]) * 1000 : Math.min(2000 * Math.pow(2, i), 15000);
@@ -1801,6 +1813,29 @@ const NHAY_CAM = /giá|tỷ|triệu|lãi suất|vay|trả góp|góp|chiết kh�
  */
 const HOI_SO_LIEU = /bao nhiêu|mấy |bao lớn|bao rộng|bao xa|bao lâu|giá|tiền|phí|chi phí|diện tích|m2|mét vuông|lãi|trả góp|thanh toán|rộng|dài|cao/i;
 
+/**
+ * Bắt câu hỏi khoảng cách BẰNG CHỮ, không cần AI.
+ *
+ * Đường chính là trường diaDiemNgoai do AI điền — nó hiểu được cả câu nói vòng
+ * ("chỗ Chợ Rẫy ấy, có xa không"). Nhưng AI có lúc hết tiền (đã xảy ra thật),
+ * mà câu hỏi đường xá lại là loại khách hỏi suốt. Luật dưới đây đỡ phần lớn:
+ * lấy đoạn chữ nằm giữa từ dẫn ("cách", "tới", "gần") và đuôi câu hỏi.
+ */
+const HOI_DUONG = [
+  // "cách / tới / đi <nơi> bao xa"
+  /(?:cách|tới|đến|ra|đi)\s+(.{3,45}?)\s*(?:bao xa|xa không|bao nhiêu km|mấy km|bao lâu|mất bao)/i,
+  // "gần <nơi> không" — dạng này đuôi chỉ có mỗi chữ "không", nên phải tách
+  // riêng: gộp "không" vào mẫu trên thì "đi tắm không" cũng thành tên nơi chốn.
+  /gần\s+(.{3,45}?)\s*(?:không|hông|hem)\s*\??$/i,
+];
+function diaDiemTuCau(cau: string): string | undefined {
+  const m = HOI_DUONG.map(r => cau.match(r)).find(Boolean);
+  if (!m) return undefined;
+  const ten = m[1].trim().replace(/^(đây|dự án|chỗ|cái|bên)\s+/i, "").trim();
+  // Quá ngắn thì không phải tên nơi chốn, mà là lỗi cắt câu ("cách đó bao xa")
+  return ten.length >= 3 ? ten : undefined;
+}
+
 // Nhắc bài trên màn sale: tối đa 3 gạch đầu dòng, mỗi dòng 15 chữ
 const NHAC_SO_DONG = 3;
 const NHAC_CHU_MOI_DONG = 15;
@@ -1860,7 +1895,7 @@ function xenNhacBai(goiY: string): string | undefined {
  */
 interface SoLieu { nhan: string; giaTri: string; phu?: string }
 
-interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[]; outOfScope: boolean; engine: string; ghiChu?: string; goiY?: string; soLieu?: SoLieu[] }
+interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[]; outOfScope: boolean; engine: string; ghiChu?: string; goiY?: string; soLieu?: SoLieu[]; diaDiemNgoai?: string }
 
 /** Tối đa 4 dòng số liệu: màn TV dựng đứng, quá 4 dòng là chữ phải co nhỏ lại. */
 const SO_LIEU_TOI_DA = 4;
@@ -1875,6 +1910,18 @@ const GIA_TRI_TOI_DA_KY_TU = 24;
 /** Các con số trong một câu, bỏ dấu phân cách: "11,47 tỷ" → ["1147"] */
 function layConSo(s: string): string[] {
   return (s.match(/\d+(?:[.,]\d+)*/g) || []).map(x => x.replace(/[.,]/g, ""));
+}
+
+/**
+ * Dựng thẻ bản đồ cho màn sale. Trả undefined khi không tra được — tầng trên cứ
+ * im lặng bỏ qua, vì câu trả lời bằng chữ của AI vẫn còn đó cho sales dùng.
+ */
+async function theBanDo(ten: string | undefined) {
+  if (!ten) return undefined;
+  const d = await duongDiTu(ten);
+  if (!d) return undefined;
+  console.log(`[Bản đồ] "${ten}" → ${d.ten} · ${d.km} km`);
+  return { loai: "ban-do" as const, tuDuAn: TEN_DU_AN, ...d };
 }
 
 function locSoLieu(raw: any, cauTraLoi: string): SoLieu[] | undefined {
@@ -1989,6 +2036,8 @@ function kiemDuyetDapAn(
     // Gợi ý nhắc bài cho sales — xén cứng về 3 dòng × 15 chữ (xem xenNhacBai)
     goiY: typeof p.goiY === "string" ? xenNhacBai(p.goiY) : undefined,
     soLieu: locSoLieu(p.soLieu, ansText),
+    diaDiemNgoai: typeof p.diaDiemNgoai === "string" && p.diaDiemNgoai.trim()
+      ? p.diaDiemNgoai.trim().slice(0, 80) : undefined,
   };
   // CHỈ lưu đáp án của Claude, hai lý do:
   //  - Đang ép engine để đo thì lưu sẽ làm bẩn phép so sánh.
@@ -2169,6 +2218,17 @@ kéo theo một chi tiết nghe hợp lý mà không ai kiểm: bắt được t
 điện thoại. Sales tin theo là hứa một tính năng có thể không tồn tại. Thiếu thông
 tin thì nói ít lại, đừng đắp thêm.
 
+ĐỊA ĐIỂM NGOÀI DỰ ÁN — trường "diaDiemNgoai":
+
+Khách hỏi dự án cách một nơi NGOÀI dự án bao xa, hoặc có gần nơi đó không, thì
+điền TÊN NƠI ĐÓ vào đây: "Bệnh viện Chợ Rẫy", "sân bay Tân Sơn Nhất", "chợ Bình
+Tây". Máy tự tra đường rồi dựng một thẻ bản đồ cho sales.
+
+- Viết tên đầy đủ, có loại hình ("bệnh viện", "chợ", "trường") để tra cho đúng.
+- Để "" khi khách hỏi thứ BÊN TRONG dự án (hồ bơi, nhà mẫu, tầng 3) — mấy thứ đó
+  đã có ảnh và có mô hình, không phải việc của bản đồ.
+- Để "" khi câu không hỏi khoảng cách.
+
 SỐ LIỆU LÊN MÀN TV — trường "soLieu":
 
 Khi KHÁCH HỎI CON SỐ, TV dựng một màn số liệu: mỗi dòng một nhãn và một con số,
@@ -2199,7 +2259,7 @@ phí, khoảng cách, thời gian. Khách muốn XEM (ảnh, mẫu nhà, tầng,
   dòng đó. Muốn chiếu con số nào thì viết nó vào "answer" trước.
 
 Trả về CHỈ MỘT khối JSON, không markdown:
-{"answer":"...","topic":"tên topic hoặc null","showImages":true|false,"images":["đường/dẫn/file.jpg"],"outOfScope":false,"goiY":"- ý 1\n- ý 2","soLieu":[]}
+{"answer":"...","topic":"tên topic hoặc null","showImages":true|false,"images":["đường/dẫn/file.jpg"],"outOfScope":false,"goiY":"- ý 1\n- ý 2","soLieu":[],"diaDiemNgoai":""}
 
 ${buildCatalog()}`;
 
@@ -2489,6 +2549,8 @@ async function startServer() {
     "/assets/", "/images/", "/api/", "/ws", "/man", "/favicon",
     // Mô hình 3D khu đất — trang HTML tự chứa, phục vụ từ thư mục 3d/
     "/3d/",
+    // Trang bản đồ tự vẽ (public/ban-do.html)
+    "/ban-do.html",
   ];
   /**
    * Ba module nằm ở thư mục GỐC nhưng giao diện có nhập thật (`from "../..."`),
@@ -3034,10 +3096,23 @@ async function startServer() {
           if (!smart) {
             // Claude lỗi/hết quota → giữ nguyên màn hình, đừng để TV trống
             console.warn(`[Phân tích] Claude không trả kết quả cho: "${questionText.slice(0, 60)}"`);
+            /**
+             * Thẻ bản đồ VẪN dựng được khi AI chết.
+             *
+             * Việc bắt tên nơi chốn ở đây là luật chữ (diaDiemTuCau), còn tra
+             * đường là Nominatim/OSRM — không dính gì tới AI. Đợt thử này bắt
+             * đúng cảnh đó: Anthropic hết tiền, và thẻ bản đồ cũng mất theo chỉ
+             * vì tôi đặt nhánh dự phòng NẰM TRONG nhánh AI. Đúng lúc cần nhất
+             * thì nó không chạy.
+             */
+            const theKhiLoi = await theBanDo(diaDiemTuCau(questionText));
             ws.send(JSON.stringify({ type: "analysis", engine: "error", topic: ctx || "", summary: "", keywords: [], confidence: 0, knowledge: [], answer: lotFact, answerOnly: true, phase: "final",
+              the: theKhiLoi,
               // Hết ngân sách và AI lỗi là hai chuyện khác nhau — sales cần biết
               // đúng cái nào để xử: một cái chờ mai, một cái hỏi lại ngay.
-              ghiChu: loiNhac() || "AI không trả lời được — giữ nguyên màn hình, thử hỏi lại" }));
+              ghiChu: theKhiLoi
+                ? "AI không trả lời được, nhưng vẫn tra được đường đi — bấm thẻ bản đồ"
+                : (loiNhac() || "AI không trả lời được — giữ nguyên màn hình, thử hỏi lại") }));
             addToMemory(ws, questionText, ctx || "");
             return;
           }
@@ -3143,6 +3218,14 @@ async function startServer() {
             // lấy từ bộ nhớ đệm là bản lưu hồi chưa có luật "số phải có trong câu".
             soLieu: !smart.outOfScope && (answerOnly || HOI_SO_LIEU.test(questionText))
               ? locSoLieu(smart.soLieu, smart.answer) : undefined,
+            /**
+             * THẺ BẢN ĐỒ — khách hỏi dự án cách một nơi ngoài dự án bao xa.
+             *
+             * Gửi kèm luôn tuyến đường chứ không gửi mỗi cái tên: màn chiếu dựng
+             * bản đồ ngay khi sales bấm thẻ, không phải chờ tra lại giữa lúc
+             * khách đang nhìn. Tra một lần, dùng cả hai màn.
+             */
+            the: await theBanDo(smart.diaDiemNgoai || diaDiemTuCau(questionText)),
             // Máy định chiếu ảnh mà không ra được ảnh nào → nói lý do. Còn "chỉ trả
             // lời bằng chữ" là chuyện bình thường (hỏi giá, hỏi diện tích), đừng báo.
             ghiChu: smart.ghiChu || (smart.showImages && answerOnly ? "Không tìm được ảnh cho câu này" : undefined),
@@ -3203,6 +3286,20 @@ async function startServer() {
       if (m) ten = m[1].trim();
     } catch {}
     res.json({ co: true, ten });
+  });
+
+  /**
+   * Tra đường từ dự án tới một địa điểm: /api/duong-di?den=Bệnh viện Chợ Rẫy
+   *
+   * Tách khỏi luồng hỏi–đáp để thử được bằng curl, và để màn hình gọi lại được
+   * khi sales bấm vào thẻ mà không phải hỏi AI thêm lần nữa.
+   */
+  app.get("/api/duong-di", async (req, res) => {
+    const den = String(req.query.den || "").trim();
+    if (!den) return res.status(400).json({ error: "thiếu tham số den" });
+    const d = await duongDiTu(den);
+    if (!d) return res.json({ co: false, den });
+    res.json({ co: true, tuDuAn: TEN_DU_AN, ...d });
   });
 
   app.get("/api/topics", (_req, res) => {

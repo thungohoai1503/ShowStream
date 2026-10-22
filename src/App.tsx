@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDeepgram } from "./hooks/useDeepgram";
 import { useTopics } from "./hooks/useTopics";
-import type { Topic, Analysis, SoLieu } from "./types";
+import type { Topic, Analysis, SoLieu, TheBanDo } from "./types";
 import { MAX_DISPLAY_IMAGES, NHIP_DOI_ANH, CAC_NHIP_DOI_ANH, KHOA_NHIP } from "../shared-config";
 import { LogoShowStream } from "./LogoShowStream";
 import { kenhMan, type KenhMan } from "./kenh-man";
@@ -117,6 +117,15 @@ const NGHE_MOT_LAN = 10_000;
 const IM_LANG_DUNG = 1_500;
 /** Nhịp hỏi "im được bao lâu rồi" — 250ms đủ nhạy, không tốn gì */
 const NHIP_DO_IM_LANG = 250;
+
+/**
+ * Tiền tố đánh dấu một ô trong lưới là THẺ chứ không phải ảnh.
+ *
+ * Dùng dấu hai chấm vì tên file ảnh trên Windows không bao giờ chứa nó — không
+ * có cách nào một tấm ảnh thật bị nhận nhầm thành thẻ.
+ */
+const TIEN_TO_THE = "the:ban-do:";
+const laThe = (s: string) => s.startsWith(TIEN_TO_THE);
 
 function laPhimCuaUngDung(k: string): boolean {
   return /^[0-9]$/.test(k)
@@ -651,6 +660,7 @@ export default function App() {
     (async () => {
       for (const o of oAnh) {
         if (huy) return;
+        if (laThe(o.anh)) continue;    // ô thẻ không có ảnh để nạp
         const src = `/images/${encodeURI(o.anh)}`;
         if (kho.has(src)) continue;
         const im = new Image();
@@ -659,7 +669,7 @@ export default function App() {
         try { await im.decode(); } catch { kho.delete(src); }
       }
       // Chỉ giữ ảnh của băng hiện tại, tránh phình bộ nhớ sau một buổi bán hàng
-      const dangDung = new Set(oAnh.map(o => `/images/${encodeURI(o.anh)}`));
+      const dangDung = new Set(oAnh.filter(o => !laThe(o.anh)).map(o => `/images/${encodeURI(o.anh)}`));
       for (const k of kho.keys()) if (!dangDung.has(k)) kho.delete(k);
     })();
     return () => { huy = true; };
@@ -717,6 +727,21 @@ export default function App() {
    * `luc` để bấm lại cùng một hạng mục vẫn bay lại — nếu không, đẩy đúng giá trị
    * cũ thì màn chiếu coi như không có gì đổi và đứng im.
    */
+  /**
+   * THẺ trong lưới 9 ô.
+   *
+   * Mỗi ô vốn là một tấm ảnh. Nay ô có thể là một THẺ khác loại — hiện giờ là
+   * thẻ bản đồ đường đi. Đánh dấu bằng tiền tố trong chính chỗ chứa đường dẫn
+   * ảnh, nên băng chuyền (themNhom, truotNhom, phím số, +/-) chạy y như cũ,
+   * không phải dựng thêm một hệ thứ hai chỉ để chứa một loại ô mới.
+   */
+  const [theTrongLuoi, setTheTrongLuoi] = useState<Record<string, TheBanDo>>({});
+  /** Bản đồ đang chiếu trên TV. null = không chiếu. */
+  const [manBanDo, setManBanDo] = useState<TheBanDo | null>(null);
+  const manBanDoRef = useRef<TheBanDo | null>(null);
+  useEffect(() => { manBanDoRef.current = manBanDo; }, [manBanDo]);
+  const khungBanDoRef = useRef<HTMLIFrameElement | null>(null);
+
   const [man3D, setMan3D] = useState<{ ten: string | null; luc: number } | null>(null);
   const man3DRef = useRef<typeof man3D>(null);
   useEffect(() => { man3DRef.current = man3D; }, [man3D]);
@@ -729,6 +754,35 @@ export default function App() {
   useEffect(() => {
     fetch("/api/3d").then(r => r.json()).then(setCo3D).catch(() => {});
   }, []);
+
+  /**
+   * Thẻ bản đồ về → thêm một HÀNG mới vào lưới, đúng cửa themNhom như chủ đề
+   * thường. Băng chuyền giữ nguyên các chủ đề trước đó, sales vẫn quay lại được.
+   */
+  const theDaThemRef = useRef("");
+  useEffect(() => {
+    if (khongLai) return;
+    const the = latestAnalysis?.the;
+    if (!the) return;
+    const dau = `${the.ten}@${latestAnalysis?.at}`;
+    if (theDaThemRef.current === dau) return;   // cùng một lượt phân tích, đừng thêm hai lần
+    theDaThemRef.current = dau;
+    const khoa = `${TIEN_TO_THE}${the.ten}`;
+    setTheTrongLuoi(cu => ({ ...cu, [khoa]: the }));
+    setBang(cu => themNhom(cu, `${the.tuDuAn} → ${the.ten.split(",")[0]}`, [khoa]));
+  }, [latestAnalysis, khongLai]);
+
+  /**
+   * Đổi tuyến khi khung bản đồ đã mở sẵn.
+   *
+   * onLoad chỉ chạy lần đầu; khách hỏi nơi thứ hai thì khung vẫn là khung cũ,
+   * không có chỗ này thì TV đứng im ở tuyến trước.
+   */
+  useEffect(() => {
+    if (!khongLai || !manBanDo) return;
+    const w = khungBanDoRef.current?.contentWindow as any;
+    w?.veBanDo?.(manBanDo);
+  }, [manBanDo, khongLai]);
 
   /**
    * MÀN CHIẾU ra lệnh cho mô hình.
@@ -794,6 +848,7 @@ export default function App() {
       chuTv,
       dataTv,
       man3D,
+      manBanDo,
       phanTich: latestAnalysis ?? null,
       tenChuDe: activeTopic?.name ?? null,
       dangTim: dg.analyzing,
@@ -808,7 +863,7 @@ export default function App() {
       loiNoi: dg.transcript.slice(-40),
       cacPhanTich: dg.analyses.slice(0, 8),
     });
-  }, [khongLai, bang, slideIdx, chuTv, dataTv, man3D, latestAnalysis, activeTopic, dg.analyzing, dg.transcript, dg.analyses]);
+  }, [khongLai, bang, slideIdx, chuTv, dataTv, man3D, manBanDo, latestAnalysis, activeTopic, dg.analyzing, dg.transcript, dg.analyses]);
 
   /**
    * MÀN CHIẾU nhận và vẽ lại. Mở sau thì xin một lần cho khỏi phải chờ câu kế tiếp.
@@ -844,6 +899,7 @@ export default function App() {
         setChuTv(m.chuTv ?? null);
         setDataTv(Array.isArray(m.dataTv) && m.dataTv.length ? m.dataTv : null);
         setMan3D(m.man3D ?? null);
+        setManBanDo(m.manBanDo ?? null);
         if (vaiTro === "admin") {
           setLoiNoiNhan(m.loiNoi || []);
           setPhanTichListNhan(m.cacPhanTich || []);
@@ -991,6 +1047,20 @@ export default function App() {
     toastTimerRef.current = setTimeout(() => setKeyToast(null), 1200);
   }, []);
 
+  /**
+   * Đưa một thẻ lên TV. Dùng chung cho bấm chuột và bấm phím số, nên hai đường
+   * không bao giờ lệch nhau.
+   *
+   * Gỡ hết mấy lớp phủ khác (chữ, số liệu, mô hình 3D): TV chỉ có một màn, hai
+   * thứ cùng phủ lên nhau thì khách thấy một mớ.
+   */
+  const hienThe = useCallback((the: TheBanDo) => {
+    setChuTv(null); setDataTv(null); setMan3D(null);
+    setManBanDo(the);
+    showToast(`🗺 ${the.tuDuAn} → ${the.ten.split(",")[0]} · ${String(the.km).replace(".", ",")} km`);
+  }, [showToast]);
+
+
   // Keyboard nav
   useEffect(() => {
     /**
@@ -1044,6 +1114,9 @@ export default function App() {
     if (vaiTro === "admin") return;
     const h = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        // Gỡ bản đồ trước đã — sales bấm Esc lúc đang chiếu bản đồ là muốn về
+        // với ảnh, chứ không phải muốn thoát toàn màn hình.
+        if (manBanDoRef.current) { setManBanDo(null); showToast("⬅ Đã gỡ bản đồ khỏi TV"); return; }
         if (tvMode) {
           if (document.fullscreenElement) document.exitFullscreen?.();
           else setTvMode(false);
@@ -1216,6 +1289,9 @@ export default function App() {
         const phim = parseInt(e.key);
         const o = timTheoPhim(bang, phim);
         if (!o) { showToast(`Phím ${phim} chưa có ảnh`); return; }
+        // Ô thẻ: bấm số cũng mở thẻ, y như bấm chuột
+        const theO = theTrongLuoi[bang[o.nhomIdx]?.anh[o.anhIdx] ?? ""];
+        if (theO) { e.preventDefault(); hienThe(theO); return; }
         const idx = oAnh.findIndex(x => x.phim === phim);
         if (idx < 0 || idx >= len) { showToast(`Phím ${phim} chưa có ảnh`); return; }
         e.preventDefault();
@@ -1327,7 +1403,7 @@ export default function App() {
       window.removeEventListener("blur", roiCuaSo);
       boNghe?.();
     };
-  }, [activeTopic, tvMode, slideIdx, goToSlide, showToast, bang, oAnh, co3D,
+  }, [activeTopic, tvMode, slideIdx, goToSlide, showToast, bang, oAnh, co3D, theTrongLuoi, hienThe,
       dg.listening, dg.startListening, dg.stopListening]);
 
   const currentImage = displayTopic?.images[slideIdx];
@@ -1494,6 +1570,26 @@ export default function App() {
             title="Mô hình 3D"
           />
         )}
+        {/**
+          * KHUNG BẢN ĐỒ — chỉ dựng khi cần, khác với mô hình 3D phải nạp sẵn.
+          *
+          * Trang bản đồ nhẹ (vài chục tấm ảnh nền), tải xong trong khoảng một
+          * giây, nên nạp sẵn cả buổi chỉ tổ giữ bộ nhớ. Mô hình 3D thì ngược
+          * lại: 82 MB, nửa phút, nên nó nằm sẵn và chỉ ẩn đi.
+          */}
+        {manBanDo && (
+          <iframe
+            ref={khungBanDoRef}
+            className="tv-ban-do"
+            src="/ban-do.html"
+            title="Bản đồ đường đi"
+            onLoad={() => {
+              const w = khungBanDoRef.current?.contentWindow as any;
+              w?.veBanDo?.(manBanDo);
+            }}
+          />
+        )}
+
         {/* Tên dự án của MÔ HÌNH — bắt buộc, vì nó là dự án khác Ny'ah Phú Định */}
         {man3D && co3D.ten && <div className="tv-3d-nhan">{co3D.ten}</div>}
 
@@ -1777,12 +1873,28 @@ export default function App() {
                     + (truocAnh ? ` · đã qua ${truocAnh} ảnh, bấm − để lùi` : "")}
                   onClick={() => {
                     if (timerRef.current) clearInterval(timerRef.current);
+                    // Ô thẻ không phải ảnh: bấm vào là đưa THẺ lên TV
+                    const t = theTrongLuoi[o.anh];
+                    if (t) { hienThe(t); return; }
                     // Bấm ảnh cũng là chọn ảnh — gỡ chữ/số liệu như bấm phím số
                     if (chuTvRef.current) { setChuTv(null); setDataTv(null); }
                     goToSlide(o.idx, true);
                     setAutoSlide(false);
                   }}
                 >
+                  {/* Ô THẺ: không có ảnh, vẽ nội dung thẻ. Hiện mới chỉ có thẻ
+                      bản đồ; thêm loại thẻ khác thì rẽ nhánh ngay chỗ này. */}
+                  {theTrongLuoi[o.anh] ? (
+                    <span className="bc3-the">
+                      <span className="bc3-the-icon">🗺</span>
+                      <span className="bc3-the-km">
+                        {String(theTrongLuoi[o.anh].km).replace(".", ",")} km
+                      </span>
+                      <span className="bc3-the-den">{theTrongLuoi[o.anh].ten.split(",")[0]}</span>
+                      <span className="bc3-the-nhac">bấm để mở bản đồ</span>
+                    </span>
+                  ) : (
+                  <>
                   {/* Ảnh CŨ của đúng ô này, giữ lại để mờ dần đi trước khi ảnh
                       mới hiện lên. Không giữ thì đổi chủ đề là ảnh thay ngay
                       lập tức, mắt chỉ thấy một cái giật. */}
@@ -1792,6 +1904,8 @@ export default function App() {
                   )}
                   <img key={`moi-${o.anh}`} src={`/images/${encodeURI(o.anh)}`} alt="" loading="lazy"
                        className={anhCu[phim] && anhCu[phim] !== o.anh ? "bc3-anh-moi" : ""} />
+                  </>
+                  )}
                   <span className="bc3-so">{phim}</span>
                   {truocAnh > 0 && (
                     <span className="bc3-dai trai"><span className="dau">−</span><span className="con">{truocAnh}</span></span>
@@ -1834,6 +1948,15 @@ export default function App() {
                 Câu này có số tiền — đọc lại rồi bấm <b>T</b> để đưa lên TV
               </div>
             )}
+            {manBanDo && (
+              <div className="bc3-3d">
+                <b>🗺 {manBanDo.tuDuAn} → {manBanDo.ten.split(",")[0]}</b>
+                <div className="bc3-3d-kq">
+                  {String(manBanDo.km).replace(".", ",")} km đường bộ — bấm <b>Esc</b> để gỡ xuống
+                </div>
+              </div>
+            )}
+
             {/* Mô hình 3D: dự án KHÁC, nên dải báo ghi rõ tên dự án */}
             {man3D && (
               <div className="bc3-3d">

@@ -178,6 +178,30 @@ dòng 15 chữ, để liếc lấy ý rồi tự nói theo cách của mình.
 - Đáy màn hiện **slogan** — câu cố định do người viết, không phải chữ máy sinh
 - Không hiện nhắc bài, không hiện hội thoại
 
+### Thẻ bản đồ — khách hỏi "cách chỗ kia bao xa"
+
+Mỗi ô trong lưới 9 ô là một **thẻ**: thường là ảnh, nhưng có thể là thẻ khác loại.
+Hiện có thêm **thẻ bản đồ**.
+
+Khách hỏi dự án cách một nơi ngoài dự án bao xa ("cách bệnh viện Chợ Rẫy bao xa",
+"gần chợ Bình Tây không") → máy tra đường rồi thêm **một hàng mới** vào lưới, ô đầu
+hàng là thẻ ghi số km. Sales **bấm vào thẻ** (hoặc bấm phím số của ô đó) thì TV hiện
+bản đồ có vẽ tuyến đường. Bấm `Esc` để gỡ xuống.
+
+**Chỉ ghi quãng đường, không ghi thời gian.** Nguồn đường đi miễn phí không biết kẹt
+xe: đo Phú Định → Chợ Rẫy ra 10 phút trong khi thực tế 22 phút. Quãng đường thì khớp
+(8,2 so với 8,0 km) nên dùng được, còn số phút thì thà không nói.
+
+Không dùng Google Maps vì Google chặn nhúng (`X-Frame-Options: SAMEORIGIN`) — mọi
+URL maps đưa vào khung đều trắng màn. Máy dùng OpenStreetMap + OSRM, **không cần
+khoá API**, nhưng **cần mạng**.
+
+Toạ độ dự án ghim cứng trong `ban-do.ts` (đổi được bằng `TOA_DO_DU_AN` trong `.env`).
+Không tra theo tên: tra "Ny'ah Phú Định" ra một người tên Đinh Văn Phu ở Tây Ninh.
+
+Địa điểm đã tra được lưu ở `ban-do-cache.json` để khỏi tra lại — xoá file đó là máy
+tra lại từ đầu.
+
 ### Mô hình 3D — phím `*`
 
 Dự án **khác** Ny'ah Phú Định, nên tách riêng: không nằm trong lưới 9 ô, không

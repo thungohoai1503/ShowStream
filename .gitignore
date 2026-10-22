@@ -36,3 +36,6 @@ slogan-nhap.txt
 # file nhị phân to, mà nó cũng được xuất lại thường xuyên). Trang nạp mo.html
 # và ghi chú thì VẪN theo dõi — đó mới là phần ShowStream viết ra.
 3d/index.html
+
+# Địa điểm đã tra được (tự dựng lại khi chạy, riêng từng máy)
+ban-do-cache.json
