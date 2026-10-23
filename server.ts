@@ -1808,8 +1808,11 @@ const NHAY_CAM = /giá|tỷ|triệu|lãi suất|vay|trả góp|góp|chiết kh�
  * để soLieu rỗng", máy vẫn trả về bốn dòng số cho câu "cho tôi xem mẫu Cosmo
  * Gen 2" — và màn data đó che đúng tấm ảnh khách vừa xin xem.
  *
- * Nên: không có ảnh thì có số là dựng màn data (chẳng che gì cả); CÓ ảnh thì
- * chỉ dựng khi khách hỏi số thật.
+ * Luật này là điều kiện DUY NHẤT để dựng màn số liệu, kể cả khi không có ảnh.
+ * Trước đây "không có ảnh" cũng đủ, nên câu nào trả lời có dính con số là ra
+ * bảng số: hỏi pháp lý mà đáp án nhắc "0 đồng phí quản lý" thì khách nhận một
+ * bảng số liệu cho một câu chẳng ai hỏi số. Bảng số chỉ để dành cho câu CẦN con
+ * số chính xác; còn lại là mấy gạch đầu dòng chữ.
  */
 const HOI_SO_LIEU = /bao nhiêu|mấy |bao lớn|bao rộng|bao xa|bao lâu|giá|tiền|phí|chi phí|diện tích|m2|mét vuông|lãi|trả góp|thanh toán|rộng|dài|cao/i;
 
@@ -2333,6 +2336,9 @@ phí, khoảng cách, thời gian. Khách muốn XEM (ảnh, mẫu nhà, tầng,
     "250 m2", "6 tầng", "0 đồng", "5 x 9 m". Đừng tách số khỏi đơn vị.
   * "phu" — ghi chú ngắn nếu con số cần điều kiện ("gói Air", "tạm tính").
     Không cần thì bỏ hẳn trường này.
+- DÒNG ĐẦU TIÊN phải là CHÍNH CON SỐ KHÁCH VỪA HỎI. Hỏi "phí quản lý bao nhiêu"
+  mà dòng đầu ghi "Thời gian áp dụng · Vĩnh viễn" thì khách đọc xong vẫn không
+  biết phí bao nhiêu — mà đó đúng là thứ họ hỏi.
 - TỐI ĐA 4 DÒNG. Nhiều hơn thì chữ phải co nhỏ và màn hết tác dụng. Chọn 4 con
   số khách vừa hỏi, bỏ phần còn lại.
 - Để [] khi câu trả lời không có con số, hoặc con số chỉ là cách nói ("vài
@@ -3315,7 +3321,7 @@ async function startServer() {
              */
             // Lọc lại ngay trước khi gửi, KHÔNG chỉ lúc máy vừa trả lời: đáp án
             // lấy từ bộ nhớ đệm là bản lưu hồi chưa có luật "số phải có trong câu".
-            soLieu: !smart.outOfScope && (answerOnly || HOI_SO_LIEU.test(questionText))
+            soLieu: !smart.outOfScope && HOI_SO_LIEU.test(questionText)
               ? locSoLieu(smart.soLieu, smart.answer) : undefined,
             /**
              * THẺ BẢN ĐỒ — khách hỏi dự án cách một nơi ngoài dự án bao xa.
