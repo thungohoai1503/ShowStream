@@ -1,120 +1,136 @@
 <!doctype html>
 <html lang="vi">
 <meta charset="utf-8">
-<title>Thử màn CHỮ trên TV — ShowStream</title>
+<title>Thử màn SỐ LIỆU trên TV — ShowStream</title>
 <!--
-  BẢN XEM THỬ, chưa đụng vào ứng dụng.
-
+  BẢN XEM THỬ, không phần nào của ứng dụng dùng tới.
   Mở: http://localhost:3000/thu-chu-tv.html
-  Dựng đúng khung TV dựng đứng 9:16 và dùng đúng cỡ chữ của slogan (3,72cqw),
-  để nhìn trên màn này cũng ra đúng tỷ lệ như trên TV 75 inch.
+
+  Dựng đúng khung TV dựng đứng 9:16 và chép NGUYÊN cỡ chữ, độ phủ, khoảng cách
+  từ src/index.css — nhìn trên màn này ra đúng tỷ lệ như trên TV 75 inch.
+
+  Số liệu trong đây là SỐ THẬT máy vừa trả về khi thử, không phải số bịa cho đẹp.
 -->
 <style>
   @font-face { font-family: Inter; font-weight: 300; font-display: swap;
     src: url("/node_modules/@fontsource/inter/files/inter-vietnamese-300-normal.woff2") format("woff2"),
          url("/node_modules/@fontsource/inter/files/inter-latin-300-normal.woff2") format("woff2"); }
-  @font-face { font-family: Inter; font-weight: 700; font-display: swap;
-    src: url("/node_modules/@fontsource/inter/files/inter-vietnamese-700-normal.woff2") format("woff2"),
-         url("/node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2") format("woff2"); }
 
   html, body { margin: 0; height: 100%; background: #141821; color: #fff;
                font-family: Inter, system-ui, sans-serif; }
-  body { display: flex; gap: 24px; align-items: center; justify-content: center;
-         padding: 20px; box-sizing: border-box; overflow: auto; }
+  body { display: flex; flex-wrap: wrap; gap: 26px 20px; align-items: center;
+         justify-content: center; padding: 24px 24px 54px; box-sizing: border-box;
+         overflow: auto; }
+  .cot { position: relative; }
+  .nhan { position: absolute; left: 0; right: 0; bottom: -36px; text-align: center;
+          font-size: 13px; color: #8b97a8; line-height: 1.5; }
 
-  /* Khung TV: 9:16 dựng đứng, container-type để cqw/cqh tính theo KHUNG chứ không
-     theo cửa sổ — y như .tv-root trong ứng dụng. */
-  .tv {
-    position: relative; aspect-ratio: 9/16; height: min(92vh, 900px);
-    background: #000; overflow: hidden; container-type: size;
-    border-radius: 6px; box-shadow: 0 20px 60px #0008;
-  }
-  .nen {
-    position: absolute; inset: 0; background-size: cover; background-position: center;
-    filter: blur(0.9cqw) brightness(0.35); transform: scale(1.1);
-  }
+  /* Khung TV — container-type để cqw/cqh tính theo KHUNG, y như .tv-root */
+  .tv { position: relative; aspect-ratio: 9/16; height: min(78vh, 620px);
+        background: #000; overflow: hidden; container-type: size;
+        border-radius: 6px; box-shadow: 0 20px 60px #0008; }
+  .nen { position: absolute; inset: 0; background-size: cover; background-position: center;
+         filter: blur(0.9cqw) brightness(0.35); transform: scale(1.1); }
 
-  /* ── MÀN CHỮ ── */
-  .chu {
-    position: absolute; top: 0; left: 0; right: 0; height: 80cqh;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 3.4cqh; padding: 0 9cqw;
-    background: linear-gradient(180deg, rgba(0,0,0,.80) 0%, rgba(0,0,0,.60) 42%,
-                                        rgba(0,0,0,.60) 58%, rgba(0,0,0,.82) 100%);
-    backdrop-filter: blur(1.8cqw) saturate(.85);
-  }
+  /* Lớp phủ: che CẢ MÀN, nhẹ tay vì ảnh nền đã hạ sáng còn 35% */
+  .chu { position: absolute; inset: 0; display: flex; flex-direction: column;
+         align-items: center; justify-content: center; gap: 3.4cqh; padding: 0 9cqw;
+         background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,.25) 42%,
+                                             rgba(0,0,0,.25) 58%, rgba(0,0,0,.48) 100%);
+         backdrop-filter: blur(1cqw) saturate(.9); }
   .gach { width: 9cqw; height: .18cqh; background: rgba(255,255,255,.34); flex: none; }
 
-  /* Ba gạch đầu dòng. Cỡ chữ = cỡ SLOGAN (3,72cqw), độ đậm 300, cùng màu trắng 70%
-     — để hai khối chữ trên TV không đá nhau. */
-  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column;
-       gap: 2.6cqh; width: 100%; max-width: 78cqw; }
-  li {
-    position: relative; padding-left: 3.4cqw;
-    font-size: 3.72cqw; font-weight: 300; line-height: 1.5;
-    color: #ffffffe6; text-wrap: balance;
-    text-shadow: 0 .1cqw .5cqw rgba(0,0,0,.5);
-  }
-  /* Dấu gạch đầu dòng vẽ bằng CSS: ký tự "•" của font nhúng nhìn to và nặng hơn
-     cần thiết, còn vạch ngang thì hợp với lối chữ mảnh của cả màn. */
-  li::before {
-    content: ""; position: absolute; left: 0; top: 2.5cqh;
-    width: 1.9cqw; height: .16cqh; background: rgba(255,255,255,.45);
-  }
+  /* ── MÀN SỐ LIỆU ── chép nguyên từ src/index.css */
+  .tv-data { display: flex; flex-direction: column; align-items: stretch;
+             gap: 2.6cqh; width: 100%; max-width: 74cqw; }
+  .tv-data-dong + .tv-data-dong { padding-top: 2.6cqh;
+             border-top: .12cqh solid rgba(255,255,255,.16); }
+  .tv-data-nhan { font-size: 2.3cqw; font-weight: 300; letter-spacing: .14em;
+             text-transform: uppercase; color: rgba(255,255,255,.58); text-align: center; }
+  .tv-data-so { margin-top: .8cqh; font-size: 7.4cqw; font-weight: 300;
+             font-variant-numeric: tabular-nums; line-height: 1.08; letter-spacing: -.01em;
+             color: #fff; text-align: center; text-shadow: 0 .2cqw 1cqw rgba(0,0,0,.55); }
+  .tv-data-phu { margin-top: .5cqh; font-size: 2.1cqw; font-weight: 300;
+             color: rgba(255,255,255,.55); text-align: center; }
+  .tv-data:has(.tv-data-dong:nth-child(3)) .tv-data-so { font-size: 6cqw; }
+  .tv-data:has(.tv-data-dong:nth-child(4)) .tv-data-so { font-size: 5.2cqw; }
+  .tv-data:has(.tv-data-dong:nth-child(4)) { gap: 2cqh; }
+  .tv-data:has(.tv-data-dong:nth-child(4)) .tv-data-dong + .tv-data-dong { padding-top: 2cqh; }
 
-  /* SỐ: to gấp 1,5 lần (3,72 × 1,5 = 5,58cqw) và in đậm.
-     Đậm thật bằng Inter 700 — độ đậm này phải nhúng thêm, vì ứng dụng mới chỉ
-     nhúng 300; ép đậm giả thì trình duyệt tự bóp nét, lên màn 75 inch là nhoè. */
-  .so {
-    font-size: 5.58cqw; font-weight: 700; line-height: 1;
-    color: #fff; font-variant-numeric: tabular-nums;
-    letter-spacing: -.01em;
-  }
-
-  /* Slogan ở đáy, giữ nguyên như ứng dụng — để so cỡ chữ cho dễ */
-  .slogan {
-    position: absolute; left: 5cqw; right: 5cqw; bottom: 9cqh;
-    font-size: 3.72cqw; font-weight: 300; color: #ffffffb3; line-height: 1.5;
-    text-align: center; text-shadow: 0 .1cqw .5cqw rgba(0,0,0,.5);
-  }
-  .nhan { position: absolute; left: 0; right: 0; bottom: -34px; text-align: center;
-          font-size: 13px; color: #8b97a8; }
-  .cot { position: relative; }
+  /* Logo: NẰM TRÊN lớp phủ, không bị làm mờ theo */
+  .logo { position: absolute; right: 4cqw; bottom: 3cqh; z-index: 9;
+          width: 5cqw; opacity: .9; }
 </style>
 <body>
 
+<!-- 2 dòng: câu hỏi giá -->
 <div class="cot">
   <div class="tv">
     <div class="nen" style="background-image:url('/images/M%E1%BA%ABu%20nh%C3%A0%20Cosmo%20Gen%202%20chi%20ti%E1%BA%BFt/_msg_%20%E1%BA%A2nh%20trong%20ngo%C3%A0i%20m%E1%BA%ABu%20Cosmo%20Gen%202/exterior/Cosmo%20gen%202%20Standard.jpg')"></div>
     <div class="chu">
       <span class="gach"></span>
-      <ul>
-        <li>Sổ hồng riêng từng căn, sở hữu lâu dài</li>
-        <li>Phí quản lý <span class="so">0</span> đồng mỗi tháng</li>
-        <li>Công chứng sang tên ngay sau khi ký</li>
-      </ul>
+      <div class="tv-data">
+        <div class="tv-data-dong">
+          <div class="tv-data-nhan">Giá chưa nội thất</div>
+          <div class="tv-data-so">11,47 tỷ</div>
+        </div>
+        <div class="tv-data-dong">
+          <div class="tv-data-nhan">Giá gói Air</div>
+          <div class="tv-data-so">11,8 tỷ</div>
+        </div>
+      </div>
       <span class="gach"></span>
     </div>
-    <div class="slogan">Căn nhà sáng nhất của chúng tôi — sáu tầng, bốn phòng ngủ.</div>
+    <svg class="logo" viewBox="0 0 24 48" fill="none"><path d="M16 2c-6 0-10 4-10 9s4 7 8 9 8 4 8 9-4 9-10 9" stroke="#2bb3e3" stroke-width="3" stroke-linecap="round"/></svg>
   </div>
-  <div class="nhan">Pháp lý · chữ bằng cỡ slogan, số to gấp 1,5 và đậm</div>
+  <div class="nhan">“lô 50 giá bao nhiêu” · 2 dòng, số 7,4cqw</div>
 </div>
 
+<!-- 3 dòng: kết cấu -->
 <div class="cot">
   <div class="tv">
     <div class="nen" style="background-image:url('/images/M%E1%BA%ABu%20nh%C3%A0%20Cosmo%20Gen%202%20chi%20ti%E1%BA%BFt/_msg_%20%E1%BA%A2nh%20trong%20ngo%C3%A0i%20m%E1%BA%ABu%20Cosmo%20Gen%202/exterior/Cosmo%20gen%202%20Ultra%20A.jpg')"></div>
     <div class="chu">
       <span class="gach"></span>
-      <ul>
-        <li>Thanh toán <span class="so">30%</span> là nhận nhà</li>
-        <li>Ân hạn gốc <span class="so">24</span> tháng</li>
-        <li>Chiết khấu <span class="so">3%</span> khi trả thẳng</li>
-      </ul>
+      <div class="tv-data">
+        <div class="tv-data-dong">
+          <div class="tv-data-nhan">Số tầng</div>
+          <div class="tv-data-so">6 tầng</div>
+        </div>
+        <div class="tv-data-dong">
+          <div class="tv-data-nhan">Phòng ngủ</div>
+          <div class="tv-data-so">4 phòng</div>
+        </div>
+        <div class="tv-data-dong">
+          <div class="tv-data-nhan">Phòng tắm</div>
+          <div class="tv-data-so">3 phòng</div>
+        </div>
+      </div>
       <span class="gach"></span>
     </div>
-    <div class="slogan">Căn nhà sáng nhất của chúng tôi — sáu tầng, bốn phòng ngủ.</div>
+    <svg class="logo" viewBox="0 0 24 48" fill="none"><path d="M16 2c-6 0-10 4-10 9s4 7 8 9 8 4 8 9-4 9-10 9" stroke="#2bb3e3" stroke-width="3" stroke-linecap="round"/></svg>
   </div>
-  <div class="nhan">Chính sách bán hàng · ba dòng đều có số</div>
+  <div class="nhan">“nhà mấy tầng mấy phòng ngủ” · 3 dòng, số tự hạ còn 6cqw</div>
+</div>
+
+<!-- 1 dòng + ghi chú phụ -->
+<div class="cot">
+  <div class="tv">
+    <div class="nen" style="background-image:url('/images/M%E1%BA%ABu%20nh%C3%A0%20Cosmo%20Gen%202%20chi%20ti%E1%BA%BFt/_msg_%20%E1%BA%A2nh%20trong%20ngo%C3%A0i%20m%E1%BA%ABu%20Cosmo%20Gen%202/exterior/Cosmo%20gen%202%20Ultra%20B.jpg')"></div>
+    <div class="chu">
+      <span class="gach"></span>
+      <div class="tv-data">
+        <div class="tv-data-dong">
+          <div class="tv-data-nhan">Phí quản lý</div>
+          <div class="tv-data-so">0 đồng/tháng</div>
+          <div class="tv-data-phu">vĩnh viễn</div>
+        </div>
+      </div>
+      <span class="gach"></span>
+    </div>
+    <svg class="logo" viewBox="0 0 24 48" fill="none"><path d="M16 2c-6 0-10 4-10 9s4 7 8 9 8 4 8 9-4 9-10 9" stroke="#2bb3e3" stroke-width="3" stroke-linecap="round"/></svg>
+  </div>
+  <div class="nhan">“phí quản lý bao nhiêu” · 1 dòng + ghi chú phụ<br>số to hết cỡ 7,4cqw</div>
 </div>
 
 </body>

@@ -1083,20 +1083,6 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   font-variant-numeric: tabular-nums;
 }
 
-/* Câu trả lời đủ, đặt DƯỚI màn data làm chú giải cho mấy con số bên trên.
-   Nhỏ hơn cỡ slogan: con số mới là thứ khách cần nhìn. */
-.tv-chu-text-nho {
-  margin: 0;
-  font-family: "Inter", system-ui, sans-serif;
-  font-size: 3cqw;
-  font-weight: 300;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.78);
-  max-width: 76cqw;
-  text-align: center;
-  text-shadow: 0 0.2cqw 1cqw rgba(0, 0, 0, 0.55);
-}
-
 /* ── MÀN DATA: nhãn + con số ──
    Mỗi dòng một chỉ tiêu, nhãn nhỏ nằm trên, con số cỡ lớn nằm dưới. Xếp dọc
    chứ không xếp thành bảng hai cột: màn TV dựng đứng, hai cột thì cột số bị

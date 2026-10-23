@@ -1728,10 +1728,13 @@ export default function App() {
                * sàn 250 m2, sáu tầng" đọc từ xa trên màn 75 inch chỉ là một dải
                * chữ. Tách nhãn ra khỏi số, số cỡ lớn, mỗi dòng một chỉ tiêu.
                *
-               * Câu trả lời đủ vẫn để bên dưới, cỡ nhỏ: con số cần cái ngữ cảnh
-               * đó, và sales nói theo câu đó chứ không đọc bảng.
+               * KHÔNG kèm câu trả lời đủ ở dưới. Bản trước có, để con số đỡ trơ
+               * ngữ cảnh — nhưng trên màn chỉ còn mỗi bảng số thì câu chữ cỡ nhỏ
+               * ấy vừa thừa vừa làm rối. Khách cần con số, còn ngữ cảnh thì sales
+               * nói bằng miệng; câu trả lời đủ vẫn nằm ở màn sale để sales đọc.
                */
               <>
+                <span className="tv-chu-gach" />
                 <div className="tv-data">
                   {dataTv.map((d, i) => (
                     <div className="tv-data-dong" key={`${d.nhan}-${i}`}>
@@ -1742,7 +1745,6 @@ export default function App() {
                   ))}
                 </div>
                 <span className="tv-chu-gach" />
-                <p className="tv-chu-text-nho">{chuTv}</p>
               </>
             ) : (
               <>
