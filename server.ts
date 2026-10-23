@@ -1973,7 +1973,47 @@ const GIA_TRI_TOI_DA_KY_TU = 24;
  */
 /** Các con số trong một câu, bỏ dấu phân cách: "11,47 tỷ" → ["1147"] */
 function layConSo(s: string): string[] {
-  return (s.match(/\d+(?:[.,]\d+)*/g) || []).map(x => x.replace(/[.,]/g, ""));
+  return (s.match(/\d+(?:[.,]\d+)*/g) || []).map(khoaSo);
+}
+
+/**
+ * Đưa một con số về dạng SO SÁNH ĐƯỢC, bất kể người viết kiểu nào.
+ *
+ * Phải có, vì bộ lọc "số phải nằm trong câu trả lời" đang loại nhầm số ĐÚNG:
+ * bảng ghi "11,470 tỷ" còn câu trả lời ghi "11,47 tỷ" — cùng một giá, khác mỗi
+ * số 0 ở đuôi. Bỏ dấu phân cách rồi so chuỗi thì ra "11470" với "1147", lệch
+ * nhau, thế là bỏ sạch bốn dòng số liệu của một câu hỏi giá. Đo được đúng cảnh
+ * đó khi thử một loạt câu hỏi số.
+ *
+ * Cách làm: đoán đâu là dấu thập phân, đâu là dấu nghìn, rồi cắt số 0 thừa ở
+ * đuôi phần thập phân.
+ */
+function khoaSo(x: string): string {
+  let nguyen = x, thapPhan = "";
+  const coCham = x.includes("."), coPhay = x.includes(",");
+
+  if (coCham && coPhay) {
+    // "1.234,56" — kiểu Việt: chấm là nghìn, phẩy là thập phân
+    const [a, b = ""] = x.replace(/\./g, "").split(",");
+    nguyen = a; thapPhan = b;
+  } else if (coPhay) {
+    const [a, b = ""] = x.split(",");
+    // Ba chữ số sau dấu phẩy CÓ THỂ là dấu nghìn ("8,981 tỷ" là 8,981 tỷ đồng
+    // chứ không phải 8981) — nhưng ở đây chỉ cần SO SÁNH, mà cắt số 0 đuôi thì
+    // hai cách hiểu cho cùng một khoá, nên không phải đoán.
+    nguyen = a; thapPhan = b;
+  } else if (coCham) {
+    const phan = x.split(".");
+    const cuoi = phan[phan.length - 1];
+    if (phan.length > 1 && cuoi.length === 3) {
+      nguyen = phan.join("");           // "11.470" → nghìn
+    } else {
+      nguyen = phan.slice(0, -1).join(""); thapPhan = cuoi;
+    }
+  }
+  thapPhan = thapPhan.replace(/0+$/, "");          // 470 → 47
+  nguyen = nguyen.replace(/^0+(?=\d)/, "");        // 007 → 7
+  return thapPhan ? `${nguyen}.${thapPhan}` : nguyen;
 }
 
 /**
