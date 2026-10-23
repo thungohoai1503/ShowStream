@@ -43,13 +43,17 @@ const MAY_CHU = [
  *
  * Cố tình bỏ quán cà phê, ATM, cửa hàng tiện lợi: chúng đông gấp mấy lần phần
  * còn lại, lấy vào là 200 chỗ toàn quán nước còn bệnh viện với trường thì rớt.
+ *
+ * Bỏ cả NƠI THỜ TỰ (chùa, đình, nhà thờ): lần lấy đầu nó chiếm 37/200 chỗ, gần
+ * một phần năm danh sách, trong khi khách mua nhà hỏi chợ, trường, bệnh viện là
+ * chính. Bỏ ra thì chỗ trống nhường cho mấy loại đó ở bán kính xa hơn.
  */
 const LOAI: Record<string, string> = {
   hospital: "bệnh viện", clinic: "phòng khám", doctors: "phòng khám",
   school: "trường học", university: "đại học", college: "cao đẳng",
   kindergarten: "mầm non", marketplace: "chợ", bank: "ngân hàng",
   pharmacy: "nhà thuốc", bus_station: "bến xe", fuel: "cây xăng",
-  place_of_worship: "nơi thờ tự", police: "công an", post_office: "bưu điện",
+  police: "công an", post_office: "bưu điện",
   library: "thư viện", fire_station: "cứu hoả",
   mall: "trung tâm thương mại", supermarket: "siêu thị",
   department_store: "bách hoá", convenience: "cửa hàng tiện lợi",

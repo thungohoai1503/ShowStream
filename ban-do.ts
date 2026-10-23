@@ -150,11 +150,18 @@ function timQuanhDay(ten: string): DiaDiem | null {
     : quanhDay;
 
   /**
-   * Khớp TÊN: mọi từ đặc trưng của câu hỏi phải nằm trong tên.
+   * Khớp TÊN: mọi từ đặc trưng của câu hỏi phải là MỘT TỪ TRỌN VẸN trong tên.
+   *
+   * Trọn từ chứ không phải chuỗi con, vì chuỗi con khớp bừa: bỏ nhóm nơi thờ tự
+   * ra khỏi danh sách rồi, hỏi "chùa" lại ra "Phòng CHUẨN Trị Y Học Cổ Truyền" —
+   * chữ "chua" nằm lọt trong "chuan". Tiếng Việt bỏ dấu thì chuyện này xảy ra
+   * liên tục, nên so theo từ là bắt buộc.
+   *
    * Danh sách đã xếp theo quãng đường bộ nên mục đầu tiên khớp là mục gần nhất.
    */
+  const coTronTu = (ten: string, t: string) => khongDau(ten).split(" ").includes(t);
   if (tu.length) {
-    const theoTen = trongLoai.find(x => tu.every(t => khongDau(x.ten).includes(t)));
+    const theoTen = trongLoai.find(x => tu.every(t => coTronTu(x.ten, t)));
     if (theoTen) return { ten: `${theoTen.ten} (${theoTen.loai})`, lat: theoTen.lat, lon: theoTen.lon };
     // Có tên riêng mà trong vùng không có → để Nominatim tra, đừng đưa bừa một
     // chỗ cùng loại: khách hỏi Chợ Rẫy thì không thể đưa bệnh viện khác.

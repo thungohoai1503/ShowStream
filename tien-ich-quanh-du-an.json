@@ -4,16 +4,8 @@
   106.6258822
  ],
  "banKinh": 5000,
- "luc": "2026-10-22T07:14:44.954Z",
+ "luc": "2026-10-23T09:00:15.614Z",
  "ds": [
-  {
-   "ten": "Đình Đông Phú",
-   "loai": "nơi thờ tự",
-   "lat": 10.7167147,
-   "lon": 106.6257154,
-   "xa": 0,
-   "theoDuong": true
-  },
   {
    "ten": "Trường Trung học cơ sở Bình Đông",
    "loai": "trường học",
@@ -31,34 +23,10 @@
    "theoDuong": true
   },
   {
-   "ten": "Chùa Sùng Chính",
-   "loai": "nơi thờ tự",
-   "lat": 10.7183837,
-   "lon": 106.6236992,
-   "xa": 0.4,
-   "theoDuong": true
-  },
-  {
-   "ten": "Chùa Định Lâm",
-   "loai": "nơi thờ tự",
-   "lat": 10.7132627,
-   "lon": 106.6243045,
-   "xa": 0.5,
-   "theoDuong": true
-  },
-  {
    "ten": "Chợ Phú Định",
    "loai": "chợ",
    "lat": 10.7198025,
    "lon": 106.6232129,
-   "xa": 0.6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Chùa Giác Linh",
-   "loai": "nơi thờ tự",
-   "lat": 10.712775,
-   "lon": 106.6236886,
    "xa": 0.6,
    "theoDuong": true
   },
@@ -132,22 +100,6 @@
    "lat": 10.7288181,
    "lon": 106.6198563,
    "xa": 1.9,
-   "theoDuong": true
-  },
-  {
-   "ten": "Đình Hòa Lục",
-   "loai": "nơi thờ tự",
-   "lat": 10.7321674,
-   "lon": 106.6324077,
-   "xa": 2,
-   "theoDuong": true
-  },
-  {
-   "ten": "Chùa Viên Giác",
-   "loai": "nơi thờ tự",
-   "lat": 10.7134648,
-   "lon": 106.6164215,
-   "xa": 2.1,
    "theoDuong": true
   },
   {
@@ -255,14 +207,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Đình Mỹ Thuận",
-   "loai": "nơi thờ tự",
-   "lat": 10.7352049,
-   "lon": 106.6224441,
-   "xa": 3.4,
-   "theoDuong": true
-  },
-  {
    "ten": "Trường Trung học phổ thông An Lạc",
    "loai": "trường học",
    "lat": 10.7315151,
@@ -303,34 +247,10 @@
    "theoDuong": true
   },
   {
-   "ten": "Hưng Minh Tự",
-   "loai": "nơi thờ tự",
-   "lat": 10.7363283,
-   "lon": 106.6312673,
-   "xa": 3.9,
-   "theoDuong": true
-  },
-  {
    "ten": "Trường Tiểu học Phạm Văn Chí - Cơ sở 2",
    "loai": "trường học",
    "lat": 10.7369366,
    "lon": 106.6352143,
-   "xa": 3.9,
-   "theoDuong": true
-  },
-  {
-   "ten": "Đình Bình Hòa",
-   "loai": "nơi thờ tự",
-   "lat": 10.7377786,
-   "lon": 106.6352405,
-   "xa": 3.9,
-   "theoDuong": true
-  },
-  {
-   "ten": "Thảo Đường Thiền tự",
-   "loai": "nơi thờ tự",
-   "lat": 10.7405388,
-   "lon": 106.6282388,
    "xa": 3.9,
    "theoDuong": true
   },
@@ -340,14 +260,6 @@
    "lat": 10.7436801,
    "lon": 106.6251898,
    "xa": 3.9,
-   "theoDuong": true
-  },
-  {
-   "ten": "Đình Phú Định",
-   "loai": "nơi thờ tự",
-   "lat": 10.7352846,
-   "lon": 106.6310326,
-   "xa": 4,
    "theoDuong": true
   },
   {
@@ -391,14 +303,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Chùa Hồng Thanh",
-   "loai": "nơi thờ tự",
-   "lat": 10.7374838,
-   "lon": 106.6356273,
-   "xa": 4.1,
-   "theoDuong": true
-  },
-  {
    "ten": "Thiên",
    "loai": "bách hoá",
    "lat": 10.7392566,
@@ -411,14 +315,6 @@
    "loai": "bách hoá",
    "lat": 10.7397357,
    "lon": 106.6319375,
-   "xa": 4.1,
-   "theoDuong": true
-  },
-  {
-   "ten": "Đình An Lạc",
-   "loai": "nơi thờ tự",
-   "lat": 10.7282612,
-   "lon": 106.6038294,
    "xa": 4.1,
    "theoDuong": true
   },
@@ -499,14 +395,6 @@
    "loai": "mầm non",
    "lat": 10.744347,
    "lon": 106.6296399,
-   "xa": 4.3,
-   "theoDuong": true
-  },
-  {
-   "ten": "Chùa Diệu Pháp",
-   "loai": "nơi thờ tự",
-   "lat": 10.7451304,
-   "lon": 106.6276149,
    "xa": 4.3,
    "theoDuong": true
   },
@@ -595,14 +483,6 @@
    "loai": "bệnh viện",
    "lat": 10.7391983,
    "lon": 106.6171202,
-   "xa": 4.5,
-   "theoDuong": true
-  },
-  {
-   "ten": "Nhà thờ Bình Phước",
-   "loai": "nơi thờ tự",
-   "lat": 10.7408537,
-   "lon": 106.6388563,
    "xa": 4.5,
    "theoDuong": true
   },
@@ -775,14 +655,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Chùa Giác Phước",
-   "loai": "nơi thờ tự",
-   "lat": 10.7322223,
-   "lon": 106.6011969,
-   "xa": 4.8,
-   "theoDuong": true
-  },
-  {
    "ten": "Trường Mầm non Rạng Đông 7",
    "loai": "mầm non",
    "lat": 10.741449,
@@ -795,14 +667,6 @@
    "loai": "bệnh viện",
    "lat": 10.7465336,
    "lon": 106.6345704,
-   "xa": 4.8,
-   "theoDuong": true
-  },
-  {
-   "ten": "Nhà thờ Tin Lành Phú Lâm",
-   "loai": "nơi thờ tự",
-   "lat": 10.7477101,
-   "lon": 106.6325754,
    "xa": 4.8,
    "theoDuong": true
   },
@@ -863,22 +727,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Tịnh xá Giác Thông",
-   "loai": "nơi thờ tự",
-   "lat": 10.7410731,
-   "lon": 106.6426364,
-   "xa": 4.9,
-   "theoDuong": true
-  },
-  {
-   "ten": "Chùa Thiên Đức",
-   "loai": "nơi thờ tự",
-   "lat": 10.7435407,
-   "lon": 106.6411478,
-   "xa": 4.9,
-   "theoDuong": true
-  },
-  {
    "ten": "Trạm Y tế phường 8",
    "loai": "phòng khám",
    "lat": 10.7442701,
@@ -927,30 +775,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Tịnh thất Viên Quang",
-   "loai": "nơi thờ tự",
-   "lat": 10.7398224,
-   "lon": 106.6410689,
-   "xa": 5,
-   "theoDuong": true
-  },
-  {
-   "ten": "Chùa Huệ Nghiêm",
-   "loai": "nơi thờ tự",
-   "lat": 10.7428051,
-   "lon": 106.616199,
-   "xa": 5,
-   "theoDuong": true
-  },
-  {
-   "ten": "Thánh đường Jamia Al Sa'adah",
-   "loai": "nơi thờ tự",
-   "lat": 10.7404783,
-   "lon": 106.6426019,
-   "xa": 5,
-   "theoDuong": true
-  },
-  {
    "ten": "Chợ Bình Trị Đông B",
    "loai": "chợ",
    "lat": 10.738334,
@@ -967,14 +791,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Chùa Nam Tông",
-   "loai": "nơi thờ tự",
-   "lat": 10.7455409,
-   "lon": 106.617177,
-   "xa": 5,
-   "theoDuong": true
-  },
-  {
    "ten": "Phú Định 1",
    "loai": "nhà thuốc",
    "lat": 10.7478433,
@@ -987,14 +803,6 @@
    "loai": "ngân hàng",
    "lat": 10.7483171,
    "lon": 106.6154339,
-   "xa": 5,
-   "theoDuong": true
-  },
-  {
-   "ten": "Đình Nghi Hòa",
-   "loai": "nơi thờ tự",
-   "lat": 10.7557181,
-   "lon": 106.6242848,
    "xa": 5,
    "theoDuong": true
   },
@@ -1023,14 +831,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Chùa Pháp Hải",
-   "loai": "nơi thờ tự",
-   "lat": 10.7420266,
-   "lon": 106.6442306,
-   "xa": 5.1,
-   "theoDuong": true
-  },
-  {
    "ten": "Nhà Thuốc Tây Tây Đô",
    "loai": "nhà thuốc",
    "lat": 10.7476089,
@@ -1044,22 +844,6 @@
    "lat": 10.7476687,
    "lon": 106.6339224,
    "xa": 5.1,
-   "theoDuong": true
-  },
-  {
-   "ten": "Chùa Quang Minh",
-   "loai": "nơi thờ tự",
-   "lat": 10.718348,
-   "lon": 106.5986219,
-   "xa": 5.2,
-   "theoDuong": true
-  },
-  {
-   "ten": "Đình thần Hưng Nhơn",
-   "loai": "nơi thờ tự",
-   "lat": 10.7125119,
-   "lon": 106.597335,
-   "xa": 5.2,
    "theoDuong": true
   },
   {
@@ -1095,14 +879,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Thổ Công Miếu",
-   "loai": "nơi thờ tự",
-   "lat": 10.7429505,
-   "lon": 106.6465312,
-   "xa": 5.2,
-   "theoDuong": true
-  },
-  {
    "ten": "Trường Trung học phổ thông Quốc Trí",
    "loai": "trường học",
    "lat": 10.7497039,
@@ -1123,22 +899,6 @@
    "loai": "trường học",
    "lat": 10.7537836,
    "lon": 106.6207957,
-   "xa": 5.2,
-   "theoDuong": true
-  },
-  {
-   "ten": "Chùa Thiền Lâm",
-   "loai": "nơi thờ tự",
-   "lat": 10.7536049,
-   "lon": 106.6317916,
-   "xa": 5.2,
-   "theoDuong": true
-  },
-  {
-   "ten": "Miếu Da Sà",
-   "loai": "nơi thờ tự",
-   "lat": 10.7571953,
-   "lon": 106.6249619,
    "xa": 5.2,
    "theoDuong": true
   },
@@ -1183,14 +943,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Tịnh xá Trung tâm",
-   "loai": "nơi thờ tự",
-   "lat": 10.7537887,
-   "lon": 106.631998,
-   "xa": 5.3,
-   "theoDuong": true
-  },
-  {
    "ten": "ACBbank",
    "loai": "ngân hàng",
    "lat": 10.75354,
@@ -1211,14 +963,6 @@
    "loai": "sân thể thao",
    "lat": 10.7446349,
    "lon": 106.6107209,
-   "xa": 5.4,
-   "theoDuong": true
-  },
-  {
-   "ten": "Đền Thờ Quan Đệ Nhị",
-   "loai": "nơi thờ tự",
-   "lat": 10.7488167,
-   "lon": 106.6345919,
    "xa": 5.4,
    "theoDuong": true
   },
@@ -1343,26 +1087,10 @@
    "theoDuong": true
   },
   {
-   "ten": "Đình Phú Hòa",
-   "loai": "nơi thờ tự",
-   "lat": 10.7476468,
-   "lon": 106.6391668,
-   "xa": 5.6,
-   "theoDuong": true
-  },
-  {
    "ten": "Trường Tiểu Học Bình Trị 2",
    "loai": "trường học",
    "lat": 10.7493191,
    "lon": 106.616933,
-   "xa": 5.6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Chùa Liên Hoa",
-   "loai": "nơi thờ tự",
-   "lat": 10.748101,
-   "lon": 106.6392002,
    "xa": 5.6,
    "theoDuong": true
   },
@@ -1527,22 +1255,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Chùa Giác Hải",
-   "loai": "nơi thờ tự",
-   "lat": 10.7528778,
-   "lon": 106.636324,
-   "xa": 5.7,
-   "theoDuong": true
-  },
-  {
-   "ten": "Nhà thờ Tin Lành Bình Tây",
-   "loai": "nơi thờ tự",
-   "lat": 10.7462497,
-   "lon": 106.6495092,
-   "xa": 5.7,
-   "theoDuong": true
-  },
-  {
    "ten": "Trạm Y tế phường Phú Lâm",
    "loai": "phòng khám",
    "lat": 10.7542213,
@@ -1563,14 +1275,6 @@
    "loai": "ngân hàng",
    "lat": 10.7467626,
    "lon": 106.6498303,
-   "xa": 5.7,
-   "theoDuong": true
-  },
-  {
-   "ten": "Tịnh xá Ngọc Hòa",
-   "loai": "nơi thờ tự",
-   "lat": 10.7550452,
-   "lon": 106.6330552,
    "xa": 5.7,
    "theoDuong": true
   },
@@ -1604,6 +1308,302 @@
    "lat": 10.7482499,
    "lon": 106.6460198,
    "xa": 5.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Châu Văn Liêm",
+   "loai": "trường học",
+   "lat": 10.7482497,
+   "lon": 106.6460131,
+   "xa": 5.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Co.opmart Hậu Giang",
+   "loai": "siêu thị",
+   "lat": 10.7502551,
+   "lon": 106.6430716,
+   "xa": 5.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Khách sạn Thành Nam 3",
+   "loai": "hotel",
+   "lat": 10.752973,
+   "lon": 106.6160762,
+   "xa": 5.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công viên Lê Lợi",
+   "loai": "công viên",
+   "lat": 10.7473738,
+   "lon": 106.6493176,
+   "xa": 5.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trung Tâm Hướng Nghiệp Quận 6",
+   "loai": "trường học",
+   "lat": 10.7461189,
+   "lon": 106.6510907,
+   "xa": 5.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Nguyễn Thiện Thuật",
+   "loai": "trường học",
+   "lat": 10.7483297,
+   "lon": 106.6481135,
+   "xa": 5.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ Tân Hòa Đông",
+   "loai": "chợ",
+   "lat": 10.7599924,
+   "lon": 106.6272415,
+   "xa": 5.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Satra Centre Mall",
+   "loai": "trung tâm thương mại",
+   "lat": 10.7436804,
+   "lon": 106.6483499,
+   "xa": 5.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công an Phường Bình Tây",
+   "loai": "công an",
+   "lat": 10.7481104,
+   "lon": 106.6423455,
+   "xa": 5.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công viên đường số 1C",
+   "loai": "công viên",
+   "lat": 10.7476663,
+   "lon": 106.6083765,
+   "xa": 5.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở&Trung học phổ thông Phan Bội Châu Thành phố Hồ Chí Minh",
+   "loai": "trường học",
+   "lat": 10.7507647,
+   "lon": 106.6409969,
+   "xa": 5.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công viên Ao Sen",
+   "loai": "công viên",
+   "lat": 10.7506901,
+   "lon": 106.6095508,
+   "xa": 5.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Lê Văn Tám",
+   "loai": "trường học",
+   "lat": 10.7511281,
+   "lon": 106.6418824,
+   "xa": 5.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Khách sạn Hoa Sen 3",
+   "loai": "hotel",
+   "lat": 10.7535234,
+   "lon": 106.6150171,
+   "xa": 5.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ Kiến Đức",
+   "loai": "chợ",
+   "lat": 10.7535061,
+   "lon": 106.6139404,
+   "xa": 5.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Rạng Đông 1",
+   "loai": "mầm non",
+   "lat": 10.7455521,
+   "lon": 106.6521283,
+   "xa": 5.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Phòng Khám Đa Khoa Kiến Thành",
+   "loai": "phòng khám",
+   "lat": 10.7539202,
+   "lon": 106.6140633,
+   "xa": 5.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông Mạc Đĩnh Chi",
+   "loai": "trường học",
+   "lat": 10.754956,
+   "lon": 106.6347191,
+   "xa": 5.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Nguyễn Huệ",
+   "loai": "trường học",
+   "lat": 10.7467082,
+   "lon": 106.6517764,
+   "xa": 5.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Khách sạn Gia Thịnh",
+   "loai": "hotel",
+   "lat": 10.755075,
+   "lon": 106.6150621,
+   "xa": 5.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Phòng Chuẩn Trị Y Học Cổ Truyền Đinh Hườn",
+   "loai": "phòng khám",
+   "lat": 10.7551149,
+   "lon": 106.6148709,
+   "xa": 5.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Cầu Đi Bộ Số 7",
+   "loai": "attraction",
+   "lat": 10.7458291,
+   "lon": 106.6543332,
+   "xa": 5.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở&Trung học phổ thông Ngôi Sao",
+   "loai": "trường học",
+   "lat": 10.7493213,
+   "lon": 106.6140692,
+   "xa": 6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ Minh Phụng",
+   "loai": "chợ",
+   "lat": 10.7507711,
+   "lon": 106.6428025,
+   "xa": 6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Hậu Giang",
+   "loai": "trường học",
+   "lat": 10.7509811,
+   "lon": 106.6442335,
+   "xa": 6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Siêu thị Co.opmart Bình Tân",
+   "loai": "siêu thị",
+   "lat": 10.7535444,
+   "lon": 106.6133885,
+   "xa": 6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Bình Tây",
+   "loai": "trường học",
+   "lat": 10.7471444,
+   "lon": 106.6515395,
+   "xa": 6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở & Trung học phổ thông Phan Châu Trinh",
+   "loai": "trường học",
+   "lat": 10.7541916,
+   "lon": 106.612819,
+   "xa": 6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Khách sạn Vạn Phúc",
+   "loai": "hotel",
+   "lat": 10.7551409,
+   "lon": 106.6141577,
+   "xa": 6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Khách sạn Ánh Nguyệt 3",
+   "loai": "hotel",
+   "lat": 10.7551649,
+   "lon": 106.6140918,
+   "xa": 6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công viên Bãi Cát",
+   "loai": "công viên",
+   "lat": 10.7571464,
+   "lon": 106.6282705,
+   "xa": 6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trướng Tiểu học Tân Kiên",
+   "loai": "trường học",
+   "lat": 10.7138132,
+   "lon": 106.5893233,
+   "xa": 6.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Chi Lăng",
+   "loai": "trường học",
+   "lat": 10.7509259,
+   "lon": 106.6453542,
+   "xa": 6.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công viên Đường số 25",
+   "loai": "công viên",
+   "lat": 10.7545209,
+   "lon": 106.6132973,
+   "xa": 6.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Khách sạn Phương Trang",
+   "loai": "hotel",
+   "lat": 10.7555841,
+   "lon": 106.6137986,
+   "xa": 6.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Vĩnh Xuyên",
+   "loai": "trường học",
+   "lat": 10.7475471,
+   "lon": 106.6528885,
+   "xa": 6.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Khách sạn Ngọc Khánh",
+   "loai": "hotel",
+   "lat": 10.7554679,
+   "lon": 106.6132618,
+   "xa": 6.1,
    "theoDuong": true
   }
  ]
