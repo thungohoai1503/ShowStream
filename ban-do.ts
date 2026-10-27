@@ -73,8 +73,12 @@ const khongDau = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "")
 /**
  * Từ chung về loại hình — có mặt ở hàng trăm nơi nên không phân biệt được gì.
  * "chợ Bình Tây" thì chữ đáng tin là "bình tây", không phải "chợ".
+ *
+ * Có cả chữ chỉ loại NHÀ Ở (chung cư, toà, cao ốc, căn hộ, đô thị): khách gọi
+ * "chung cư Akari" trong khi bản đồ ghi "Khu đô thị Akari City" — đòi đủ ba
+ * chữ thì trượt, mà chữ thật sự phân biệt chỉ có mỗi "akari".
  */
-const TU_CHUNG_NOI = /^(cho|benh|vien|benhvien|truong|hoc|dai|san|bay|cong|vien2|quan|phuong|duong|khu|trung|tam|thuong|mai|sieu|thi|nha|ga|tram|cau|ben|xe|tp|thanh|pho|ho|chi|minh|sai|gon|viet|nam|the|o|tai|cua)$/;
+const TU_CHUNG_NOI = /^(cho|benh|vien|benhvien|truong|hoc|dai|san|bay|cong|vien2|quan|phuong|duong|khu|trung|tam|thuong|mai|sieu|thi|nha|ga|tram|cau|ben|xe|tp|thanh|pho|ho|chi|minh|sai|gon|viet|nam|the|o|tai|cua|chung|cu|toa|cao|oc|can|do|thi|kdt|lo)$/;
 
 /**
  * Kết quả tra được có đúng là nơi khách hỏi không.
@@ -272,7 +276,15 @@ async function timDiaDiem(ten: string): Promise<DiaDiem | null> {
      * Vẫn cần khoanh vùng (nếu không "chợ" ra một nơi nào đó ở tỉnh khác), nên
      * dùng viewbox + bounded — đúng công cụ cho việc này.
      */
-    const cauTra = [ten, `${ten} TPHCM`];
+    /**
+     * Lượt tra thứ hai: BỎ HẾT chữ chỉ loại, chỉ giữ chữ riêng.
+     *
+     * Nominatim khớp theo cụm nên chữ thừa làm hỏng cả câu tra: "chung cư
+     * Akari" trả về TRỐNG, trong khi mỗi chữ "Akari" ra đúng "Khu đô thị Akari
+     * City". Khách thì gọi theo cách họ quen, không theo cách bản đồ ghi.
+     */
+    const rutGon = ten.split(/\s+/).filter(t => !TU_CHUNG_NOI.test(khongDau(t))).join(" ");
+    const cauTra = [ten, ...(rutGon && rutGon !== ten ? [rutGon] : []), `${ten} TPHCM`];
     let hop: any = null;
     for (const ct of cauTra) {
       const u = `https://nominatim.openstreetmap.org/search?format=json&limit=5&dedupe=1`
