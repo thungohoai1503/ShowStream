@@ -164,7 +164,8 @@ function veBanDo(du) {
 
   // ── Chữ ──
   khung.insertAdjacentHTML('beforeend',
-    `<div id="tieuDe">${du.tuDuAn || 'Dự án'} → ${du.ten.split(',')[0]}</div>` +
+    `<div id="tieuDe">${du.nguoc ? `${du.ten.split(',')[0]} → ${du.tuDuAn || 'Dự án'}`
+                                 : `${du.tuDuAn || 'Dự án'} → ${du.ten.split(',')[0]}`}</div>` +
     `<div id="so"><span class="km">${String(du.km).replace('.', ',')} km</span>` +
     `<span class="den">đường bộ</span></div>`);
   return true;

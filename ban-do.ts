@@ -43,6 +43,8 @@ const TEP_NHO = path.join(import.meta.dirname, "ban-do-cache.json");
 
 interface DiaDiem { ten: string; lat: number; lon: number }
 export interface DuongDi {
+  /** Tuyến chạy TỪ nơi kia VỀ dự án, không phải chiều ngược lại */
+  nguoc?: boolean;
   ten: string;
   km: number;
   /** Toạ độ [lat, lon] dọc tuyến để vẽ */
@@ -307,12 +309,19 @@ async function timDiaDiem(ten: string): Promise<DiaDiem | null> {
  * Đường đi từ dự án tới địa điểm. Trả null khi không tra được, để tầng trên báo
  * cho sales chứ đừng dựng một tấm bản đồ rỗng.
  */
-export async function duongDiTu(tenDen: string): Promise<DuongDi | null> {
+/**
+ * @param nguoc Khách hỏi NGƯỢC CHIỀU: từ chỗ họ VỀ dự án, chứ không phải từ dự
+ *   án đi ra. Quãng đường gần như nhau, nhưng điểm xanh/điểm đỏ và dòng tiêu đề
+ *   phải đảo, không thì bản đồ nói ngược hẳn ý khách vừa hỏi.
+ */
+export async function duongDiTu(tenDen: string, nguoc = false): Promise<DuongDi | null> {
   const den = await timDiaDiem(tenDen);
   if (!den) return null;
   try {
+    const duAn = `${TOA_DO_DU_AN.lon},${TOA_DO_DU_AN.lat}`;
+    const kia = `${den.lon},${den.lat}`;
     const u = `https://router.project-osrm.org/route/v1/driving/`
-      + `${TOA_DO_DU_AN.lon},${TOA_DO_DU_AN.lat};${den.lon},${den.lat}`
+      + (nguoc ? `${kia};${duAn}` : `${duAn};${kia}`)
       + `?overview=full&geometries=geojson`;
     const r: any = await (await fetch(u)).json();
     const t = r?.routes?.[0];
@@ -323,7 +332,10 @@ export async function duongDiTu(tenDen: string): Promise<DuongDi | null> {
       // GeoJSON đi theo [lon, lat] còn bản đồ vẽ theo [lat, lon] — đảo ngay tại
       // đây, một lần, để phía vẽ khỏi phải nhớ.
       diem: t.geometry.coordinates.map((c: number[]) => [c[1], c[0]] as [number, number]),
-      tuDauDen: { tu: [TOA_DO_DU_AN.lat, TOA_DO_DU_AN.lon], den: [den.lat, den.lon] },
+      tuDauDen: nguoc
+        ? { tu: [den.lat, den.lon], den: [TOA_DO_DU_AN.lat, TOA_DO_DU_AN.lon] }
+        : { tu: [TOA_DO_DU_AN.lat, TOA_DO_DU_AN.lon], den: [den.lat, den.lon] },
+      nguoc,
     };
   } catch (e: any) {
     console.warn(`[Bản đồ] Lỗi tính đường tới "${tenDen}": ${e?.message?.slice(0, 80)}`);

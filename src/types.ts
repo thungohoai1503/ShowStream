@@ -53,6 +53,8 @@ export interface TheBanDo {
   /** Toạ độ [vĩ độ, kinh độ] dọc tuyến, để vẽ đường */
   diem: [number, number][];
   tuDauDen: { tu: [number, number]; den: [number, number] };
+  /** Tuyến chạy TỪ nơi kia VỀ dự án — tiêu đề và hai đầu tuyến phải đảo */
+  nguoc?: boolean;
 }
 
 /**

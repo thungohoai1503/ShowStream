@@ -1861,7 +1861,7 @@ function linhVucTuCau(cau: string): LinhVuc {
  */
 const HOI_DUONG = [
   // "cách / tới / đi <nơi> bao xa"
-  /(?:cách|tới|đến|ra|đi)\s+(.{3,45}?)\s*(?:bao xa|xa không|bao nhiêu km|mấy km|bao lâu|mất bao)/i,
+  /(?:cách|tới|đến|ra|đi|qua|về)\s+(.{3,45}?)\s*(?:bao xa|xa không|bao nhiêu km|mấy km|bao lâu|mất bao)/i,
   // "gần <nơi> không" — dạng này đuôi chỉ có mỗi chữ "không", nên phải tách
   // riêng: gộp "không" vào mẫu trên thì "đi tắm không" cũng thành tên nơi chốn.
   /(?:gần|quanh|xung quanh)\s+(.{3,45}?)\s*(?:không|hông|hem)\s*\??$/i,
@@ -1883,21 +1883,86 @@ const HOI_DUONG = [
 /** Gồm cả từ dẫn (tới, đến, đi...) vì câu hay có HAI từ dẫn lồng nhau:
  *  "ĐI TỪ ĐÂY TỚI Vincom Thủ Đức thì bao lâu" — bắt từ "đi" thì phần tên còn
  *  dính "tới" ở đầu. */
-const DEM_DAU = /^(đây|dự án|chỗ|cái|bên|khu|từ|ở|tại|tới|đến|ra|đi|cách|có|còn)\s+/i;
+const DEM_DAU = /^(đây|dự án|chỗ|cái|bên|khu|từ|ở|tại|tới|đến|ra|đi|cách|có|còn|thì|rồi|mà|gần|cạnh)\s+/i;
 const DEM_DUOI = /\s+(là|thì|rồi|đó|ấy|này|nhỉ|nha|vậy|có|khoảng|chừng|độ|cỡ|tầm|nào|gì|nữa)$/i;
 
-function diaDiemTuCau(cau: string): string | undefined {
-  const m = HOI_DUONG.map(r => cau.match(r)).find(Boolean);
-  if (!m) return undefined;
-  let ten = m[1].trim();
+/**
+ * Tên vừa bắt được hoá ra lại là CHÍNH DỰ ÁN.
+ *
+ * Xảy ra khi khách hỏi ngược chiều — "từ chung cư Akira tới ĐÂY bao xa" — và
+ * đó là cách hỏi tự nhiên nhất của người đang ngồi trong showroom: họ lấy nhà
+ * mình làm mốc, không lấy dự án.
+ */
+const DICH_LA_DU_AN = /^(đây|chỗ này|dự án|bên (?:anh|em|mình)|chỗ (?:anh|em)|ny.?ah.*)$/i;
+
+/**
+ * Nơi XUẤT PHÁT trong câu hỏi ngược chiều — tách theo TỪ, không bằng regex.
+ *
+ * Regex thua ở đây, và thua vì một lý do rất cụ thể: \b của JavaScript tính theo
+ * bảng chữ ASCII, nên sau một chữ có dấu nó KHÔNG BAO GIỜ là biên giới từ.
+ * "\bvề\b" không khớp nổi chữ "về" trong "từ đó về đây", thế là tên nơi chốn
+ * nuốt trọn nửa câu còn lại. Tiếng Việt thì chữ nào cũng có thể có dấu.
+ *
+ * Duyệt từng từ thì không dính chuyện đó, mà đọc cũng dễ hơn: gặp từ dẫn thì
+ * gom các từ phía sau cho tới chữ ngắt hoặc dấu phẩy.
+ */
+const TU_DAN_NOI = /^(từ|ở|tại|gần|cạnh|bên)$/i;
+const TU_NGAT_NOI = /^(thì|tới|đến|về|đi|ra|qua|là|mà|rồi|nhé|nha)$/i;
+
+function noiXuatPhat(cau: string): string | undefined {
+  const tu = cau.split(/\s+/);
+  for (let i = 0; i < tu.length; i++) {
+    if (!TU_DAN_NOI.test(tu[i].replace(/[,.]+$/, ""))) continue;
+    const lay: string[] = [];
+    for (let j = i + 1; j < tu.length; j++) {
+      const w = tu[j].replace(/[,.]+$/, "");
+      if (TU_NGAT_NOI.test(w)) break;
+      lay.push(w);
+      if (/[,.]/.test(tu[j])) break;   // dấu phẩy khép mệnh đề
+    }
+    const ten = donTen(lay.join(" "));
+    if (ten.length >= 3 && !DICH_LA_DU_AN.test(ten)) return ten;
+  }
+  return undefined;
+}
+
+/** Dọn chữ đệm bám hai đầu tên nơi chốn. */
+function donTen(ten: string): string {
   // Lặp vì chữ đệm hay đi thành chùm: "cách cái chỗ Aeon kia thì bao xa"
   for (let i = 0; i < 3; i++) {
     const truoc = ten;
     ten = ten.replace(DEM_DAU, "").replace(DEM_DUOI, "").trim();
     if (ten === truoc) break;
   }
+  return ten;
+}
+
+interface NoiKhachHoi {
+  ten: string;
+  /** Khách hỏi từ chỗ họ VỀ dự án, không phải từ dự án đi ra */
+  nguoc?: boolean;
+}
+
+function diaDiemTuCau(cau: string): NoiKhachHoi | undefined {
+  const m = HOI_DUONG.map(r => cau.match(r)).find(Boolean);
+  if (!m) return undefined;
+  const tho = m[1].trim();
+  const ten = donTen(tho);
+
+  /**
+   * Đích lại là dự án → câu hỏi ngược chiều, đi tìm nơi xuất phát.
+   *
+   * Không tìm ra nơi xuất phát thì trả về rỗng chứ KHÔNG vẽ: vẽ tuyến dự án →
+   * dự án là một chấm, còn tra chữ "dự án" trên bản đồ thì ra một ông ở Tây
+   * Ninh — đúng cái bẫy đã ghim toạ độ để tránh.
+   */
+  if (DICH_LA_DU_AN.test(tho) || DICH_LA_DU_AN.test(ten)) {
+    const tu = noiXuatPhat(cau) || "";
+    return tu.length >= 3 && !DICH_LA_DU_AN.test(tu) ? { ten: tu, nguoc: true } : undefined;
+  }
+
   // Quá ngắn thì không phải tên nơi chốn, mà là lỗi cắt câu ("cách đó bao xa")
-  return ten.length >= 3 ? ten : undefined;
+  return ten.length >= 3 ? { ten } : undefined;
 }
 
 // Nhắc bài trên màn sale: tối đa 3 gạch đầu dòng, mỗi dòng 15 chữ
@@ -2020,11 +2085,12 @@ function khoaSo(x: string): string {
  * Dựng thẻ bản đồ cho màn sale. Trả undefined khi không tra được — tầng trên cứ
  * im lặng bỏ qua, vì câu trả lời bằng chữ của AI vẫn còn đó cho sales dùng.
  */
-async function theBanDo(ten: string | undefined) {
-  if (!ten) return undefined;
-  const d = await duongDiTu(ten);
+async function theBanDo(noi: NoiKhachHoi | string | undefined) {
+  if (!noi) return undefined;
+  const { ten, nguoc } = typeof noi === "string" ? { ten: noi, nguoc: false } : noi;
+  const d = await duongDiTu(ten, nguoc);
   if (!d) return undefined;
-  console.log(`[Bản đồ] "${ten}" → ${d.ten} · ${d.km} km`);
+  console.log(`[Bản đồ] "${ten}" → ${d.ten} · ${d.km} km${nguoc ? " (về dự án)" : ""}`);
   return { loai: "ban-do" as const, tuDuAn: TEN_DU_AN, ...d };
 }
 
@@ -3469,9 +3535,18 @@ async function startServer() {
    * khi sales bấm vào thẻ mà không phải hỏi AI thêm lần nữa.
    */
   app.get("/api/duong-di", async (req, res) => {
-    const den = String(req.query.den || "").trim();
-    if (!den) return res.status(400).json({ error: "thiếu tham số den" });
-    const d = await duongDiTu(den);
+    /**
+     * Nhận NGUYÊN CÂU HỎI qua ?cau= chứ không chỉ mỗi tên nơi chốn.
+     *
+     * Vì câu hỏi ngược chiều — "từ chung cư Akira tới đây bao xa" — chỉ hiểu
+     * đúng khi nhìn cả câu: nơi khách nêu là chỗ XUẤT PHÁT, không phải đích.
+     * Có đường này thì thử được bằng curl, khỏi phải gọi AI.
+     */
+    const cau = String(req.query.cau || "").trim();
+    const noi = cau ? diaDiemTuCau(cau) : undefined;
+    const den = noi ? noi.ten : String(req.query.den || "").trim();
+    if (!den) return res.status(400).json({ error: "thiếu tham số den hoặc cau" });
+    const d = await duongDiTu(den, noi?.nguoc);
     if (!d) return res.json({ co: false, den });
     res.json({ co: true, tuDuAn: TEN_DU_AN, ...d });
   });
