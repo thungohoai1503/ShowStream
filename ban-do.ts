@@ -283,6 +283,54 @@ function timGhimTay(hoi: string): DiaDiem | null {
   return null;
 }
 
+/**
+ * Số nhà kiểu Việt Nam ở đầu một địa chỉ: 101, 101/50A6, 1646A, 15B/3...
+ */
+const SO_NHA = /^\d+[\d/A-Za-z-]*\s+/;
+
+/**
+ * Tra một ĐỊA CHỈ: bỏ số nhà, chỉ tìm con đường.
+ *
+ * Nominatim không có số nhà trong hẻm Việt Nam — "101/50A6 Tân Hóa, Phường 14
+ * Q6" trả về trống, mà "101 Tân Hóa, Quận 6" cũng trống. Chỉ tên đường mới ra.
+ * Đổi lại con số chỉ đúng tới mức CON ĐƯỜNG, lệch vài trăm mét; với câu hỏi
+ * "nhà tôi tới đây bao xa" thì thế là đủ, mà cũng là tất cả những gì bản đồ mở
+ * có — hơn hẳn việc im lặng.
+ *
+ * Dùng lối tra THEO CẤU TRÚC (street= riêng, city= riêng): nhét cả chuỗi vào
+ * q= thì "Tân Hóa, Quận 6" ra BƯU ĐIỆN TÂN HOÀ ĐÔNG, còn tách ra thì đúng
+ * đường Tân Hóa.
+ */
+async function traDiaChi(diaChi: string): Promise<DiaDiem | null> {
+  const dau = diaChi.split(",")[0].trim();
+  if (!SO_NHA.test(dau)) return null;              // không có số nhà thì không phải địa chỉ
+  const duong = dau.replace(SO_NHA, "").trim();
+  if (duong.length < 3) return null;
+
+  const u = `https://nominatim.openstreetmap.org/search?format=json&limit=5&dedupe=1`
+    + `&countrycodes=vn&street=${encodeURIComponent(duong)}`
+    + `&city=${encodeURIComponent("Thành phố Hồ Chí Minh")}`;
+  try {
+    const d = await (await fetch(u, { headers: { "User-Agent": DANH_TINH } })).json();
+    if (!Array.isArray(d) || !d.length) return null;
+    const x = d
+      .filter((y: any) => tenKhop(duong, String(y.name || String(y.display_name).split(",")[0])))
+      .sort((a: any, b: any) =>
+        xaDuAn(Number(a.lat), Number(a.lon)) - xaDuAn(Number(b.lat), Number(b.lon)))[0];
+    if (!x) return null;
+    console.log(`[Bản đồ] địa chỉ "${diaChi}" → đường ${duong} (chỉ tới mức con đường)`);
+    /**
+     * Tên KHÔNG được chứa dấu phẩy trong ngoặc: màn bản đồ cắt tên ở phẩy đầu
+     * tiên để lấy phần gọn, nên "Tân Hóa (Khu phố 1, Phường Phú Lâm)" lên tiêu
+     * đề thành "Tân Hóa (Khu phố 1" — cụt ngang, hở một dấu ngoặc.
+     */
+    const phan = String(x.display_name).split(",").map(t => t.trim());
+    const phuong = phan.find(t => /^(Phường|Xã|Thị trấn|Quận|Huyện)/i.test(t));
+    return { ten: phuong ? `${duong} (${phuong})` : duong,
+             lat: Number(x.lat), lon: Number(x.lon) };
+  } catch { return null; }
+}
+
 async function timDiaDiem(ten: string): Promise<DiaDiem | null> {
   const khoa = chuanHoa(ten);
   if (khoa in nho) return nho[khoa];
@@ -349,6 +397,11 @@ async function timDiaDiem(ten: string): Promise<DiaDiem | null> {
       if (hop) break;
       console.warn(`[Bản đồ] "${ct}" ra ${d.length} kết quả nhưng không khớp tên: ${d.map((x: any) => x.name).slice(0, 3).join(" | ")}`);
       await new Promise(r2 => setTimeout(r2, CACH_NHAU));
+    }
+    // Hết cách tra theo TÊN thì thử coi nó là một ĐỊA CHỈ
+    if (!hop) {
+      const theoDiaChi = await traDiaChi(ten);
+      if (theoDiaChi) { nho[khoa] = theoDiaChi; ghiNho(); return theoDiaChi; }
     }
     const kq: DiaDiem | null = hop
       ? { ten: String(hop.display_name).split(",").slice(0, 3).join(",").trim(), lat: Number(hop.lat), lon: Number(hop.lon) }
