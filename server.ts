@@ -2685,6 +2685,8 @@ async function startServer() {
     "/ban-do.html",
     // Bản xem thử bố cục, mở bằng tay để duyệt — không phần nào của app dùng tới
     "/thu-chu-tv.html",
+    // Trang soát 200 tiện ích quanh dự án (public/tien-ich.html) — mở bằng tay
+    "/tien-ich.html",
   ];
   /**
    * Ba module nằm ở thư mục GỐC nhưng giao diện có nhập thật (`from "../..."`),
@@ -3431,6 +3433,19 @@ async function startServer() {
    * đang có là dự án khác (SD92 · Nhã Đạt · R04), không phải Ny'ah Phú Định.
    * Lẫn hai dự án là khách tưởng tiện ích bên kia thuộc về dự án đang bán.
    */
+  /**
+   * Danh sách tiện ích quanh dự án, cho trang soát /tien-ich.html.
+   *
+   * File nằm ở thư mục gốc nên trình duyệt không tải thẳng được (bộ chặn file
+   * gốc), mà soát bằng mắt trên bản đồ là việc phải làm mỗi lần chạy lại
+   * tao:tien-ich — dữ liệu bản đồ mở có chỗ gắn nhãn sai, chỉ nhìn mới thấy.
+   */
+  app.get("/api/tien-ich", (_req, res) => {
+    const tep = path.join(import.meta.dirname, "tien-ich-quanh-du-an.json");
+    if (!fs.existsSync(tep)) return res.json({ ds: [] });
+    res.type("application/json").send(fs.readFileSync(tep, "utf-8"));
+  });
+
   app.get("/api/3d", (_req, res) => {
     const tep = path.join(import.meta.dirname, "3d", "index.html");
     if (!fs.existsSync(tep)) return res.json({ co: false });

@@ -47,6 +47,12 @@ const MAY_CHU = [
  * Bỏ cả NƠI THỜ TỰ (chùa, đình, nhà thờ): lần lấy đầu nó chiếm 37/200 chỗ, gần
  * một phần năm danh sách, trong khi khách mua nhà hỏi chợ, trường, bệnh viện là
  * chính. Bỏ ra thì chỗ trống nhường cho mấy loại đó ở bán kính xa hơn.
+ *
+ * Bỏ KHÁCH SẠN nốt: 16/200 chỗ, mà người đi mua nhà để ở không hỏi khách sạn.
+ *
+ * Thêm vào mấy loại trước đây thiếu, đều là thứ khách có hỏi thật: UBND phường
+ * (đi làm giấy tờ), ga tàu (tuyến metro chạy ngang khu này), rạp phim và phòng
+ * gym (hai câu "cuối tuần đi đâu" hay gặp nhất sau công viên).
  */
 const LOAI: Record<string, string> = {
   hospital: "bệnh viện", clinic: "phòng khám", doctors: "phòng khám",
@@ -54,19 +60,24 @@ const LOAI: Record<string, string> = {
   kindergarten: "mầm non", marketplace: "chợ", bank: "ngân hàng",
   pharmacy: "nhà thuốc", bus_station: "bến xe", fuel: "cây xăng",
   police: "công an", post_office: "bưu điện",
-  library: "thư viện", fire_station: "cứu hoả",
+  library: "thư viện", fire_station: "cứu hoả", townhall: "uỷ ban",
+  cinema: "rạp phim",
   mall: "trung tâm thương mại", supermarket: "siêu thị",
-  department_store: "bách hoá", convenience: "cửa hàng tiện lợi",
+  department_store: "bách hoá",
   park: "công viên", sports_centre: "trung tâm thể thao", stadium: "sân vận động",
-  swimming_pool: "hồ bơi", pitch: "sân thể thao",
+  swimming_pool: "hồ bơi", pitch: "sân thể thao", fitness_centre: "phòng gym",
+  // Nhãn tiếng Việt cho hai loại lấy từ nhánh tourism — thiếu là nó in thẳng
+  // chữ Anh lên danh sách, như "attraction" ở lần chạy trước.
+  attraction: "điểm tham quan", museum: "bảo tàng", station: "ga tàu",
 };
 
 const cauHoi = `[out:json][timeout:90];
 (
   nwr(around:${BAN_KINH},${TOA_DO[0]},${TOA_DO[1]})["amenity"~"^(${Object.keys(LOAI).join("|")})$"];
   nwr(around:${BAN_KINH},${TOA_DO[0]},${TOA_DO[1]})["shop"~"^(mall|supermarket|department_store)$"];
-  nwr(around:${BAN_KINH},${TOA_DO[0]},${TOA_DO[1]})["leisure"~"^(park|sports_centre|stadium|swimming_pool|pitch)$"];
-  nwr(around:${BAN_KINH},${TOA_DO[0]},${TOA_DO[1]})["tourism"~"^(hotel|attraction|museum)$"];
+  nwr(around:${BAN_KINH},${TOA_DO[0]},${TOA_DO[1]})["leisure"~"^(park|sports_centre|stadium|swimming_pool|pitch|fitness_centre)$"];
+  nwr(around:${BAN_KINH},${TOA_DO[0]},${TOA_DO[1]})["tourism"~"^(attraction|museum)$"];
+  nwr(around:${BAN_KINH},${TOA_DO[0]},${TOA_DO[1]})["railway"="station"];
 );
 out center tags;`;
 
@@ -113,7 +124,8 @@ const ds = els
   .map((e: any) => {
     const t = e.tags || {};
     const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
-    const khoa = t.amenity || t.shop || t.leisure || t.tourism;
+    const khoa = t.amenity || t.shop || t.leisure || t.tourism
+      || (t.railway === "station" ? "station" : undefined);
     return {
       ten: String(t.name || "").trim(),
       loai: LOAI[khoa] || khoa,

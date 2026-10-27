@@ -150,6 +150,19 @@ function timQuanhDay(ten: string): DiaDiem | null {
     : quanhDay;
 
   /**
+   * Chữ của CHÍNH TÊN LOẠI không phải tên riêng — bỏ ra khỏi danh sách từ đặc
+   * trưng trước khi so tên.
+   *
+   * Thiếu bước này thì câu hỏi trống trơn vẫn bị coi là có tên riêng: hỏi "phòng
+   * gym" máy đi tìm một chỗ tên là "phòng gym", không có, bèn hỏi Nominatim và
+   * trả về một phòng tập cách 29 km ở Khu công nghệ cao. Bỏ ra thì không còn từ
+   * riêng nào, rơi đúng vào nhánh "đưa chỗ gần nhất của loại đó".
+   */
+  const tuRieng = nhan
+    ? tu.filter(t => !khongDau(nhan).split(" ").includes(t))
+    : tu;
+
+  /**
    * Khớp TÊN: mọi từ đặc trưng của câu hỏi phải là MỘT TỪ TRỌN VẸN trong tên.
    *
    * Trọn từ chứ không phải chuỗi con, vì chuỗi con khớp bừa: bỏ nhóm nơi thờ tự
@@ -160,8 +173,8 @@ function timQuanhDay(ten: string): DiaDiem | null {
    * Danh sách đã xếp theo quãng đường bộ nên mục đầu tiên khớp là mục gần nhất.
    */
   const coTronTu = (ten: string, t: string) => khongDau(ten).split(" ").includes(t);
-  if (tu.length) {
-    const theoTen = trongLoai.find(x => tu.every(t => coTronTu(x.ten, t)));
+  if (tuRieng.length) {
+    const theoTen = trongLoai.find(x => tuRieng.every(t => coTronTu(x.ten, t)));
     if (theoTen) return { ten: `${theoTen.ten} (${theoTen.loai})`, lat: theoTen.lat, lon: theoTen.lon };
     // Có tên riêng mà trong vùng không có → để Nominatim tra, đừng đưa bừa một
     // chỗ cùng loại: khách hỏi Chợ Rẫy thì không thể đưa bệnh viện khác.

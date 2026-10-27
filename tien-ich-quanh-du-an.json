@@ -4,7 +4,7 @@
   106.6258822
  ],
  "banKinh": 5000,
- "luc": "2026-10-23T09:00:15.614Z",
+ "luc": "2026-10-27T01:53:32.132Z",
  "ds": [
   {
    "ten": "Trường Trung học cơ sở Bình Đông",
@@ -111,6 +111,14 @@
    "theoDuong": true
   },
   {
+   "ten": "UBND PHƯỜNG AN LẠC",
+   "loai": "uỷ ban",
+   "lat": 10.7251833,
+   "lon": 106.6149063,
+   "xa": 2.3,
+   "theoDuong": true
+  },
+  {
    "ten": "Trường liên cấp quốc tế Royal School",
    "loai": "trường học",
    "lat": 10.7267028,
@@ -167,14 +175,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Hotel Chi Minh",
-   "loai": "hotel",
-   "lat": 10.7389076,
-   "lon": 106.622062,
-   "xa": 3,
-   "theoDuong": true
-  },
-  {
    "ten": "Cây xăng Hồng Quế",
    "loai": "cây xăng",
    "lat": 10.7229953,
@@ -193,8 +193,8 @@
   {
    "ten": "Trường Trung học phổ thông Bình Phú",
    "loai": "trường học",
-   "lat": 10.7354988,
-   "lon": 106.6275544,
+   "lat": 10.7354919,
+   "lon": 106.6275644,
    "xa": 3.2,
    "theoDuong": true
   },
@@ -209,8 +209,8 @@
   {
    "ten": "Trường Trung học phổ thông An Lạc",
    "loai": "trường học",
-   "lat": 10.7315151,
-   "lon": 106.6121963,
+   "lat": 10.7315124,
+   "lon": 106.6121835,
    "xa": 3.5,
    "theoDuong": true
   },
@@ -233,8 +233,8 @@
   {
    "ten": "Trường Trung học cơ sở Nguyễn Thái Bình",
    "loai": "trường học",
-   "lat": 10.7364349,
-   "lon": 106.6278183,
+   "lat": 10.7367228,
+   "lon": 106.6278686,
    "xa": 3.8,
    "theoDuong": true
   },
@@ -275,6 +275,14 @@
    "loai": "cây xăng",
    "lat": 10.7358,
    "lon": 106.6140603,
+   "xa": 4,
+   "theoDuong": true
+  },
+  {
+   "ten": "UBND Phường 10",
+   "loai": "uỷ ban",
+   "lat": 10.738776,
+   "lon": 106.6319448,
    "xa": 4,
    "theoDuong": true
   },
@@ -323,6 +331,14 @@
    "loai": "trường học",
    "lat": 10.7392943,
    "lon": 106.6363525,
+   "xa": 4.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông Hoàng Thế Thiện",
+   "loai": "trường học",
+   "lat": 10.7286284,
+   "lon": 106.6030993,
    "xa": 4.1,
    "theoDuong": true
   },
@@ -607,18 +623,10 @@
    "theoDuong": true
   },
   {
-   "ten": "Hotel Minh Quân",
-   "loai": "hotel",
-   "lat": 10.7479955,
-   "lon": 106.6183557,
-   "xa": 4.7,
-   "theoDuong": true
-  },
-  {
-   "ten": "Khách Sạn Minh Quân",
-   "loai": "hotel",
-   "lat": 10.7482837,
-   "lon": 106.6183387,
+   "ten": "Galaxy Cinema",
+   "loai": "rạp phim",
+   "lat": 10.7503504,
+   "lon": 106.6281819,
    "xa": 4.7,
    "theoDuong": true
   },
@@ -663,6 +671,14 @@
    "theoDuong": true
   },
   {
+   "ten": "Ủy ban nhân dân phường Bình Phú",
+   "loai": "uỷ ban",
+   "lat": 10.7459527,
+   "lon": 106.6340992,
+   "xa": 4.8,
+   "theoDuong": true
+  },
+  {
    "ten": "Bệnh viện Đa khoa Bình Phú",
    "loai": "bệnh viện",
    "lat": 10.7465336,
@@ -691,6 +707,14 @@
    "loai": "công an",
    "lat": 10.7507286,
    "lon": 106.630413,
+   "xa": 4.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "GYM TÀI NGUYÊN BT",
+   "loai": "phòng gym",
+   "lat": 10.753197,
+   "lon": 106.6235707,
    "xa": 4.8,
    "theoDuong": true
   },
@@ -767,11 +791,27 @@
    "theoDuong": true
   },
   {
+   "ten": "Redfit",
+   "loai": "phòng gym",
+   "lat": 10.7514053,
+   "lon": 106.6313702,
+   "xa": 4.9,
+   "theoDuong": true
+  },
+  {
    "ten": "Trường Tiểu học Him Lam",
    "loai": "trường học",
    "lat": 10.7526925,
    "lon": 106.6250676,
    "xa": 4.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "CGV",
+   "loai": "rạp phim",
+   "lat": 10.7433415,
+   "lon": 106.6131469,
+   "xa": 5,
    "theoDuong": true
   },
   {
@@ -795,6 +835,14 @@
    "loai": "nhà thuốc",
    "lat": 10.7478433,
    "lon": 106.6345987,
+   "xa": 5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Phúc Anh Gym",
+   "loai": "phòng gym",
+   "lat": 10.7479963,
+   "lon": 106.6160261,
    "xa": 5,
    "theoDuong": true
   },
@@ -855,14 +903,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Khách Sạn Tám Tín",
-   "loai": "hotel",
-   "lat": 10.7449587,
-   "lon": 106.6116788,
-   "xa": 5.2,
-   "theoDuong": true
-  },
-  {
    "ten": "Trường Tiểu học Nguyễn Văn Luông",
    "loai": "trường học",
    "lat": 10.7473849,
@@ -913,8 +953,8 @@
   {
    "ten": "Trường Trung học phổ thông Nguyễn Tất Thành",
    "loai": "trường học",
-   "lat": 10.747166,
-   "lon": 106.6361592,
+   "lat": 10.7471609,
+   "lon": 106.6361696,
    "xa": 5.3,
    "theoDuong": true
   },
@@ -923,6 +963,14 @@
    "loai": "nhà thuốc",
    "lat": 10.7466914,
    "lon": 106.6429498,
+   "xa": 5.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Thol Gym Center",
+   "loai": "phòng gym",
+   "lat": 10.7505513,
+   "lon": 106.6183974,
    "xa": 5.3,
    "theoDuong": true
   },
@@ -948,6 +996,22 @@
    "lat": 10.75354,
    "lon": 106.6340077,
    "xa": 5.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trụ sở khu phố 4",
+   "loai": "uỷ ban",
+   "lat": 10.735039,
+   "lon": 106.6350412,
+   "xa": 5.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Đảng Ủy - Hội đồng nhân dân phường 7",
+   "loai": "uỷ ban",
+   "lat": 10.7353666,
+   "lon": 106.6355778,
+   "xa": 5.4,
    "theoDuong": true
   },
   {
@@ -985,8 +1049,8 @@
   {
    "ten": "Trường Trung học phổ thông Phạm Phú Thứ",
    "loai": "trường học",
-   "lat": 10.7432151,
-   "lon": 106.647661,
+   "lat": 10.7432912,
+   "lon": 106.6476184,
    "xa": 5.4,
    "theoDuong": true
   },
@@ -1015,14 +1079,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Khách sạn Long Sinh",
-   "loai": "hotel",
-   "lat": 10.7537504,
-   "lon": 106.6189528,
-   "xa": 5.4,
-   "theoDuong": true
-  },
-  {
    "ten": "Trường Tiểu học Bùi Hữu Nghĩa",
    "loai": "trường học",
    "lat": 10.7544314,
@@ -1043,14 +1099,6 @@
    "loai": "bệnh viện",
    "lat": 10.7405442,
    "lon": 106.607722,
-   "xa": 5.5,
-   "theoDuong": true
-  },
-  {
-   "ten": "Khách Sạn Mỹ Kim",
-   "loai": "hotel",
-   "lat": 10.742865,
-   "lon": 106.6096893,
    "xa": 5.5,
    "theoDuong": true
   },
@@ -1119,22 +1167,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Hotel Yến Nhi",
-   "loai": "hotel",
-   "lat": 10.752963,
-   "lon": 106.6163552,
-   "xa": 5.6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Khách sạn Lâm Anh",
-   "loai": "hotel",
-   "lat": 10.7532951,
-   "lon": 106.6173014,
-   "xa": 5.6,
-   "theoDuong": true
-  },
-  {
    "ten": "Công viên Da Sà",
    "loai": "công viên",
    "lat": 10.753875,
@@ -1155,14 +1187,6 @@
    "loai": "siêu thị",
    "lat": 10.7545704,
    "lon": 106.6336408,
-   "xa": 5.6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Hotel Sài Gòn",
-   "loai": "hotel",
-   "lat": 10.755006,
-   "lon": 106.6191111,
    "xa": 5.6,
    "theoDuong": true
   },
@@ -1193,8 +1217,8 @@
   {
    "ten": "Trường Tiểu học Phú Lâm",
    "loai": "trường học",
-   "lat": 10.7551561,
-   "lon": 106.634301,
+   "lat": 10.7551931,
+   "lon": 106.6343518,
    "xa": 5.6,
    "theoDuong": true
   },
@@ -1327,14 +1351,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Khách sạn Thành Nam 3",
-   "loai": "hotel",
-   "lat": 10.752973,
-   "lon": 106.6160762,
-   "xa": 5.8,
-   "theoDuong": true
-  },
-  {
    "ten": "Công viên Lê Lợi",
    "loai": "công viên",
    "lat": 10.7473738,
@@ -1355,6 +1371,22 @@
    "loai": "trường học",
    "lat": 10.7483297,
    "lon": 106.6481135,
+   "xa": 5.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông Mạc Đĩnh Chi",
+   "loai": "trường học",
+   "lat": 10.7549616,
+   "lon": 106.6346986,
+   "xa": 5.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Ủy ban nhân dân phường Phú Lâm",
+   "loai": "uỷ ban",
+   "lat": 10.7587567,
+   "lon": 106.6262586,
    "xa": 5.8,
    "theoDuong": true
   },
@@ -1415,14 +1447,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Khách sạn Hoa Sen 3",
-   "loai": "hotel",
-   "lat": 10.7535234,
-   "lon": 106.6150171,
-   "xa": 5.9,
-   "theoDuong": true
-  },
-  {
    "ten": "Chợ Kiến Đức",
    "loai": "chợ",
    "lat": 10.7535061,
@@ -1447,14 +1471,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Trường Trung học phổ thông Mạc Đĩnh Chi",
-   "loai": "trường học",
-   "lat": 10.754956,
-   "lon": 106.6347191,
-   "xa": 5.9,
-   "theoDuong": true
-  },
-  {
    "ten": "Trường Tiểu học Nguyễn Huệ",
    "loai": "trường học",
    "lat": 10.7467082,
@@ -1463,10 +1479,10 @@
    "theoDuong": true
   },
   {
-   "ten": "Khách sạn Gia Thịnh",
-   "loai": "hotel",
-   "lat": 10.755075,
-   "lon": 106.6150621,
+   "ten": "Trường Trung học cơ sở Bình Tây",
+   "loai": "trường học",
+   "lat": 10.7471444,
+   "lon": 106.6515395,
    "xa": 5.9,
    "theoDuong": true
   },
@@ -1480,7 +1496,7 @@
   },
   {
    "ten": "Cầu Đi Bộ Số 7",
-   "loai": "attraction",
+   "loai": "điểm tham quan",
    "lat": 10.7458291,
    "lon": 106.6543332,
    "xa": 5.9,
@@ -1503,6 +1519,14 @@
    "theoDuong": true
   },
   {
+   "ten": "Ủy ban nhân dân phường Bình Tây",
+   "loai": "uỷ ban",
+   "lat": 10.7507863,
+   "lon": 106.6432569,
+   "xa": 6,
+   "theoDuong": true
+  },
+  {
    "ten": "Trường Trung học cơ sở Hậu Giang",
    "loai": "trường học",
    "lat": 10.7509811,
@@ -1519,34 +1543,10 @@
    "theoDuong": true
   },
   {
-   "ten": "Trường Trung học cơ sở Bình Tây",
-   "loai": "trường học",
-   "lat": 10.7471444,
-   "lon": 106.6515395,
-   "xa": 6,
-   "theoDuong": true
-  },
-  {
    "ten": "Trường Trung học cơ sở & Trung học phổ thông Phan Châu Trinh",
    "loai": "trường học",
    "lat": 10.7541916,
    "lon": 106.612819,
-   "xa": 6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Khách sạn Vạn Phúc",
-   "loai": "hotel",
-   "lat": 10.7551409,
-   "lon": 106.6141577,
-   "xa": 6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Khách sạn Ánh Nguyệt 3",
-   "loai": "hotel",
-   "lat": 10.7551649,
-   "lon": 106.6140918,
    "xa": 6,
    "theoDuong": true
   },
@@ -1583,14 +1583,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Khách sạn Phương Trang",
-   "loai": "hotel",
-   "lat": 10.7555841,
-   "lon": 106.6137986,
-   "xa": 6.1,
-   "theoDuong": true
-  },
-  {
    "ten": "Trường Tiểu học Vĩnh Xuyên",
    "loai": "trường học",
    "lat": 10.7475471,
@@ -1599,10 +1591,18 @@
    "theoDuong": true
   },
   {
-   "ten": "Khách sạn Ngọc Khánh",
-   "loai": "hotel",
-   "lat": 10.7554679,
-   "lon": 106.6132618,
+   "ten": "Chợ Bình Tây",
+   "loai": "chợ",
+   "lat": 10.7493311,
+   "lon": 106.6510683,
+   "xa": 6.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Hưng Việt",
+   "loai": "trường học",
+   "lat": 10.7580314,
+   "lon": 106.6374025,
    "xa": 6.1,
    "theoDuong": true
   }

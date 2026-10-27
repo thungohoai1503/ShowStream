@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soát tiện ích quanh dự án</title>
+<!--
+  TRANG SOÁT BẰNG MẮT, không phần nào của ứng dụng dùng tới.
+  Mở: http://localhost:3000/tien-ich.html
+
+  Mỗi lần chạy lại `npm run tao:tien-ich` thì danh sách đổi, mà dữ liệu bản đồ
+  mở do người dùng đóng góp nên có chỗ gắn nhãn sai — "Nhà Thuốc Tây Quàng Hòa"
+  từng bị ghi là BỆNH VIỆN. Sai kiểu đó chỉ nhìn lên bản đồ mới thấy, nên trang
+  này xếp cả 200 chỗ lên một tấm bản đồ cạnh danh sách để soát.
+
+  Tự vẽ bản đồ, không kéo thư viện nào — y như public/ban-do.html, chép lại phần
+  phang()/chonMuc() từ đó. Hai trang khác việc nhau: bên kia vẽ MỘT tuyến đường
+  cho TV, bên này rải nhiều điểm cho người soát.
+-->
+<style>
+  :root {
+    --nen: #0e141f;
+    --tam: #171f2e;
+    --vien: rgba(255,255,255,.1);
+    --chu: #e8edf5;
+    --mo: #93a1b5;
+    --diem: #38bdf8;
+    --duan: #f43f5e;
+    --chon: #fbbf24;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--nen); color: var(--chu);
+               font-family: Inter, system-ui, Arial, sans-serif; }
+  body { display: grid; grid-template-columns: minmax(300px, 30%) 1fr; }
+  @media (max-width: 760px) { body { grid-template-columns: 1fr; grid-template-rows: 46vh 1fr; } }
+
+  /* ── Cột trái: danh sách ── */
+  #ben { display: flex; flex-direction: column; min-height: 0;
+         border-right: 1px solid var(--vien); background: var(--tam); }
+  #dau { padding: 14px 16px 10px; border-bottom: 1px solid var(--vien); }
+  h1 { margin: 0 0 2px; font-size: 15px; font-weight: 600; letter-spacing: .01em; }
+  #tomTat { font-size: 12px; color: var(--mo); line-height: 1.5; }
+  #tim { width: 100%; margin-top: 10px; padding: 7px 10px; font: inherit; font-size: 13px;
+         color: var(--chu); background: #0b111b; border: 1px solid var(--vien);
+         border-radius: 7px; }
+  #tim:focus { outline: 2px solid var(--diem); outline-offset: -1px; }
+  #nhom { display: flex; flex-wrap: wrap; gap: 5px; padding: 10px 16px;
+          border-bottom: 1px solid var(--vien); }
+  .loc { padding: 3px 9px; font-size: 11.5px; color: var(--mo); cursor: pointer;
+         background: #0b111b; border: 1px solid var(--vien); border-radius: 999px; }
+  .loc[aria-pressed="true"] { color: #06121c; background: var(--diem); border-color: var(--diem); }
+
+  #ds { flex: 1; min-height: 0; overflow: auto; }
+  .hang { display: grid; grid-template-columns: 30px 1fr auto; gap: 10px;
+          align-items: baseline; width: 100%; padding: 8px 16px; text-align: left;
+          font: inherit; color: inherit; background: none; border: 0;
+          border-bottom: 1px solid rgba(255,255,255,.05); cursor: pointer; }
+  .hang:hover { background: rgba(255,255,255,.045); }
+  .hang[aria-current="true"] { background: rgba(251,191,36,.14);
+                               box-shadow: inset 3px 0 0 var(--chon); }
+  .stt { font-size: 11px; color: #5e6b7f; font-variant-numeric: tabular-nums; }
+  .ten { font-size: 13px; line-height: 1.35; }
+  .loai { display: block; font-size: 11px; color: var(--mo); margin-top: 1px; }
+  .km { font-size: 12.5px; color: var(--mo); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* ── Cột phải: bản đồ ── */
+  #khung { position: relative; overflow: hidden; }
+  #anhNen { position: absolute; transform-origin: 0 0; }
+  #anhNen img { position: absolute; width: 256px; height: 256px; display: block;
+                filter: brightness(.8) saturate(.85) contrast(1.05); }
+  #ve { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #ve circle { cursor: pointer; }
+  #nhan { position: absolute; left: 12px; bottom: 12px; padding: 7px 12px;
+          font-size: 12px; color: var(--mo); border-radius: 8px;
+          background: rgba(0,0,0,.6); backdrop-filter: blur(8px); }
+  #nhan b { font-weight: 500; }
+</style>
+<body>
+
+<aside id="ben">
+  <div id="dau">
+    <h1>Soát tiện ích quanh dự án</h1>
+    <div id="tomTat">Đang nạp…</div>
+    <input id="tim" type="search" placeholder="Tìm theo tên hoặc loại…" autocomplete="off">
+  </div>
+  <div id="nhom"></div>
+  <div id="ds"></div>
+</aside>
+
+<div id="khung">
+  <div id="anhNen"></div>
+  <svg id="ve"></svg>
+  <div id="nhan">Chấm <b style="color:#f43f5e">đỏ</b> là dự án · chấm xanh là tiện ích · bấm một hàng để soi</div>
+</div>
+
+<script>
+const O = 256;
+const NGUON = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+/** Đổi vĩ độ/kinh độ sang toạ độ phẳng (Web Mercator), đơn vị = số tấm ảnh. */
+function phang(lat, lon, z) {
+  const n = Math.pow(2, z), r = lat * Math.PI / 180;
+  return { x: (lon + 180) / 360 * n,
+           y: (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n };
+}
+
+/** Mức phóng lớn nhất mà mọi điểm vẫn nằm trong khung. */
+function chonMuc(diem, rongPx, caoPx, leTrong = 0.08) {
+  const r = rongPx * (1 - leTrong * 2), c = caoPx * (1 - leTrong * 2);
+  for (let z = 18; z >= 2; z--) {
+    const p = diem.map(d => phang(d[0], d[1], z));
+    const dx = (Math.max(...p.map(q => q.x)) - Math.min(...p.map(q => q.x))) * O;
+    const dy = (Math.max(...p.map(q => q.y)) - Math.min(...p.map(q => q.y))) * O;
+    if (dx <= r && dy <= c) return z;
+  }
+  return 2;
+}
+
+const khongDau = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '')
+                       .replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+
+let DU = { tam: [10.7168642, 106.6258822], ds: [] };
+let locLoai = null;      // null = tất cả
+let dangChon = null;     // chỉ số trong DU.ds
+let z = 14, goc = { x: 0, y: 0 };
+
+/** Danh sách sau khi lọc theo nhóm và theo ô tìm. */
+function danhSach() {
+  const q = khongDau(document.getElementById('tim').value.trim());
+  return DU.ds
+    .map((x, i) => ({ ...x, i }))
+    .filter(x => (!locLoai || x.loai === locLoai) &&
+                 (!q || khongDau(x.ten).includes(q) || khongDau(x.loai).includes(q)));
+}
+
+function veNhom() {
+  const dem = new Map();
+  for (const x of DU.ds) dem.set(x.loai, (dem.get(x.loai) || 0) + 1);
+  const xep = [...dem].sort((a, b) => b[1] - a[1]);
+  const hop = document.getElementById('nhom');
+  hop.innerHTML = '';
+  const them = (ten, so, gt) => {
+    const b = document.createElement('button');
+    b.className = 'loc';
+    b.textContent = ten + ' ' + so;
+    b.setAttribute('aria-pressed', String(locLoai === gt));
+    b.onclick = () => { locLoai = locLoai === gt ? null : gt; dangChon = null; veTatCa(); };
+    hop.appendChild(b);
+  };
+  them('tất cả', DU.ds.length, null);
+  for (const [ten, so] of xep) them(ten, so, ten);
+}
+
+function veDanhSach() {
+  const ds = danhSach();
+  const hop = document.getElementById('ds');
+  hop.innerHTML = '';
+  for (const x of ds) {
+    const b = document.createElement('button');
+    b.className = 'hang';
+    b.setAttribute('aria-current', String(dangChon === x.i));
+    b.innerHTML = '<span class="stt">' + (x.i + 1) + '</span>' +
+                  '<span class="ten">' + x.ten + '<span class="loai">' + x.loai + '</span></span>' +
+                  '<span class="km">' + String(x.xa).replace('.', ',') + ' km</span>';
+    b.onclick = () => { dangChon = dangChon === x.i ? null : x.i; veTatCa(); };
+    hop.appendChild(b);
+  }
+  document.getElementById('tomTat').textContent =
+    ds.length + '/' + DU.ds.length + ' chỗ · bán kính ' + (DU.banKinh || 0) / 1000 + ' km · ' +
+    'lấy ' + new Date(DU.luc).toLocaleString('vi-VN');
+}
+
+function veBanDo() {
+  const khung = document.getElementById('khung');
+  const lopAnh = document.getElementById('anhNen');
+  const ve = document.getElementById('ve');
+  const W = khung.clientWidth, H = khung.clientHeight;
+  if (!W || !H) return;
+
+  // Khung luôn ôm TOÀN BỘ danh sách đang lọc, cộng điểm dự án — soát thì cần
+  // thấy hết một lượt, phóng theo chỗ đang chọn là mất ngữ cảnh.
+  const hien = danhSach();
+  let diem = [DU.tam].concat(hien.map(x => [x.lat, x.lon]));
+  if (diem.length < 2) diem = [DU.tam, [DU.tam[0] + 0.01, DU.tam[1] + 0.01]];
+  z = chonMuc(diem, W, H);
+  const p = diem.map(d => phang(d[0], d[1], z));
+  const giua = { x: (Math.max(...p.map(q => q.x)) + Math.min(...p.map(q => q.x))) / 2,
+                 y: (Math.max(...p.map(q => q.y)) + Math.min(...p.map(q => q.y))) / 2 };
+  goc = { x: giua.x - W / 2 / O, y: giua.y - H / 2 / O };
+  const px = (lat, lon) => { const q = phang(lat, lon, z);
+                             return { x: (q.x - goc.x) * O, y: (q.y - goc.y) * O }; };
+
+  lopAnh.innerHTML = '';
+  lopAnh.style.transform = 'translate(' + (-((goc.x % 1) * O)) + 'px,' + (-((goc.y % 1) * O)) + 'px)';
+  const n = Math.pow(2, z), x0 = Math.floor(goc.x), y0 = Math.floor(goc.y);
+  for (let i = 0; i < Math.ceil(W / O) + 1; i++)
+    for (let j = 0; j < Math.ceil(H / O) + 1; j++) {
+      const ty = y0 + j;
+      if (ty < 0 || ty >= n) continue;
+      const img = document.createElement('img');
+      img.loading = 'eager';
+      img.src = NGUON.replace('{z}', z)
+                     .replace('{x}', ((((x0 + i) % n) + n) % n)).replace('{y}', ty);
+      img.style.left = (i * O) + 'px';
+      img.style.top = (j * O) + 'px';
+      lopAnh.appendChild(img);
+    }
+
+  const t = px(DU.tam[0], DU.tam[1]);
+  let svg = '';
+  for (const x of hien) {
+    const q = px(x.lat, x.lon);
+    const sang = dangChon === x.i;
+    svg += '<circle cx="' + q.x.toFixed(1) + '" cy="' + q.y.toFixed(1) + '"' +
+           ' r="' + (sang ? 9 : 5) + '" fill="' + (sang ? 'var(--chon)' : 'var(--diem)') + '"' +
+           ' stroke="rgba(0,0,0,.65)" stroke-width="2" data-i="' + x.i + '"><title>' +
+           x.ten + ' — ' + x.loai + ', ' + String(x.xa).replace('.', ',') + ' km</title></circle>';
+    if (sang) {
+      svg += '<line x1="' + t.x.toFixed(1) + '" y1="' + t.y.toFixed(1) + '"' +
+             ' x2="' + q.x.toFixed(1) + '" y2="' + q.y.toFixed(1) + '"' +
+             ' stroke="var(--chon)" stroke-width="2" stroke-dasharray="5 4" opacity=".85"/>';
+    }
+  }
+  svg += '<circle cx="' + t.x.toFixed(1) + '" cy="' + t.y.toFixed(1) + '" r="8"' +
+         ' fill="var(--duan)" stroke="#fff" stroke-width="2.5"><title>Dự án</title></circle>';
+  ve.innerHTML = svg;
+  ve.querySelectorAll('circle[data-i]').forEach(c => {
+    c.onclick = () => {
+      const i = Number(c.dataset.i);
+      dangChon = dangChon === i ? null : i;
+      veTatCa();
+      const hang = document.querySelector('.hang[aria-current="true"]');
+      if (hang) hang.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    };
+  });
+}
+
+function veTatCa() { veDanhSach(); veBanDo(); }
+
+document.getElementById('tim').addEventListener('input', () => { dangChon = null; veTatCa(); });
+addEventListener('resize', () => { clearTimeout(window.__h); window.__h = setTimeout(veBanDo, 200); });
+
+fetch('/api/tien-ich').then(r => r.json()).then(d => {
+  DU = d;
+  if (!DU.ds || !DU.ds.length) {
+    document.getElementById('tomTat').textContent =
+      'Chưa có danh sách — chạy: npm run tao:tien-ich -- 5000 200';
+    return;
+  }
+  veNhom(); veTatCa();
+}).catch(e => { document.getElementById('tomTat').textContent = 'Không nạp được: ' + e.message; });
+</script>
+</html>
