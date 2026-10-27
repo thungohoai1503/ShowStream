@@ -6,30 +6,51 @@
   TRANG BẢN ĐỒ CHO MÀN CHIẾU.
 
   Tự vẽ thay vì nhúng Google: mọi URL Google Maps trả về X-Frame-Options:
-  SAMEORIGIN nên không nhúng được, kể cả link chỉ đường. Cũng không kéo thêm thư
-  viện bản đồ nào — việc cần làm chỉ là xếp vài chục tấm ảnh nền rồi vẽ một đường
-  lên trên, mà thêm một gói phụ thuộc là thêm một thứ phải nhớ cập nhật.
+  SAMEORIGIN nên không nhúng được, kể cả link chỉ đường. Mà Routes API thì điều
+  khoản cấm dùng nội dung của họ kèm một bản đồ không phải của Google — tức là
+  lấy tuyến đường Google vẽ lên nền mình cũng không được.
 
-  Nhận tham số qua URL: ?du=<JSON đã nén base64> hoặc để ShowStream gọi thẳng
+  Hai cách vẽ, cùng một dữ liệu:
+   - VECTOR (chính): nền do máy vẽ lại tại chỗ nên nét ở mọi cỡ màn, nền xám
+     nhạt nên tuyến đường nổi hẳn. Cần thư viện MapLibre và máy chủ OpenFreeMap,
+     cả hai đều ở ngoài.
+   - ẢNH GHÉP (lui): xếp vài chục tấm ảnh chụp sẵn của OSM. Xấu hơn nhưng không
+     phụ thuộc gì ngoài OSM, nên hỏng đường trên thì vẫn còn đường này.
+
+  Nhận tham số qua URL: ?du=<JSON> hoặc để ShowStream gọi thẳng
   window.veBanDo(duLieu) — cùng gốc nên gọi được.
 -->
 <style>
   :root {
     --nen: #0b1220;
     --chu: rgba(255, 255, 255, 0.95);
-    --tuyen: #38bdf8;
+    --tuyen: #0284c7;
     --diem-di: #22c55e;
     --diem-den: #ef4444;
   }
   html, body { margin: 0; height: 100%; background: var(--nen); overflow: hidden;
                font-family: Inter, system-ui, Arial, sans-serif; color: var(--chu); }
   #khung { position: absolute; inset: 0; }
+
+  /* Khung vector nằm DƯỚI lớp ảnh ghép và lớp SVG, để lúc phải rơi về đường lui
+     thì hai lớp kia vẽ đè lên được. */
+  #vector { position: absolute; inset: 0; }
+  .cham { width: 26px; height: 26px; border-radius: 50%; border: 3px solid #fff;
+          box-shadow: 0 2px 7px rgba(0, 0, 0, 0.55); }
+  /* Ghi nguồn: bắt buộc phải có, nhưng khung sẵn của MapLibre hiện chữ xanh cỡ
+     thường kèm nút (i), nằm đè lên thẻ số km. Tự viết một dòng bé xíu ở góc —
+     vẫn đủ nghĩa vụ, mà không tranh chỗ với con số khách cần đọc. */
+  #nguon { position: absolute; right: 6px; bottom: 4px; z-index: 2;
+           font-size: 9px; color: rgba(255, 255, 255, 0.8);
+           text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
+
   /* Lớp ảnh nền: các tấm ảnh bản đồ ghép lại. Dịch chuyển cả lớp cho khớp khung. */
   #anhNen { position: absolute; transform-origin: 0 0; }
   #anhNen img { position: absolute; width: 256px; height: 256px; display: block;
-                /* Ảnh nền OSM sáng màu, hạ sáng xuống cho tuyến đường nổi lên,
-                   và để cả màn không chói giữa phòng tối. */
-                filter: brightness(0.82) saturate(0.85) contrast(1.05); }
+                /* Xám gần hết: ảnh OSM tiêu chuẩn có đường cao tốc đỏ cam và ô
+                   nhà hồng be, để nguyên thì tuyến đường phải tranh màu với
+                   chúng. */
+                filter: grayscale(0.92) brightness(0.95) contrast(0.95); }
   svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   #bao { position: absolute; inset: 0; display: grid; place-items: center;
          font-size: 2.4cqw; opacity: 0.8; }
@@ -52,9 +73,13 @@
   #so .den { font-size: 2.2vh; font-weight: 300; opacity: 0.8; }
   #tieuDe {
     position: absolute; left: 50%; top: 4%; transform: translateX(-50%);
-    padding: 1.3vh 2.6vw; border-radius: 999px; white-space: nowrap;
+    padding: 1.3vh 2.6vw; border-radius: 999px;
     background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(10px);
     font-size: 2.1vh; font-weight: 300; letter-spacing: 0.03em;
+    /* Bó trong khung và cắt bằng dấu ba chấm: tên dài như "Nhà ga T3 Sân bay
+       Tân Sơn Nhất" làm thẻ rộng hơn màn, thế là cụt cả hai đầu — mất luôn tên
+       dự án ở đầu câu, nhìn không ra đang chỉ đường từ đâu tới đâu. */
+    max-width: 92%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 </style>
 <body>
@@ -98,23 +123,18 @@ function chonMuc(diem, rongPx, caoPx, leTrong = 0.12) {
 }
 
 /**
- * Vẽ một tuyến đường.
+ * ĐƯỜNG LUI: vẽ bằng cách ghép ảnh chụp sẵn của OSM.
+ *
+ * Giữ lại dù đã có bản vector, vì nó không phụ thuộc thư viện nào lẫn máy chủ
+ * nào ngoài OSM. Máy chủ vector hỏng hay mạng chặn CDN thì vẫn còn đường này —
+ * giữa buổi tiếp khách thì một bản đồ xấu hơn vẫn hơn một khung trống.
  *
  * du = { ten, km, diem: [[lat,lon], ...], tuDauDen: { tu, den } }
  */
-function veBanDo(du) {
+function veRaster(du) {
   const khung = document.getElementById('khung');
   const lopAnh = document.getElementById('anhNen');
   const ve = document.getElementById('ve');
-  const bao = document.getElementById('bao');
-  document.querySelectorAll('#so,#tieuDe').forEach(e => e.remove());
-
-  if (!du || !du.diem || du.diem.length < 2) {
-    bao.hidden = false; bao.textContent = 'Chưa có tuyến đường nào';
-    lopAnh.innerHTML = ''; ve.innerHTML = '';
-    return false;
-  }
-  bao.hidden = true;
 
   const W = khung.clientWidth, H = khung.clientHeight;
   const z = chonMuc(du.diem, W, H);
@@ -153,32 +173,184 @@ function veBanDo(du) {
   // Vẽ hai lớp: lớp dưới tối và dày làm viền, lớp trên là màu tuyến. Không có
   // viền thì đường sáng chạy qua vùng ảnh nền sáng là mất hút.
   ve.innerHTML = `
-    <path d="${d}" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="11"
+    <path d="${d}" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="13"
           stroke-linejoin="round" stroke-linecap="round"/>
-    <path d="${d}" fill="none" stroke="var(--tuyen)" stroke-width="6"
+    <path d="${d}" fill="none" stroke="var(--tuyen)" stroke-width="7"
           stroke-linejoin="round" stroke-linecap="round"/>
-    <circle cx="${tu.x}" cy="${tu.y}" r="11" fill="var(--diem-di)"
-            stroke="rgba(0,0,0,.6)" stroke-width="3"/>
-    <circle cx="${den.x}" cy="${den.y}" r="11" fill="var(--diem-den)"
-            stroke="rgba(0,0,0,.6)" stroke-width="3"/>`;
+    <circle cx="${tu.x}" cy="${tu.y}" r="13" fill="var(--diem-di)"
+            stroke="#fff" stroke-width="3"/>
+    <circle cx="${den.x}" cy="${den.y}" r="13" fill="var(--diem-den)"
+            stroke="#fff" stroke-width="3"/>`;
+  return true;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+   BẢN VECTOR — đường vẽ CHÍNH.
+
+   Khác đường lui ở chỗ: ảnh nền không phải ảnh chụp sẵn mà do máy vẽ lại tại
+   chỗ, nên nét ở mọi cỡ màn — thứ mà TV 75 inch cần. Nền cũng sạch hơn hẳn,
+   chỉ còn tên khu là nổi.
+
+   Máy chủ ảnh nền là OpenFreeMap: miễn phí, không cần khoá, không giới hạn
+   lượt. Thư viện MapLibre kéo từ CDN. Cả hai đều ở ngoài, nên hỏng cái nào
+   cũng rơi về veRaster.
+   ────────────────────────────────────────────────────────────────────────── */
+const KIEU_NEN = 'https://tiles.openfreemap.org/styles/positron';
+const MAPLIBRE_JS = 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js';
+const MAPLIBRE_CSS = 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css';
+/** Chờ tối đa cho mỗi bước ngoài mạng. Quá thì thôi, đừng treo khung trống. */
+const CHO_TOI_DA = 8000;
+
+let napMapLibre = null;
+function taiMapLibre() {
+  // Nạp đúng một lần, kể cả khi hai tuyến đường tới liền nhau
+  if (napMapLibre) return napMapLibre;
+  napMapLibre = new Promise((xong, hong) => {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = MAPLIBRE_CSS;
+    document.head.appendChild(css);
+    const js = document.createElement('script');
+    js.src = MAPLIBRE_JS;
+    js.onload = xong;
+    js.onerror = () => hong(new Error('không tải được MapLibre'));
+    document.head.appendChild(js);
+    setTimeout(() => hong(new Error('MapLibre tải quá lâu')), CHO_TOI_DA);
+  });
+  return napMapLibre;
+}
+
+let bando = null;              // thể hiện MapLibre, dựng một lần rồi dùng lại
+let diemDau = null, diemCuoi = null;
+
+async function veVector(du) {
+  await taiMapLibre();
+  const khung = document.getElementById('khung');
+
+  if (!bando) {
+    const hop = document.createElement('div');
+    hop.id = 'vector';
+    khung.insertBefore(hop, khung.firstChild);
+    bando = new maplibregl.Map({
+      container: hop,
+      style: KIEU_NEN,
+      // Không cho chạm: đây là màn chiếu, không ai bấm vào nó, mà lỡ chạm trúng
+      // thì bản đồ trôi đi và không ai biết đường kéo về.
+      interactive: false,
+      attributionControl: false,   // tự ghi nguồn ở #nguon, xem phần CSS
+    });
+    /**
+     * Chờ `style.load`, KHÔNG chờ `load`.
+     *
+     * `load` chỉ bắn khi khung hình đầu tiên đã vẽ xong, tức là phải tải đủ ô
+     * nền — tuyến 14 km tới sân bay có nhiều ô nên quá 8 giây, thế là rơi oan
+     * về đường lui dù nền vector vẫn tốt. `style.load` bắn sau 30 ms và ngay
+     * sau đó đã thêm được tuyến; ô nền cứ việc hiện dần.
+     */
+    await new Promise((xong, hong) => {
+      bando.on('style.load', xong);
+      bando.on('error', e => hong(e && e.error ? e.error : new Error('lỗi nền vector')));
+      setTimeout(() => hong(new Error('nền vector tải quá lâu')), CHO_TOI_DA);
+    });
+    bando.addSource('tuyen', {
+      type: 'geojson',
+      data: { type: 'Feature', geometry: { type: 'LineString', coordinates: [] } },
+    });
+    // Hai lớp: lớp dưới tối và dày làm viền. Không có viền thì đường sáng chạy
+    // qua vùng nền sáng là mất hút.
+    bando.addLayer({ id: 'tuyen-vien', type: 'line', source: 'tuyen',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': 'rgba(0,0,0,.45)', 'line-width': 13 } });
+    bando.addLayer({ id: 'tuyen-chinh', type: 'line', source: 'tuyen',
+      layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': '#0284c7', 'line-width': 7 } });
+  }
+
+  const toaDo = du.diem.map(d => [d[1], d[0]]);     // MapLibre đi [lon, lat]
+  bando.getSource('tuyen').setData(
+    { type: 'Feature', geometry: { type: 'LineString', coordinates: toaDo } });
+
+  const cham = (cu, mau, d) => {
+    if (cu) cu.remove();
+    const e = document.createElement('div');
+    e.className = 'cham';
+    e.style.background = mau;
+    return new maplibregl.Marker({ element: e }).setLngLat([d[1], d[0]]).addTo(bando);
+  };
+  diemDau = cham(diemDau, '#22c55e', du.tuDauDen.tu);
+  diemCuoi = cham(diemCuoi, '#ef4444', du.tuDauDen.den);
+
+  const bo = toaDo.reduce((b, c) => b.extend(c),
+    new maplibregl.LngLatBounds(toaDo[0], toaDo[0]));
+  bando.fitBounds(bo, { padding: 56, duration: 0 });
+  return true;
+}
+
+/** Giấu khung vector khi phải rơi về đường lui, kẻo nó che mất ảnh ghép. */
+function anVector(an) {
+  const hop = document.getElementById('vector');
+  if (hop) hop.style.display = an ? 'none' : '';
+}
+
+/**
+ * Tên hàm KHÔNG được trùng `veBanDo`.
+ *
+ * Hàm khai báo ở cấp cao nhất chính là `window.veBanDo`, nên gán đè lên nó
+ * xong thì lời gọi bên trong trỏ ngược về chính nó: đệ quy vô hạn, trang chết
+ * ngay lần vẽ đầu tiên.
+ */
+async function veMotTuyen(du) {
+  const khung = document.getElementById('khung');
+  const bao = document.getElementById('bao');
+  document.querySelectorAll('#so,#tieuDe,#nguon').forEach(e => e.remove());
+
+  if (!du || !du.diem || du.diem.length < 2) {
+    bao.hidden = false;
+    bao.textContent = 'Chưa có tuyến đường nào';
+    document.getElementById('anhNen').innerHTML = '';
+    document.getElementById('ve').innerHTML = '';
+    anVector(true);
+    return false;
+  }
+  bao.hidden = true;
+
+  // Ghi nguồn phải khớp với lớp nền THẬT SỰ đang hiện, không ghi sẵn một dòng
+  // rồi dùng cho cả hai đường vẽ.
+  let nguon = '© OpenStreetMap · OpenMapTiles · OpenFreeMap';
+  try {
+    await veVector(du);
+    anVector(false);
+    // Dọn hai lớp của đường lui, kẻo tuyến cũ còn nằm đè lên nền vector
+    document.getElementById('anhNen').innerHTML = '';
+    document.getElementById('ve').innerHTML = '';
+  } catch (e) {
+    console.warn('[Bản đồ] nền vector hỏng, quay về ảnh ghép OSM:', (e && e.message) || e);
+    anVector(true);
+    veRaster(du);
+    nguon = '© OpenStreetMap';
+  }
 
   // ── Chữ ──
   khung.insertAdjacentHTML('beforeend',
     `<div id="tieuDe">${du.nguoc ? `${du.ten.split(',')[0]} → ${du.tuDuAn || 'Dự án'}`
                                  : `${du.tuDuAn || 'Dự án'} → ${du.ten.split(',')[0]}`}</div>` +
     `<div id="so"><span class="km">${String(du.km).replace('.', ',')} km</span>` +
-    `<span class="den">đường bộ</span></div>`);
+    `<span class="den">đường bộ</span></div>` +
+    `<div id="nguon">${nguon}</div>`);
   return true;
 }
 
-window.veBanDo = veBanDo;
-
 // Vẽ lại khi khung đổi kích thước (TV xoay dọc/ngang, hoặc cửa sổ đổi cỡ)
 let duCuoi = null;
-const veLai = () => duCuoi && veBanDo(duCuoi);
-window.addEventListener('resize', () => { clearTimeout(window.__h); window.__h = setTimeout(veLai, 200); });
-const goc = window.veBanDo;
-window.veBanDo = du => { duCuoi = du; return goc(du); };
+window.addEventListener('resize', () => {
+  clearTimeout(window.__h);
+  window.__h = setTimeout(() => {
+    if (!duCuoi) return;
+    if (bando) bando.resize();
+    window.veBanDo(duCuoi);
+  }, 200);
+});
+window.veBanDo = du => { duCuoi = du; return veMotTuyen(du); };
 
 // Mở thẳng bằng URL để thử: ?du=<json>
 try {

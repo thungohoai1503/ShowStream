@@ -2760,6 +2760,8 @@ async function startServer() {
     "/thu-chu-tv.html",
     // Trang soát 200 tiện ích quanh dự án (public/tien-ich.html) — mở bằng tay
     "/tien-ich.html",
+    // Bản so sánh kiểu bản đồ, mở bằng tay để duyệt
+    "/thu-ban-do.html",
   ];
   /**
    * Ba module nằm ở thư mục GỐC nhưng giao diện có nhập thật (`from "../..."`),

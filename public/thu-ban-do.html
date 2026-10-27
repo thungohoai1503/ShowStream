@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<title>So kiểu bản đồ — ShowStream</title>
+<!--
+  BẢN XEM THỬ, không phần nào của ứng dụng dùng tới.
+  Mở: http://localhost:3000/thu-ban-do.html
+
+  Cùng MỘT tuyến đường thật, vẽ bằng bốn bộ ảnh nền, trong đúng khung TV dựng
+  đứng 9:16. Để chọn bằng mắt chứ không chọn bằng lời tả.
+
+  Ba bộ của CARTO đều có bản 2x (@2x): chữ nét gấp đôi trên TV lớn, thứ mà ảnh
+  nền OSM tiêu chuẩn không có. Mọi bộ đều miễn phí, không cần khoá API, chỉ cần
+  ghi nguồn — đã ghi ở góc mỗi khung.
+-->
+<style>
+  html, body { margin: 0; background: #0f141c; color: #e8edf5;
+               font-family: Inter, system-ui, Arial, sans-serif; }
+  body { display: flex; flex-wrap: wrap; gap: 30px 22px; justify-content: center;
+         padding: 22px 22px 60px; }
+  .cot { position: relative; }
+  .nhan { position: absolute; left: 0; right: 0; bottom: -40px; text-align: center;
+          font-size: 12.5px; line-height: 1.5; color: #93a1b5; }
+  .nhan b { color: #e8edf5; font-weight: 600; }
+
+  .tv { position: relative; aspect-ratio: 9/16; height: min(74vh, 600px);
+        background: #0b1220; overflow: hidden; border-radius: 6px;
+        box-shadow: 0 18px 50px #0009; }
+  .anh { position: absolute; transform-origin: 0 0; }
+  .anh img { position: absolute; width: 256px; height: 256px; display: block; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .tieu { position: absolute; left: 50%; top: 3.5%; transform: translateX(-50%);
+          padding: 1.2vh 2.4vw; border-radius: 999px; white-space: nowrap;
+          font-size: 15px; font-weight: 300; letter-spacing: .02em; color: #fff;
+          background: rgba(0,0,0,.58); backdrop-filter: blur(10px); }
+  .so { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%);
+        display: flex; align-items: baseline; gap: 10px; white-space: nowrap;
+        padding: 1.4vh 2.6vw; border-radius: 999px; color: #fff;
+        background: rgba(0,0,0,.62); backdrop-filter: blur(10px); }
+  .so .km { font-size: 34px; font-weight: 300; letter-spacing: -.01em; }
+  .so .phu { font-size: 14px; font-weight: 300; opacity: .8; }
+  .nguon { position: absolute; right: 6px; bottom: 4px; font-size: 9px;
+           color: rgba(255,255,255,.75); text-shadow: 0 1px 3px #000; }
+</style>
+<body></body>
+<script>
+const O = 256;
+
+/**
+ * Bốn bộ ảnh nền đem so.
+ *
+ * `toi` = ảnh nền vốn đã tối, nên chữ trên lớp phủ dùng màu sáng và tuyến đường
+ * đổi sang màu nổi trên nền tối.
+ */
+const KIEU = [
+  { ten: 'OSM tiêu chuẩn<br>(đang dùng)',
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    loc: 'brightness(.82) saturate(.85) contrast(1.05)',
+    tuyen: '#0284c7', nguon: '© OpenStreetMap' },
+
+  // Cùng ảnh nền, chỉ lọc màu: xám gần hết rồi hạ tương phản. Không thêm phụ
+  // thuộc nào, mà tuyến đường hết phải tranh màu với đường cao tốc đỏ cam.
+  { ten: 'OSM + lọc xám<br>(chỉ sửa CSS)',
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    loc: 'grayscale(.92) brightness(1.06) contrast(.92)',
+    tuyen: '#0284c7', nguon: '© OpenStreetMap' },
+
+  // Ảnh 2x: chữ nét gấp đôi trên TV lớn. Nhưng máy chủ này của Wikimedia, họ
+  // nói rõ là để phục vụ dự án Wikimedia — dùng cho showroom là sai chỗ.
+  { ten: 'Wikimedia 2x<br>(nét hơn, nhưng sai chỗ dùng)',
+    url: 'https://maps.wikimedia.org/osm-intl/{z}/{x}/{y}@2x.png',
+    loc: 'grayscale(.5) brightness(1.02)',
+    tuyen: '#0284c7', nguon: '© OpenStreetMap, Wikimedia' },
+];
+
+function phang(lat, lon, z) {
+  const n = Math.pow(2, z), r = lat * Math.PI / 180;
+  return { x: (lon + 180) / 360 * n,
+           y: (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n };
+}
+function chonMuc(diem, W, H, le = 0.12) {
+  const r = W * (1 - le * 2), c = H * (1 - le * 2);
+  for (let z = 18; z >= 2; z--) {
+    const p = diem.map(d => phang(d[0], d[1], z));
+    const dx = (Math.max(...p.map(q => q.x)) - Math.min(...p.map(q => q.x))) * O;
+    const dy = (Math.max(...p.map(q => q.y)) - Math.min(...p.map(q => q.y))) * O;
+    if (dx <= r && dy <= c) return z;
+  }
+  return 2;
+}
+
+function ve(khung, du, k) {
+  const W = khung.clientWidth, H = khung.clientHeight;
+  const z = chonMuc(du.diem, W, H);
+  const p = du.diem.map(d => phang(d[0], d[1], z));
+  const giua = { x: (Math.max(...p.map(q => q.x)) + Math.min(...p.map(q => q.x))) / 2,
+                 y: (Math.max(...p.map(q => q.y)) + Math.min(...p.map(q => q.y))) / 2 };
+  const goc = { x: giua.x - W / 2 / O, y: giua.y - H / 2 / O };
+  const px = q => ({ x: (q.x - goc.x) * O, y: (q.y - goc.y) * O });
+
+  const lop = document.createElement('div');
+  lop.className = 'anh';
+  lop.style.filter = k.loc;
+  lop.style.transform = 'translate(' + (-((goc.x % 1) * O)) + 'px,' + (-((goc.y % 1) * O)) + 'px)';
+  const n = Math.pow(2, z), x0 = Math.floor(goc.x), y0 = Math.floor(goc.y);
+  for (let i = 0; i < Math.ceil(W / O) + 1; i++)
+    for (let j = 0; j < Math.ceil(H / O) + 1; j++) {
+      const ty = y0 + j;
+      if (ty < 0 || ty >= n) continue;
+      const img = document.createElement('img');
+      img.loading = 'eager';
+      img.src = k.url.replace('{z}', z).replace('{x}', ((((x0 + i) % n) + n) % n)).replace('{y}', ty);
+      img.style.left = (i * O) + 'px';
+      img.style.top = (j * O) + 'px';
+      lop.appendChild(img);
+    }
+  khung.appendChild(lop);
+
+  const d = p.map(px).map((q, i) => (i ? 'L' : 'M') + q.x.toFixed(1) + ',' + q.y.toFixed(1)).join('');
+  const tu = px(phang(du.tuDauDen.tu[0], du.tuDauDen.tu[1], z));
+  const den = px(phang(du.tuDauDen.den[0], du.tuDauDen.den[1], z));
+  // Viền tuyến: nền tối thì viền trắng mờ, nền sáng thì viền đen mờ
+  const vien = k.toi ? 'rgba(255,255,255,.35)' : 'rgba(0,0,0,.5)';
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.innerHTML =
+    '<path d="' + d + '" fill="none" stroke="' + vien + '" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>' +
+    '<path d="' + d + '" fill="none" stroke="' + k.tuyen + '" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>' +
+    '<circle cx="' + tu.x + '" cy="' + tu.y + '" r="12" fill="#22c55e" stroke="#fff" stroke-width="3"/>' +
+    '<circle cx="' + den.x + '" cy="' + den.y + '" r="12" fill="#ef4444" stroke="#fff" stroke-width="3"/>';
+  khung.appendChild(svg);
+
+  khung.insertAdjacentHTML('beforeend',
+    '<div class="tieu">' + du.tuDuAn + ' → ' + du.ten.split(',')[0] + '</div>' +
+    '<div class="so"><span class="km">' + String(du.km).replace('.', ',') + ' km</span>' +
+    '<span class="phu">đường bộ</span></div>' +
+    '<div class="nguon">' + k.nguon + '</div>');
+}
+
+/**
+ * Khung thứ tư: OpenFreeMap — ảnh nền VECTOR, miễn phí, không cần khoá.
+ *
+ * Khác hẳn ba khung trên: ba khung kia ghép ảnh chụp sẵn, cái này vẽ lại bằng
+ * máy nên nét ở mọi cỡ màn, và đổi kiểu được bằng một dòng. Đổi lại phải kéo
+ * thêm thư viện MapLibre (~200 KB) — đó là cái giá cần cân.
+ */
+async function veVector(khung, du) {
+  await new Promise((xong, hong) => {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css';
+    document.head.appendChild(css);
+    const js = document.createElement('script');
+    js.src = 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js';
+    js.onload = xong; js.onerror = hong;
+    document.head.appendChild(js);
+  });
+
+  const hop = document.createElement('div');
+  hop.style.cssText = 'position:absolute;inset:0';
+  khung.appendChild(hop);
+
+  const bd = new maplibregl.Map({
+    container: hop,
+    style: 'https://tiles.openfreemap.org/styles/positron',
+    interactive: false,
+    attributionControl: false,
+  });
+  await new Promise(r => bd.on('load', r));
+
+  const toaDo = du.diem.map(d => [d[1], d[0]]);          // MapLibre đi [lon, lat]
+  bd.addSource('tuyen', { type: 'geojson',
+    data: { type: 'Feature', geometry: { type: 'LineString', coordinates: toaDo } } });
+  bd.addLayer({ id: 'tuyen-vien', type: 'line', source: 'tuyen',
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': 'rgba(0,0,0,.45)', 'line-width': 13 } });
+  bd.addLayer({ id: 'tuyen', type: 'line', source: 'tuyen',
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': '#0284c7', 'line-width': 7 } });
+
+  const cham = (mau, d) => {
+    const e = document.createElement('div');
+    e.style.cssText = 'width:24px;height:24px;border-radius:50%;border:3px solid #fff;' +
+                      'background:' + mau + ';box-shadow:0 2px 6px rgba(0,0,0,.5)';
+    new maplibregl.Marker({ element: e }).setLngLat([d[1], d[0]]).addTo(bd);
+  };
+  cham('#22c55e', du.tuDauDen.tu);
+  cham('#ef4444', du.tuDauDen.den);
+
+  const bo = toaDo.reduce((b, c) => b.extend(c),
+    new maplibregl.LngLatBounds(toaDo[0], toaDo[0]));
+  bd.fitBounds(bo, { padding: 56, duration: 0 });
+
+  khung.insertAdjacentHTML('beforeend',
+    '<div class="tieu">' + du.tuDuAn + ' → ' + du.ten.split(',')[0] + '</div>' +
+    '<div class="so"><span class="km">' + String(du.km).replace('.', ',') + ' km</span>' +
+    '<span class="phu">đường bộ</span></div>' +
+    '<div class="nguon">© OpenStreetMap, OpenFreeMap</div>');
+}
+
+(async () => {
+  const du = await (await fetch('/api/duong-di?den=' + encodeURIComponent('chợ Bình Tây'))).json();
+  if (!du.co) { document.body.textContent = 'Không lấy được tuyến đường để thử'; return; }
+
+  const themKhung = ten => {
+    const cot = document.createElement('div');
+    cot.className = 'cot';
+    cot.innerHTML = '<div class="tv"></div><div class="nhan"><b>' + ten + '</b></div>';
+    document.body.appendChild(cot);
+    return cot.querySelector('.tv');
+  };
+  for (const k of KIEU) ve(themKhung(k.ten), du, k);
+  await veVector(themKhung('OpenFreeMap vector<br>(cần thêm thư viện MapLibre)'), du);
+})();
+</script>
+</html>
