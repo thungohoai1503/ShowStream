@@ -35,8 +35,8 @@
   /* Khung vector nằm DƯỚI lớp ảnh ghép và lớp SVG, để lúc phải rơi về đường lui
      thì hai lớp kia vẽ đè lên được. */
   #vector { position: absolute; inset: 0; }
-  .cham { width: 26px; height: 26px; border-radius: 50%; border: 3px solid #fff;
-          box-shadow: 0 2px 7px rgba(0, 0, 0, 0.55); }
+  .cham { width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid #fff;
+          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
   /* Ghi nguồn: bắt buộc phải có, nhưng khung sẵn của MapLibre hiện chữ xanh cỡ
      thường kèm nút (i), nằm đè lên thẻ số km. Tự viết một dòng bé xíu ở góc —
      vẫn đủ nghĩa vụ, mà không tranh chỗ với con số khách cần đọc. */
@@ -173,13 +173,13 @@ function veRaster(du) {
   // Vẽ hai lớp: lớp dưới tối và dày làm viền, lớp trên là màu tuyến. Không có
   // viền thì đường sáng chạy qua vùng ảnh nền sáng là mất hút.
   ve.innerHTML = `
-    <path d="${d}" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="13"
+    <path d="${d}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="8"
           stroke-linejoin="round" stroke-linecap="round"/>
-    <path d="${d}" fill="none" stroke="var(--tuyen)" stroke-width="7"
+    <path d="${d}" fill="none" stroke="var(--tuyen)" stroke-width="4"
           stroke-linejoin="round" stroke-linecap="round"/>
-    <circle cx="${tu.x}" cy="${tu.y}" r="13" fill="var(--diem-di)"
+    <circle cx="${tu.x}" cy="${tu.y}" r="10" fill="var(--diem-di)"
             stroke="#fff" stroke-width="3"/>
-    <circle cx="${den.x}" cy="${den.y}" r="13" fill="var(--diem-den)"
+    <circle cx="${den.x}" cy="${den.y}" r="10" fill="var(--diem-den)"
             stroke="#fff" stroke-width="3"/>`;
   return true;
 }
@@ -260,10 +260,10 @@ async function veVector(du) {
     // qua vùng nền sáng là mất hút.
     bando.addLayer({ id: 'tuyen-vien', type: 'line', source: 'tuyen',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': 'rgba(0,0,0,.45)', 'line-width': 13 } });
+      paint: { 'line-color': 'rgba(0,0,0,.4)', 'line-width': 8 } });
     bando.addLayer({ id: 'tuyen-chinh', type: 'line', source: 'tuyen',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': '#0284c7', 'line-width': 7 } });
+      paint: { 'line-color': '#0284c7', 'line-width': 4 } });
   }
 
   const toaDo = du.diem.map(d => [d[1], d[0]]);     // MapLibre đi [lon, lat]
