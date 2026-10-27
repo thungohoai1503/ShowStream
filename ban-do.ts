@@ -96,11 +96,49 @@ const TU_CHUNG_NOI = /^(cho|benh|vien|benhvien|truong|hoc|dai|san|bay|cong|vien2
  * Chặt thế này thì có chỗ tra không ra, nhưng KHÔNG RA còn chữa được — sales
  * nói "để em xem lại" — chứ đưa nhầm một nhà thờ thì không ai biết mà sửa.
  */
+/**
+ * Những từ ĐÁNG TIN trong câu hỏi — bỏ chữ chỉ loại, giữ tên riêng.
+ *
+ * Hai luật nhỏ, cả hai đều do thử tên dự án nói tắt mà ra:
+ *  - CHỮ SỐ luôn giữ, kể cả một ký tự. Số là thứ phân biệt mạnh nhất trong tên
+ *    chung cư: bỏ chữ "3" đi thì "Res 3" khớp luôn "Cao ốc RES 11".
+ *  - Lọc xong mà chỉ còn MỘT từ thì trả lại danh sách CHƯA LỌC. "Lê Thành" có
+ *    chữ "thành" nằm trong danh sách từ chung (vì "Thành phố"), lọc xong còn
+ *    mỗi "lê", thế là khớp "Trường THCS Lê Tấn Bê".
+ */
+function tuDangTin(cau: string): string[] {
+  const het = khongDau(cau).split(/[^a-z0-9]+/).filter(Boolean);
+  const loc = het.filter(t => (t.length >= 2 || /[0-9]/.test(t)) && !TU_CHUNG_NOI.test(t));
+  return loc.length >= 2 || het.length < 2 ? loc : het;
+}
+
+/** Các từ của câu hỏi có nằm trong tên, ĐÚNG THỨ TỰ (cho phép chữ chen giữa). */
+function theoThuTu(tu: string[], tuKq: string[]): boolean {
+  let i = 0;
+  for (const t of tuKq) if (t === tu[i] && ++i === tu.length) return true;
+  return !tu.length;
+}
+
 function tenKhop(hoi: string, ketQua: string): boolean {
-  const tuKq = khongDau(ketQua).split(/[^a-z0-9]+/).filter(Boolean);
-  const tu = khongDau(hoi).split(/[^a-z0-9]+/).filter(t => t.length >= 2 && !TU_CHUNG_NOI.test(t));
+  const tu = tuDangTin(hoi);
   if (!tu.length) return true;   // hỏi toàn từ chung ("cái chợ") thì không chặn được gì
-  return tuKq.some((_, i) => tu.every((t, j) => tuKq[i + j] === t));
+  /**
+   * Cho phép chữ CHEN GIỮA, miễn đúng thứ tự.
+   *
+   * Đòi liền nhau thì chặt quá: "Aeon Tân Phú" trượt "Aeon Mall Tân Phú
+   * Celadon" chỉ vì chữ "Mall". Mà thứ tự vẫn phải giữ — đó mới là chốt chặn
+   * "Bình Châu" khớp "Châu Bình", ca sai nguy hiểm nhất bắt được.
+   */
+  return theoThuTu(tu, khongDau(ketQua).split(/[^a-z0-9]+/).filter(Boolean));
+}
+
+/** Khoảng cách đường chim bay tới dự án, km — để chọn kết quả gần nhất. */
+function xaDuAn(lat: number, lon: number): number {
+  const R = 6371, rad = (d: number) => d * Math.PI / 180;
+  const a = Math.sin(rad(lat - TOA_DO_DU_AN.lat) / 2) ** 2
+    + Math.cos(rad(TOA_DO_DU_AN.lat)) * Math.cos(rad(lat))
+    * Math.sin(rad(lon - TOA_DO_DU_AN.lon) / 2) ** 2;
+  return R * 2 * Math.asin(Math.sqrt(a));
 }
 
 /**
@@ -151,7 +189,7 @@ function nhanSai(x: TienIch): boolean {
 function timQuanhDay(ten: string): DiaDiem | null {
   if (!quanhDay.length) return null;
   const q = khongDau(ten);
-  const tu = q.split(" ").filter(t => t.length >= 2 && !TU_CHUNG_NOI.test(t));
+  const tu = tuDangTin(ten);
 
   /**
    * LOẠI mà câu hỏi nhắc tới, lấy nhãn DÀI NHẤT khớp được.
@@ -292,7 +330,18 @@ async function timDiaDiem(ten: string): Promise<DiaDiem | null> {
       const r = await fetch(u, { headers: { "User-Agent": DANH_TINH } });
       const d = await r.json();
       if (!Array.isArray(d) || !d.length) continue;
-      hop = d.find((x: any) => tenKhop(ten, String(x.name || String(x.display_name).split(",")[0])));
+      /**
+       * Lấy chỗ GẦN DỰ ÁN NHẤT trong số kết quả hợp lệ, không lấy chỗ đứng đầu.
+       *
+       * Nominatim xếp theo độ quan trọng của chính nó, mà cái đó không liên
+       * quan gì tới khách đang ngồi đây: hỏi "Lê Thành" nó trả về năm chung cư
+       * Lê Thành khắp thành phố, chọn bừa cái đầu là ra chỗ cách 6 km trong
+       * khi có một cái cách 0,5 km. Khách hỏi thì đang nghĩ tới chỗ gần.
+       */
+      hop = d
+        .filter((x: any) => tenKhop(ten, String(x.name || String(x.display_name).split(",")[0])))
+        .sort((a: any, b: any) =>
+          xaDuAn(Number(a.lat), Number(a.lon)) - xaDuAn(Number(b.lat), Number(b.lon)))[0] || null;
       if (hop) break;
       console.warn(`[Bản đồ] "${ct}" ra ${d.length} kết quả nhưng không khớp tên: ${d.map((x: any) => x.name).slice(0, 3).join(" | ")}`);
       await new Promise(r2 => setTimeout(r2, CACH_NHAU));

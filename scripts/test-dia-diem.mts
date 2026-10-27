@@ -73,7 +73,14 @@ function diaDiemTuCau(cau: string): string | undefined {
   const tho = m[1].trim();
   const ten = donTen(tho);
   if (DICH_LA_DU_AN.test(tho) || DICH_LA_DU_AN.test(ten)) {
-    const tu = noiXuatPhat(cau) || "";
+    /**
+     * Không có từ dẫn thì lấy phần đứng TRƯỚC cụm hỏi đường.
+     *
+     * "Chung cư Valeo đến dự án bao xa" — khách nêu thẳng tên, không "từ" không
+     * "ở". Đây là cách nói gọn nhất, mà lại là cách hụt nếu chỉ đi tìm từ dẫn.
+     */
+    const truoc = donTen(cau.slice(0, m.index ?? 0).trim());
+    const tu = noiXuatPhat(cau) || truoc;
     return tu.length >= 3 && !DICH_LA_DU_AN.test(tu) ? tu + " ←" : undefined;
   }
   return ten.length >= 3 ? ten : undefined;
@@ -112,6 +119,9 @@ const CA: [string, string | undefined][] = [
   ["tôi ở gần Aeon Bình Tân thì qua bên em bao lâu", "Aeon Bình Tân ←"],
   // Ngược chiều mà KHÔNG nêu chỗ xuất phát → đành im: vẽ dự án → dự án là một
   // chấm, còn tra chữ "dự án" trên bản đồ thì ra một ông ở Tây Ninh.
+  // Nêu thẳng tên, không từ dẫn — cách nói gọn nhất
+  ["chung cư Valeo đến dự án bao xa", "chung cư Valeo ←"],
+  ["Akari City tới đây bao nhiêu km", "Akari City ←"],
   ["tới dự án bao xa", undefined],
   ["từ đó về đây bao xa", undefined],
 

@@ -1957,7 +1957,14 @@ function diaDiemTuCau(cau: string): NoiKhachHoi | undefined {
    * Ninh — đúng cái bẫy đã ghim toạ độ để tránh.
    */
   if (DICH_LA_DU_AN.test(tho) || DICH_LA_DU_AN.test(ten)) {
-    const tu = noiXuatPhat(cau) || "";
+    /**
+     * Không có từ dẫn thì lấy phần đứng TRƯỚC cụm hỏi đường.
+     *
+     * "Chung cư Valeo đến dự án bao xa" — khách nêu thẳng tên, không "từ" không
+     * "ở". Đây là cách nói gọn nhất, mà lại là cách hụt nếu chỉ đi tìm từ dẫn.
+     */
+    const truoc = donTen(cau.slice(0, m.index ?? 0).trim());
+    const tu = noiXuatPhat(cau) || truoc;
     return tu.length >= 3 && !DICH_LA_DU_AN.test(tu) ? { ten: tu, nguoc: true } : undefined;
   }
 
