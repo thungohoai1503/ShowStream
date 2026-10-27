@@ -35,7 +35,8 @@
   /* Khung vector nằm DƯỚI lớp ảnh ghép và lớp SVG, để lúc phải rơi về đường lui
      thì hai lớp kia vẽ đè lên được. */
   #vector { position: absolute; inset: 0; }
-  .cham { width: 8px; height: 8px; border-radius: 50%; border: 2px solid #fff;
+  /* Cỡ và bề dày viền do doDay() đặt lúc vẽ — xem phần script. */
+  .cham { border-radius: 50%; border-style: solid; border-color: #fff;
           box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
   /* Ghi nguồn: bắt buộc phải có, nhưng khung sẵn của MapLibre hiện chữ xanh cỡ
      thường kèm nút (i), nằm đè lên thẻ số km. Tự viết một dòng bé xíu ở góc —
@@ -93,6 +94,26 @@
 /** Kích thước một tấm ảnh nền, theo chuẩn của nguồn ảnh. */
 const O = 256;
 const NGUON = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+/**
+ * Độ dày nét tính THEO BỀ RỘNG KHUNG, không để số pixel cố định.
+ *
+ * Trang này chạy ở hai chỗ lệch nhau rất xa: cửa sổ soát trên máy rộng chừng
+ * 560 px, còn khung bản đồ trên TV 75 inch dựng đứng thì rộng gấp mấy lần. Nét
+ * 2 px vừa mắt ở cửa sổ nhỏ, lên TV mảnh tới mức khách đứng cách ba mét không
+ * thấy tuyến đâu.
+ *
+ * Mấy tỉ lệ dưới đây lấy từ đúng bộ số đã chọn bằng mắt ở khung 562 px:
+ * tuyến 2 px, viền 5 px, chấm 8 px.
+ */
+function doDay(rong) {
+  const n = (ti, itNhat) => Math.max(itNhat, rong * ti);
+  return {
+    tuyen: n(2 / 562, 1.5),
+    vien: n(5 / 562, 3.5),
+    cham: n(8 / 562, 6),
+  };
+}
 
 /** Đổi vĩ độ/kinh độ sang toạ độ phẳng (Web Mercator), đơn vị = số tấm ảnh. */
 function phang(lat, lon, z) {
@@ -172,15 +193,16 @@ function veRaster(du) {
   const den = sangPx(phang(du.tuDauDen.den[0], du.tuDauDen.den[1], z));
   // Vẽ hai lớp: lớp dưới tối và dày làm viền, lớp trên là màu tuyến. Không có
   // viền thì đường sáng chạy qua vùng ảnh nền sáng là mất hút.
+  const net = doDay(W);
   ve.innerHTML = `
-    <path d="${d}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="5"
+    <path d="${d}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="${net.vien.toFixed(2)}"
           stroke-linejoin="round" stroke-linecap="round"/>
-    <path d="${d}" fill="none" stroke="var(--tuyen)" stroke-width="2"
+    <path d="${d}" fill="none" stroke="var(--tuyen)" stroke-width="${net.tuyen.toFixed(2)}"
           stroke-linejoin="round" stroke-linecap="round"/>
-    <circle cx="${tu.x}" cy="${tu.y}" r="4" fill="var(--diem-di)"
-            stroke="#fff" stroke-width="2"/>
-    <circle cx="${den.x}" cy="${den.y}" r="4" fill="var(--diem-den)"
-            stroke="#fff" stroke-width="2"/>`;
+    <circle cx="${tu.x}" cy="${tu.y}" r="${(net.cham / 2).toFixed(2)}" fill="var(--diem-di)"
+            stroke="#fff" stroke-width="${(net.cham / 4).toFixed(2)}"/>
+    <circle cx="${den.x}" cy="${den.y}" r="${(net.cham / 2).toFixed(2)}" fill="var(--diem-den)"
+            stroke="#fff" stroke-width="${(net.cham / 4).toFixed(2)}"/>`;
   return true;
 }
 
@@ -270,11 +292,19 @@ async function veVector(du) {
   bando.getSource('tuyen').setData(
     { type: 'Feature', geometry: { type: 'LineString', coordinates: toaDo } });
 
+  // Đặt lại mỗi lần vẽ chứ không chỉ lúc dựng: khung có thể đã đổi cỡ giữa
+  // chừng (TV xoay, cửa sổ kéo rộng), mà độ dày thì tính theo bề rộng khung.
+  const net = doDay(khung.clientWidth);
+  bando.setPaintProperty('tuyen-vien', 'line-width', net.vien);
+  bando.setPaintProperty('tuyen-chinh', 'line-width', net.tuyen);
+
   const cham = (cu, mau, d) => {
     if (cu) cu.remove();
     const e = document.createElement('div');
     e.className = 'cham';
     e.style.background = mau;
+    e.style.width = e.style.height = net.cham.toFixed(2) + 'px';
+    e.style.borderWidth = (net.cham / 4).toFixed(2) + 'px';
     return new maplibregl.Marker({ element: e }).setLngLat([d[1], d[0]]).addTo(bando);
   };
   diemDau = cham(diemDau, '#22c55e', du.tuDauDen.tu);
