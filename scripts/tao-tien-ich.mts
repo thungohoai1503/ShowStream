@@ -50,6 +50,10 @@ const MAY_CHU = [
  *
  * Bỏ KHÁCH SẠN nốt: 16/200 chỗ, mà người đi mua nhà để ở không hỏi khách sạn.
  *
+ * KHÔNG có nhóm bách hoá. Ba cửa hàng lần trước lấy được đều tên cụt ("Thiên",
+ * "Nhi") nên đã bỏ; thử lấy riêng chuỗi Bách Hoá Xanh theo tên thì trong bán
+ * kính 5 km OSM không đánh dấu cái nào. Hỏi "bách hoá" đành rơi ra tra mạng.
+ *
  * Thêm vào mấy loại trước đây thiếu, đều là thứ khách có hỏi thật: UBND phường
  * (đi làm giấy tờ), ga tàu (tuyến metro chạy ngang khu này), rạp phim và phòng
  * gym (hai câu "cuối tuần đi đâu" hay gặp nhất sau công viên).
@@ -152,9 +156,11 @@ const ds = els
     const lat = e.lat ?? e.center?.lat, lon = e.lon ?? e.center?.lon;
     const khoa = t.amenity || t.shop || t.leisure || t.tourism
       || (t.railway === "station" ? "station" : undefined);
+    const ten0 = String(t.name || "").trim();
+    const loai = LOAI[khoa] || khoa;
     return {
-      ten: String(t.name || "").trim(),
-      loai: LOAI[khoa] || khoa,
+      ten: ten0,
+      loai,
       lat, lon,
       xa: lat && lon ? Math.round(chimBay(lat, lon) * 100) / 100 : 99,
     };
@@ -164,7 +170,15 @@ const ds = els
   .filter(x => x.ten && x.lat && x.lon && !BO_RA.has(x.ten))
   .sort((a, b) => a.xa - b.xa);
 
-// Khử trùng theo tên + loại: một trường có cả điểm lẫn vùng là hai đối tượng OSM
+/**
+ * Khử trùng theo TÊN + LOẠI: một trường có cả điểm lẫn vùng là hai đối tượng
+ * OSM cùng tên.
+ *
+ * Gộp cả chi nhánh cùng tên của một chuỗi, và đó là CHỦ Ý: danh sách đã xếp
+ * theo khoảng cách nên cái giữ lại là cái gần nhất, mà năm dòng "Petrolimex"
+ * y hệt nhau thì vừa chiếm chỗ vừa chẳng nói thêm được gì. Thử kèm toạ độ vào
+ * khoá một lần rồi: cây xăng nhảy từ 12 lên 19 chỗ, trường học rớt mất 8.
+ */
 const thay = new Set<string>();
 const sach = ds.filter(x => {
   const k = `${x.ten.toLowerCase()}|${x.loai}`;
