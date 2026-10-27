@@ -103,15 +103,19 @@ const NGUON = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
  * 2 px vừa mắt ở cửa sổ nhỏ, lên TV mảnh tới mức khách đứng cách ba mét không
  * thấy tuyến đâu.
  *
- * Mấy tỉ lệ dưới đây lấy từ đúng bộ số đã chọn bằng mắt ở khung 562 px:
- * tuyến 2 px, viền 5 px, chấm 8 px.
+ * Mấy tỉ lệ dưới đây chọn bằng mắt trên BẢN GIẢ LẬP CỠ TV: nhúng khung
+ * 1080×1920 rồi thu nhỏ cả khung lại, xấp xỉ cảnh đứng cách TV 75 inch chừng
+ * bốn mét. Mức mảnh hơn (tuyến 2 px ở khung 562) nhìn gọn trên cửa sổ soát
+ * nhưng đứng xa thì chìm.
+ *
+ * Quy ra TV 1080 px: tuyến 5,8 px, viền 14,4 px, chấm 23 px.
  */
 function doDay(rong) {
   const n = (ti, itNhat) => Math.max(itNhat, rong * ti);
   return {
-    tuyen: n(2 / 562, 1.5),
-    vien: n(5 / 562, 3.5),
-    cham: n(8 / 562, 6),
+    tuyen: n(3 / 562, 2),
+    vien: n(7.5 / 562, 4.5),
+    cham: n(12 / 562, 8),
   };
 }
 
