@@ -1,17 +1,17 @@
 {
  "tam": [
-  10.7168642,
-  106.6258822
+  10.7184437,
+  106.6216662
  ],
  "banKinh": 5000,
- "luc": "2026-10-27T03:43:26.888Z",
+ "luc": "2026-10-27T04:35:17.864Z",
  "ds": [
   {
-   "ten": "Trường Trung học cơ sở Bình Đông",
-   "loai": "trường học",
-   "lat": 10.7172007,
-   "lon": 106.625935,
-   "xa": 0.1,
+   "ten": "Chợ Phú Định",
+   "loai": "chợ",
+   "lat": 10.7198025,
+   "lon": 106.6232129,
+   "xa": 0.3,
    "theoDuong": true
   },
   {
@@ -19,30 +19,14 @@
    "loai": "trường học",
    "lat": 10.7181393,
    "lon": 106.6247274,
-   "xa": 0.2,
+   "xa": 0.5,
    "theoDuong": true
   },
   {
-   "ten": "Chợ Phú Định",
-   "loai": "chợ",
-   "lat": 10.7198025,
-   "lon": 106.6232129,
-   "xa": 0.6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Công An Phường 16 Quận 8",
-   "loai": "công an",
-   "lat": 10.7124607,
-   "lon": 106.6239147,
-   "xa": 0.6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Nhà Thuốc Thiên Trang",
-   "loai": "nhà thuốc",
-   "lat": 10.7215376,
-   "lon": 106.6284587,
+   "ten": "Trường Trung học cơ sở Bình Đông",
+   "loai": "trường học",
+   "lat": 10.7172007,
+   "lon": 106.625935,
    "xa": 0.6,
    "theoDuong": true
   },
@@ -51,7 +35,23 @@
    "loai": "trường học",
    "lat": 10.7238592,
    "lon": 106.6218004,
-   "xa": 1.2,
+   "xa": 0.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công An Phường 16 Quận 8",
+   "loai": "công an",
+   "lat": 10.7124607,
+   "lon": 106.6239147,
+   "xa": 1.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà Thuốc Thiên Trang",
+   "loai": "nhà thuốc",
+   "lat": 10.7215376,
+   "lon": 106.6284587,
+   "xa": 1.1,
    "theoDuong": true
   },
   {
@@ -59,7 +59,7 @@
    "loai": "trường học",
    "lat": 10.7249371,
    "lon": 106.6220847,
-   "xa": 1.3,
+   "xa": 1.2,
    "theoDuong": true
   },
   {
@@ -67,7 +67,7 @@
    "loai": "trường học",
    "lat": 10.7220559,
    "lon": 106.6158638,
-   "xa": 1.7,
+   "xa": 1.2,
    "theoDuong": true
   },
   {
@@ -75,7 +75,7 @@
    "loai": "ngân hàng",
    "lat": 10.7276953,
    "lon": 106.6201554,
-   "xa": 1.7,
+   "xa": 1.2,
    "theoDuong": true
   },
   {
@@ -83,7 +83,7 @@
    "loai": "cây xăng",
    "lat": 10.7109813,
    "lon": 106.6178248,
-   "xa": 1.8,
+   "xa": 1.3,
    "theoDuong": true
   },
   {
@@ -91,7 +91,7 @@
    "loai": "cây xăng",
    "lat": 10.7123487,
    "lon": 106.6175397,
-   "xa": 1.9,
+   "xa": 1.4,
    "theoDuong": true
   },
   {
@@ -99,7 +99,7 @@
    "loai": "chợ",
    "lat": 10.7288181,
    "lon": 106.6198563,
-   "xa": 1.9,
+   "xa": 1.4,
    "theoDuong": true
   },
   {
@@ -107,7 +107,7 @@
    "loai": "nhà thuốc",
    "lat": 10.7314053,
    "lon": 106.6207063,
-   "xa": 2.1,
+   "xa": 1.6,
    "theoDuong": true
   },
   {
@@ -115,7 +115,7 @@
    "loai": "uỷ ban",
    "lat": 10.7251833,
    "lon": 106.6149063,
-   "xa": 2.3,
+   "xa": 1.8,
    "theoDuong": true
   },
   {
@@ -123,7 +123,7 @@
    "loai": "trường học",
    "lat": 10.7267028,
    "lon": 106.6156162,
-   "xa": 2.4,
+   "xa": 1.9,
    "theoDuong": true
   },
   {
@@ -131,7 +131,7 @@
    "loai": "trường học",
    "lat": 10.7273486,
    "lon": 106.6143158,
-   "xa": 2.5,
+   "xa": 2,
    "theoDuong": true
   },
   {
@@ -139,7 +139,7 @@
    "loai": "mầm non",
    "lat": 10.727054,
    "lon": 106.6138255,
-   "xa": 2.6,
+   "xa": 2.1,
    "theoDuong": true
   },
   {
@@ -147,7 +147,7 @@
    "loai": "trường học",
    "lat": 10.7376635,
    "lon": 106.6212706,
-   "xa": 2.8,
+   "xa": 2.3,
    "theoDuong": true
   },
   {
@@ -155,7 +155,7 @@
    "loai": "siêu thị",
    "lat": 10.7321198,
    "lon": 106.6158396,
-   "xa": 2.9,
+   "xa": 2.4,
    "theoDuong": true
   },
   {
@@ -163,7 +163,7 @@
    "loai": "công viên",
    "lat": 10.736477,
    "lon": 106.6189449,
-   "xa": 3,
+   "xa": 2.5,
    "theoDuong": true
   },
   {
@@ -171,7 +171,7 @@
    "loai": "cây xăng",
    "lat": 10.7229953,
    "lon": 106.6135981,
-   "xa": 3.1,
+   "xa": 2.6,
    "theoDuong": true
   },
   {
@@ -179,7 +179,7 @@
    "loai": "mầm non",
    "lat": 10.7376034,
    "lon": 106.6207293,
-   "xa": 3.1,
+   "xa": 2.6,
    "theoDuong": true
   },
   {
@@ -187,7 +187,7 @@
    "loai": "trường học",
    "lat": 10.7354919,
    "lon": 106.6275644,
-   "xa": 3.2,
+   "xa": 2.7,
    "theoDuong": true
   },
   {
@@ -195,7 +195,7 @@
    "loai": "chợ",
    "lat": 10.7419252,
    "lon": 106.6222988,
-   "xa": 3.3,
+   "xa": 2.8,
    "theoDuong": true
   },
   {
@@ -203,7 +203,7 @@
    "loai": "trường học",
    "lat": 10.7315124,
    "lon": 106.6121835,
-   "xa": 3.5,
+   "xa": 3,
    "theoDuong": true
   },
   {
@@ -211,7 +211,7 @@
    "loai": "bến xe",
    "lat": 10.7407578,
    "lon": 106.6201054,
-   "xa": 3.5,
+   "xa": 3,
    "theoDuong": true
   },
   {
@@ -219,7 +219,7 @@
    "loai": "nhà thuốc",
    "lat": 10.7419923,
    "lon": 106.623588,
-   "xa": 3.5,
+   "xa": 3,
    "theoDuong": true
   },
   {
@@ -227,7 +227,7 @@
    "loai": "trường học",
    "lat": 10.7367228,
    "lon": 106.6278686,
-   "xa": 3.8,
+   "xa": 3.3,
    "theoDuong": true
   },
   {
@@ -235,7 +235,7 @@
    "loai": "trường học",
    "lat": 10.7358889,
    "lon": 106.6328817,
-   "xa": 3.8,
+   "xa": 3.3,
    "theoDuong": true
   },
   {
@@ -243,7 +243,7 @@
    "loai": "trường học",
    "lat": 10.7369366,
    "lon": 106.6352143,
-   "xa": 3.9,
+   "xa": 3.4,
    "theoDuong": true
   },
   {
@@ -251,7 +251,7 @@
    "loai": "mầm non",
    "lat": 10.7436801,
    "lon": 106.6251898,
-   "xa": 3.9,
+   "xa": 3.4,
    "theoDuong": true
   },
   {
@@ -259,7 +259,7 @@
    "loai": "trường học",
    "lat": 10.72869,
    "lon": 106.6100131,
-   "xa": 4,
+   "xa": 3.5,
    "theoDuong": true
   },
   {
@@ -267,7 +267,7 @@
    "loai": "cây xăng",
    "lat": 10.7358,
    "lon": 106.6140603,
-   "xa": 4,
+   "xa": 3.5,
    "theoDuong": true
   },
   {
@@ -275,7 +275,7 @@
    "loai": "uỷ ban",
    "lat": 10.738776,
    "lon": 106.6319448,
-   "xa": 4,
+   "xa": 3.5,
    "theoDuong": true
   },
   {
@@ -283,31 +283,7 @@
    "loai": "công viên",
    "lat": 10.7401542,
    "lon": 106.6341862,
-   "xa": 4,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Trung học cơ sở Phú Định",
-   "loai": "trường học",
-   "lat": 10.7378177,
-   "lon": 106.6302738,
-   "xa": 4.1,
-   "theoDuong": true
-  },
-  {
-   "ten": "Mầm non Rạng đông 10",
-   "loai": "mầm non",
-   "lat": 10.7387957,
-   "lon": 106.6310889,
-   "xa": 4.1,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Tiểu học Hùng Vương",
-   "loai": "trường học",
-   "lat": 10.7392943,
-   "lon": 106.6363525,
-   "xa": 4.1,
+   "xa": 3.5,
    "theoDuong": true
   },
   {
@@ -315,7 +291,31 @@
    "loai": "trường học",
    "lat": 10.7286284,
    "lon": 106.6030993,
-   "xa": 4.1,
+   "xa": 3.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Phú Định",
+   "loai": "trường học",
+   "lat": 10.7378177,
+   "lon": 106.6302738,
+   "xa": 3.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Mầm non Rạng đông 10",
+   "loai": "mầm non",
+   "lat": 10.7387957,
+   "lon": 106.6310889,
+   "xa": 3.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Hùng Vương",
+   "loai": "trường học",
+   "lat": 10.7392943,
+   "lon": 106.6363525,
+   "xa": 3.6,
    "theoDuong": true
   },
   {
@@ -323,7 +323,7 @@
    "loai": "cây xăng",
    "lat": 10.7446164,
    "lon": 106.6220724,
-   "xa": 4.1,
+   "xa": 3.6,
    "theoDuong": true
   },
   {
@@ -331,15 +331,7 @@
    "loai": "chợ",
    "lat": 10.7401689,
    "lon": 106.6321336,
-   "xa": 4.2,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Mầm non Rạng Đông 8",
-   "loai": "mầm non",
-   "lat": 10.7414451,
-   "lon": 106.6353786,
-   "xa": 4.2,
+   "xa": 3.7,
    "theoDuong": true
   },
   {
@@ -347,7 +339,7 @@
    "loai": "trường học",
    "lat": 10.7438101,
    "lon": 106.6295109,
-   "xa": 4.2,
+   "xa": 3.7,
    "theoDuong": true
   },
   {
@@ -355,7 +347,7 @@
    "loai": "cây xăng",
    "lat": 10.7362127,
    "lon": 106.6136197,
-   "xa": 4.3,
+   "xa": 3.8,
    "theoDuong": true
   },
   {
@@ -363,7 +355,15 @@
    "loai": "cây xăng",
    "lat": 10.7381045,
    "lon": 106.6149062,
-   "xa": 4.3,
+   "xa": 3.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Rạng Đông 8",
+   "loai": "mầm non",
+   "lat": 10.7414451,
+   "lon": 106.6353786,
+   "xa": 3.8,
    "theoDuong": true
   },
   {
@@ -371,7 +371,7 @@
    "loai": "trường học",
    "lat": 10.7400793,
    "lon": 106.6375795,
-   "xa": 4.3,
+   "xa": 3.8,
    "theoDuong": true
   },
   {
@@ -379,7 +379,7 @@
    "loai": "mầm non",
    "lat": 10.744347,
    "lon": 106.6296399,
-   "xa": 4.3,
+   "xa": 3.8,
    "theoDuong": true
   },
   {
@@ -387,7 +387,7 @@
    "loai": "bưu điện",
    "lat": 10.7462339,
    "lon": 106.628018,
-   "xa": 4.3,
+   "xa": 3.8,
    "theoDuong": true
   },
   {
@@ -395,7 +395,7 @@
    "loai": "cao đẳng",
    "lat": 10.7475288,
    "lon": 106.626684,
-   "xa": 4.3,
+   "xa": 3.8,
    "theoDuong": true
   },
   {
@@ -403,23 +403,7 @@
    "loai": "trường học",
    "lat": 10.7203852,
    "lon": 106.6029211,
-   "xa": 4.4,
-   "theoDuong": true
-  },
-  {
-   "ten": "Công viên Bình Phú",
-   "loai": "công viên",
-   "lat": 10.7426559,
-   "lon": 106.632167,
-   "xa": 4.4,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Tiểu học Phạm Văn Chí",
-   "loai": "trường học",
-   "lat": 10.740969,
-   "lon": 106.6390971,
-   "xa": 4.4,
+   "xa": 3.9,
    "theoDuong": true
   },
   {
@@ -427,7 +411,23 @@
    "loai": "cây xăng",
    "lat": 10.7442777,
    "lon": 106.6224859,
-   "xa": 4.4,
+   "xa": 3.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công viên Bình Phú",
+   "loai": "công viên",
+   "lat": 10.7426559,
+   "lon": 106.632167,
+   "xa": 3.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Phạm Văn Chí",
+   "loai": "trường học",
+   "lat": 10.740969,
+   "lon": 106.6390971,
+   "xa": 3.9,
    "theoDuong": true
   },
   {
@@ -435,15 +435,7 @@
    "loai": "công viên",
    "lat": 10.7480109,
    "lon": 106.6253245,
-   "xa": 4.4,
-   "theoDuong": true
-  },
-  {
-   "ten": "Hồ bơi Phú Lâm",
-   "loai": "hồ bơi",
-   "lat": 10.7484398,
-   "lon": 106.6277815,
-   "xa": 4.4,
+   "xa": 3.9,
    "theoDuong": true
   },
   {
@@ -451,15 +443,15 @@
    "loai": "cao đẳng",
    "lat": 10.7483782,
    "lon": 106.6227306,
-   "xa": 4.4,
+   "xa": 3.9,
    "theoDuong": true
   },
   {
-   "ten": "Trường Trung học phổ thông Hàm Nghi",
-   "loai": "trường học",
-   "lat": 10.7211554,
-   "lon": 106.6027699,
-   "xa": 4.5,
+   "ten": "Hồ bơi Phú Lâm",
+   "loai": "hồ bơi",
+   "lat": 10.7484398,
+   "lon": 106.6277815,
+   "xa": 3.9,
    "theoDuong": true
   },
   {
@@ -467,7 +459,7 @@
    "loai": "bệnh viện",
    "lat": 10.7391983,
    "lon": 106.6171202,
-   "xa": 4.5,
+   "xa": 4,
    "theoDuong": true
   },
   {
@@ -475,7 +467,7 @@
    "loai": "trường học",
    "lat": 10.741447,
    "lon": 106.6388555,
-   "xa": 4.5,
+   "xa": 4,
    "theoDuong": true
   },
   {
@@ -483,7 +475,15 @@
    "loai": "siêu thị",
    "lat": 10.7482897,
    "lon": 106.6200153,
-   "xa": 4.5,
+   "xa": 4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông Hàm Nghi",
+   "loai": "trường học",
+   "lat": 10.7211554,
+   "lon": 106.6027699,
+   "xa": 4.1,
    "theoDuong": true
   },
   {
@@ -491,7 +491,7 @@
    "loai": "trường học",
    "lat": 10.7388262,
    "lon": 106.6130455,
-   "xa": 4.6,
+   "xa": 4.1,
    "theoDuong": true
   },
   {
@@ -499,7 +499,7 @@
    "loai": "siêu thị",
    "lat": 10.7423793,
    "lon": 106.6312082,
-   "xa": 4.6,
+   "xa": 4.1,
    "theoDuong": true
   },
   {
@@ -507,7 +507,7 @@
    "loai": "trường học",
    "lat": 10.7464641,
    "lon": 106.6304529,
-   "xa": 4.6,
+   "xa": 4.1,
    "theoDuong": true
   },
   {
@@ -515,7 +515,7 @@
    "loai": "phòng khám",
    "lat": 10.7468043,
    "lon": 106.6304042,
-   "xa": 4.6,
+   "xa": 4.1,
    "theoDuong": true
   },
   {
@@ -523,15 +523,7 @@
    "loai": "nhà thuốc",
    "lat": 10.7482923,
    "lon": 106.6196829,
-   "xa": 4.6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Nhà Thuốc Lê Quang",
-   "loai": "nhà thuốc",
-   "lat": 10.7482916,
-   "lon": 106.6189284,
-   "xa": 4.6,
+   "xa": 4.1,
    "theoDuong": true
   },
   {
@@ -539,7 +531,7 @@
    "loai": "cây xăng",
    "lat": 10.7381954,
    "lon": 106.6146868,
-   "xa": 4.7,
+   "xa": 4.2,
    "theoDuong": true
   },
   {
@@ -547,7 +539,7 @@
    "loai": "chợ",
    "lat": 10.7418176,
    "lon": 106.6201119,
-   "xa": 4.7,
+   "xa": 4.2,
    "theoDuong": true
   },
   {
@@ -555,15 +547,23 @@
    "loai": "cao đẳng",
    "lat": 10.7438512,
    "lon": 106.6340411,
-   "xa": 4.7,
+   "xa": 4.2,
    "theoDuong": true
   },
   {
    "ten": "Nhà Thuốc Long Châu",
    "loai": "nhà thuốc",
-   "lat": 10.7469348,
-   "lon": 106.6309604,
-   "xa": 4.7,
+   "lat": 10.7482913,
+   "lon": 106.6187131,
+   "xa": 4.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà Thuốc Lê Quang",
+   "loai": "nhà thuốc",
+   "lat": 10.7482916,
+   "lon": 106.6189284,
+   "xa": 4.2,
    "theoDuong": true
   },
   {
@@ -571,7 +571,7 @@
    "loai": "cây xăng",
    "lat": 10.74726,
    "lon": 106.6313137,
-   "xa": 4.7,
+   "xa": 4.2,
    "theoDuong": true
   },
   {
@@ -579,7 +579,7 @@
    "loai": "trường học",
    "lat": 10.7476732,
    "lon": 106.6300708,
-   "xa": 4.7,
+   "xa": 4.2,
    "theoDuong": true
   },
   {
@@ -587,15 +587,7 @@
    "loai": "rạp phim",
    "lat": 10.7503504,
    "lon": 106.6281819,
-   "xa": 4.7,
-   "theoDuong": true
-  },
-  {
-   "ten": "Siêu Thị 7Map",
-   "loai": "siêu thị",
-   "lat": 10.7405361,
-   "lon": 106.6173551,
-   "xa": 4.8,
+   "xa": 4.2,
    "theoDuong": true
   },
   {
@@ -603,7 +595,15 @@
    "loai": "công an",
    "lat": 10.7204812,
    "lon": 106.5998073,
-   "xa": 4.8,
+   "xa": 4.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Siêu Thị 7Map",
+   "loai": "siêu thị",
+   "lat": 10.7405361,
+   "lon": 106.6173551,
+   "xa": 4.3,
    "theoDuong": true
   },
   {
@@ -611,7 +611,7 @@
    "loai": "cây xăng",
    "lat": 10.7427588,
    "lon": 106.620651,
-   "xa": 4.8,
+   "xa": 4.3,
    "theoDuong": true
   },
   {
@@ -619,31 +619,7 @@
    "loai": "sân vận động",
    "lat": 10.7439378,
    "lon": 106.6331414,
-   "xa": 4.8,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Mầm non Rạng Đông 7",
-   "loai": "mầm non",
-   "lat": 10.741449,
-   "lon": 106.6426259,
-   "xa": 4.8,
-   "theoDuong": true
-  },
-  {
-   "ten": "Ủy ban nhân dân phường Bình Phú",
-   "loai": "uỷ ban",
-   "lat": 10.7459527,
-   "lon": 106.6340992,
-   "xa": 4.8,
-   "theoDuong": true
-  },
-  {
-   "ten": "Bệnh viện Đa khoa Bình Phú",
-   "loai": "bệnh viện",
-   "lat": 10.7465336,
-   "lon": 106.6345704,
-   "xa": 4.8,
+   "xa": 4.3,
    "theoDuong": true
   },
   {
@@ -651,7 +627,15 @@
    "loai": "phòng khám",
    "lat": 10.7483119,
    "lon": 106.6178532,
-   "xa": 4.8,
+   "xa": 4.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Ủy ban nhân dân phường Bình Phú",
+   "loai": "uỷ ban",
+   "lat": 10.7459527,
+   "lon": 106.6340992,
+   "xa": 4.3,
    "theoDuong": true
   },
   {
@@ -659,7 +643,23 @@
    "loai": "nhà thuốc",
    "lat": 10.7485585,
    "lon": 106.6183713,
-   "xa": 4.8,
+   "xa": 4.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Bệnh viện Đa khoa Bình Phú",
+   "loai": "bệnh viện",
+   "lat": 10.7465336,
+   "lon": 106.6345704,
+   "xa": 4.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Rạng Đông 7",
+   "loai": "mầm non",
+   "lat": 10.741449,
+   "lon": 106.6426259,
+   "xa": 4.3,
    "theoDuong": true
   },
   {
@@ -667,7 +667,7 @@
    "loai": "công an",
    "lat": 10.7507286,
    "lon": 106.630413,
-   "xa": 4.8,
+   "xa": 4.3,
    "theoDuong": true
   },
   {
@@ -675,15 +675,7 @@
    "loai": "phòng gym",
    "lat": 10.753197,
    "lon": 106.6235707,
-   "xa": 4.8,
-   "theoDuong": true
-  },
-  {
-   "ten": "Bến xe Miền Tây",
-   "loai": "bến xe",
-   "lat": 10.7400828,
-   "lon": 106.6191788,
-   "xa": 4.9,
+   "xa": 4.3,
    "theoDuong": true
   },
   {
@@ -691,7 +683,7 @@
    "loai": "sân thể thao",
    "lat": 10.7396996,
    "lon": 106.6133756,
-   "xa": 4.9,
+   "xa": 4.4,
    "theoDuong": true
   },
   {
@@ -699,7 +691,7 @@
    "loai": "công an",
    "lat": 10.7305965,
    "lon": 106.6020235,
-   "xa": 4.9,
+   "xa": 4.4,
    "theoDuong": true
   },
   {
@@ -707,23 +699,7 @@
    "loai": "trường học",
    "lat": 10.7438433,
    "lon": 106.6366645,
-   "xa": 4.9,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trạm Y tế phường 8",
-   "loai": "phòng khám",
-   "lat": 10.7442701,
-   "lon": 106.6401487,
-   "xa": 4.9,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Mầm non Rạng Đông 3",
-   "loai": "mầm non",
-   "lat": 10.74278,
-   "lon": 106.6436422,
-   "xa": 4.9,
+   "xa": 4.4,
    "theoDuong": true
   },
   {
@@ -731,15 +707,23 @@
    "loai": "nhà thuốc",
    "lat": 10.7483252,
    "lon": 106.6165518,
-   "xa": 4.9,
+   "xa": 4.4,
    "theoDuong": true
   },
   {
-   "ten": "Kingfoodmart",
-   "loai": "siêu thị",
-   "lat": 10.7483206,
-   "lon": 106.6161996,
-   "xa": 4.9,
+   "ten": "Trạm Y tế phường 8",
+   "loai": "phòng khám",
+   "lat": 10.7442701,
+   "lon": 106.6401487,
+   "xa": 4.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Rạng Đông 3",
+   "loai": "mầm non",
+   "lat": 10.74278,
+   "lon": 106.6436422,
+   "xa": 4.4,
    "theoDuong": true
   },
   {
@@ -747,7 +731,7 @@
    "loai": "phòng gym",
    "lat": 10.7514053,
    "lon": 106.6313702,
-   "xa": 4.9,
+   "xa": 4.4,
    "theoDuong": true
   },
   {
@@ -755,15 +739,15 @@
    "loai": "trường học",
    "lat": 10.7526925,
    "lon": 106.6250676,
-   "xa": 4.9,
+   "xa": 4.4,
    "theoDuong": true
   },
   {
-   "ten": "CGV",
-   "loai": "rạp phim",
-   "lat": 10.7433415,
-   "lon": 106.6131469,
-   "xa": 5,
+   "ten": "Bến xe Miền Tây",
+   "loai": "bến xe",
+   "lat": 10.7400828,
+   "lon": 106.6191788,
+   "xa": 4.5,
    "theoDuong": true
   },
   {
@@ -771,15 +755,15 @@
    "loai": "chợ",
    "lat": 10.738334,
    "lon": 106.6051369,
-   "xa": 5,
+   "xa": 4.5,
    "theoDuong": true
   },
   {
-   "ten": "Trường Tiểu học Kim Đồng",
-   "loai": "trường học",
-   "lat": 10.7407147,
-   "lon": 106.6441176,
-   "xa": 5,
+   "ten": "CGV",
+   "loai": "rạp phim",
+   "lat": 10.7433415,
+   "lon": 106.6131469,
+   "xa": 4.5,
    "theoDuong": true
   },
   {
@@ -787,7 +771,15 @@
    "loai": "phòng gym",
    "lat": 10.7479963,
    "lon": 106.6160261,
-   "xa": 5,
+   "xa": 4.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Kingfoodmart",
+   "loai": "siêu thị",
+   "lat": 10.7483206,
+   "lon": 106.6161996,
+   "xa": 4.5,
    "theoDuong": true
   },
   {
@@ -795,7 +787,15 @@
    "loai": "ngân hàng",
    "lat": 10.7483171,
    "lon": 106.6154339,
-   "xa": 5,
+   "xa": 4.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Kim Đồng",
+   "loai": "trường học",
+   "lat": 10.7407147,
+   "lon": 106.6441176,
+   "xa": 4.5,
    "theoDuong": true
   },
   {
@@ -803,7 +803,7 @@
    "loai": "ngân hàng",
    "lat": 10.738737,
    "lon": 106.6152589,
-   "xa": 5.1,
+   "xa": 4.6,
    "theoDuong": true
   },
   {
@@ -811,7 +811,7 @@
    "loai": "ngân hàng",
    "lat": 10.7388793,
    "lon": 106.615338,
-   "xa": 5.1,
+   "xa": 4.6,
    "theoDuong": true
   },
   {
@@ -819,7 +819,7 @@
    "loai": "nhà thuốc",
    "lat": 10.7476089,
    "lon": 106.6336813,
-   "xa": 5.1,
+   "xa": 4.6,
    "theoDuong": true
   },
   {
@@ -827,7 +827,7 @@
    "loai": "ngân hàng",
    "lat": 10.7476687,
    "lon": 106.6339224,
-   "xa": 5.1,
+   "xa": 4.6,
    "theoDuong": true
   },
   {
@@ -835,7 +835,7 @@
    "loai": "trường học",
    "lat": 10.746408,
    "lon": 106.6162566,
-   "xa": 5.2,
+   "xa": 4.7,
    "theoDuong": true
   },
   {
@@ -843,7 +843,7 @@
    "loai": "trường học",
    "lat": 10.7473849,
    "lon": 106.63721,
-   "xa": 5.2,
+   "xa": 4.7,
    "theoDuong": true
   },
   {
@@ -851,7 +851,7 @@
    "loai": "trường học",
    "lat": 10.7497039,
    "lon": 106.6352856,
-   "xa": 5.2,
+   "xa": 4.7,
    "theoDuong": true
   },
   {
@@ -859,7 +859,7 @@
    "loai": "trường học",
    "lat": 10.7537836,
    "lon": 106.6207957,
-   "xa": 5.2,
+   "xa": 4.7,
    "theoDuong": true
   },
   {
@@ -867,7 +867,7 @@
    "loai": "mầm non",
    "lat": 10.7462986,
    "lon": 106.6136221,
-   "xa": 5.3,
+   "xa": 4.8,
    "theoDuong": true
   },
   {
@@ -875,15 +875,7 @@
    "loai": "trường học",
    "lat": 10.7471609,
    "lon": 106.6361696,
-   "xa": 5.3,
-   "theoDuong": true
-  },
-  {
-   "ten": "Nhà Thuốc Minh Anh",
-   "loai": "nhà thuốc",
-   "lat": 10.7466914,
-   "lon": 106.6429498,
-   "xa": 5.3,
+   "xa": 4.8,
    "theoDuong": true
   },
   {
@@ -891,7 +883,15 @@
    "loai": "phòng gym",
    "lat": 10.7505513,
    "lon": 106.6183974,
-   "xa": 5.3,
+   "xa": 4.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà Thuốc Minh Anh",
+   "loai": "nhà thuốc",
+   "lat": 10.7466914,
+   "lon": 106.6429498,
+   "xa": 4.8,
    "theoDuong": true
   },
   {
@@ -899,15 +899,7 @@
    "loai": "trường học",
    "lat": 10.7476044,
    "lon": 106.6420968,
-   "xa": 5.3,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Trung học cơ sở&Trung học phổ thông Dân Lập Đào Duy Anh",
-   "loai": "trường học",
-   "lat": 10.7506496,
-   "lon": 106.6351937,
-   "xa": 5.3,
+   "xa": 4.8,
    "theoDuong": true
   },
   {
@@ -915,7 +907,7 @@
    "loai": "ngân hàng",
    "lat": 10.75354,
    "lon": 106.6340077,
-   "xa": 5.3,
+   "xa": 4.8,
    "theoDuong": true
   },
   {
@@ -923,7 +915,7 @@
    "loai": "trung tâm thương mại",
    "lat": 10.742703,
    "lon": 106.6119346,
-   "xa": 5.4,
+   "xa": 4.9,
    "theoDuong": true
   },
   {
@@ -931,15 +923,7 @@
    "loai": "sân thể thao",
    "lat": 10.7446349,
    "lon": 106.6107209,
-   "xa": 5.4,
-   "theoDuong": true
-  },
-  {
-   "ten": "ACB",
-   "loai": "ngân hàng",
-   "lat": 10.7457912,
-   "lon": 106.6427476,
-   "xa": 5.4,
+   "xa": 4.9,
    "theoDuong": true
   },
   {
@@ -947,23 +931,23 @@
    "loai": "phòng khám",
    "lat": 10.7497356,
    "lon": 106.618403,
-   "xa": 5.4,
+   "xa": 4.9,
    "theoDuong": true
   },
   {
-   "ten": "Trường Trung học phổ thông Phạm Phú Thứ",
+   "ten": "ACB",
+   "loai": "ngân hàng",
+   "lat": 10.7457912,
+   "lon": 106.6427476,
+   "xa": 4.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở&Trung học phổ thông Dân Lập Đào Duy Anh",
    "loai": "trường học",
-   "lat": 10.7432912,
-   "lon": 106.6476184,
-   "xa": 5.4,
-   "theoDuong": true
-  },
-  {
-   "ten": "Chợ Bình Tiên",
-   "loai": "chợ",
-   "lat": 10.7459406,
-   "lon": 106.6443656,
-   "xa": 5.4,
+   "lat": 10.7506496,
+   "lon": 106.6351937,
+   "xa": 4.9,
    "theoDuong": true
   },
   {
@@ -971,7 +955,23 @@
    "loai": "công an",
    "lat": 10.7487052,
    "lon": 106.6392164,
-   "xa": 5.4,
+   "xa": 4.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ Bình Tiên",
+   "loai": "chợ",
+   "lat": 10.7459406,
+   "lon": 106.6443656,
+   "xa": 4.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông Phạm Phú Thứ",
+   "loai": "trường học",
+   "lat": 10.7432912,
+   "lon": 106.6476184,
+   "xa": 4.9,
    "theoDuong": true
   },
   {
@@ -979,7 +979,7 @@
    "loai": "mầm non",
    "lat": 10.7451244,
    "lon": 106.6459842,
-   "xa": 5.4,
+   "xa": 4.9,
    "theoDuong": true
   },
   {
@@ -987,7 +987,7 @@
    "loai": "trường học",
    "lat": 10.7544314,
    "lon": 106.6218376,
-   "xa": 5.4,
+   "xa": 4.9,
    "theoDuong": true
   },
   {
@@ -995,7 +995,7 @@
    "loai": "bệnh viện",
    "lat": 10.7403535,
    "lon": 106.6077583,
-   "xa": 5.5,
+   "xa": 5,
    "theoDuong": true
   },
   {
@@ -1003,7 +1003,7 @@
    "loai": "bệnh viện",
    "lat": 10.7405442,
    "lon": 106.607722,
-   "xa": 5.5,
+   "xa": 5,
    "theoDuong": true
   },
   {
@@ -1011,7 +1011,7 @@
    "loai": "công viên",
    "lat": 10.7459389,
    "lon": 106.6106093,
-   "xa": 5.5,
+   "xa": 5,
    "theoDuong": true
   },
   {
@@ -1019,7 +1019,7 @@
    "loai": "bệnh viện",
    "lat": 10.747644,
    "lon": 106.6143869,
-   "xa": 5.5,
+   "xa": 5,
    "theoDuong": true
   },
   {
@@ -1027,7 +1027,7 @@
    "loai": "chợ",
    "lat": 10.7555561,
    "lon": 106.6314179,
-   "xa": 5.5,
+   "xa": 5,
    "theoDuong": true
   },
   {
@@ -1035,7 +1035,7 @@
    "loai": "bệnh viện",
    "lat": 10.741251,
    "lon": 106.6092346,
-   "xa": 5.6,
+   "xa": 5.1,
    "theoDuong": true
   },
   {
@@ -1043,7 +1043,7 @@
    "loai": "trường học",
    "lat": 10.7493191,
    "lon": 106.616933,
-   "xa": 5.6,
+   "xa": 5.1,
    "theoDuong": true
   },
   {
@@ -1051,23 +1051,7 @@
    "loai": "ngân hàng",
    "lat": 10.7499444,
    "lon": 106.611371,
-   "xa": 5.6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Saigon Tech",
-   "loai": "cao đẳng",
-   "lat": 10.7449269,
-   "lon": 106.6497682,
-   "xa": 5.6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Công an Quận 6",
-   "loai": "công an",
-   "lat": 10.7464436,
-   "lon": 106.6487342,
-   "xa": 5.6,
+   "xa": 5.1,
    "theoDuong": true
   },
   {
@@ -1075,7 +1059,7 @@
    "loai": "công viên",
    "lat": 10.753875,
    "lon": 106.617476,
-   "xa": 5.6,
+   "xa": 5.1,
    "theoDuong": true
   },
   {
@@ -1083,23 +1067,7 @@
    "loai": "mầm non",
    "lat": 10.7546865,
    "lon": 106.6187943,
-   "xa": 5.6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Co.opMart Phú Lâm",
-   "loai": "siêu thị",
-   "lat": 10.7545704,
-   "lon": 106.6336408,
-   "xa": 5.6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường mầm non Mặt Trời Nhỏ",
-   "loai": "mầm non",
-   "lat": 10.7442966,
-   "lon": 106.5979888,
-   "xa": 5.6,
+   "xa": 5.1,
    "theoDuong": true
   },
   {
@@ -1107,31 +1075,7 @@
    "loai": "phòng khám",
    "lat": 10.7550547,
    "lon": 106.6188314,
-   "xa": 5.6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Trung học phổ thông Phú Lâm",
-   "loai": "trường học",
-   "lat": 10.7557278,
-   "lon": 106.6307125,
-   "xa": 5.6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Tiểu học Phú Lâm",
-   "loai": "trường học",
-   "lat": 10.7551931,
-   "lon": 106.6343518,
-   "xa": 5.6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Trung học phổ thông tư thục Phú Lâm",
-   "loai": "trường học",
-   "lat": 10.7558269,
-   "lon": 106.6310299,
-   "xa": 5.6,
+   "xa": 5.1,
    "theoDuong": true
   },
   {
@@ -1139,7 +1083,55 @@
    "loai": "trường học",
    "lat": 10.7562847,
    "lon": 106.6208264,
-   "xa": 5.6,
+   "xa": 5.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Co.opMart Phú Lâm",
+   "loai": "siêu thị",
+   "lat": 10.7545704,
+   "lon": 106.6336408,
+   "xa": 5.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Saigon Tech",
+   "loai": "cao đẳng",
+   "lat": 10.7449269,
+   "lon": 106.6497682,
+   "xa": 5.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông Phú Lâm",
+   "loai": "trường học",
+   "lat": 10.7557278,
+   "lon": 106.6307125,
+   "xa": 5.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông tư thục Phú Lâm",
+   "loai": "trường học",
+   "lat": 10.7558269,
+   "lon": 106.6310299,
+   "xa": 5.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công an Quận 6",
+   "loai": "công an",
+   "lat": 10.7464436,
+   "lon": 106.6487342,
+   "xa": 5.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Phú Lâm",
+   "loai": "trường học",
+   "lat": 10.7551931,
+   "lon": 106.6343518,
+   "xa": 5.1,
    "theoDuong": true
   },
   {
@@ -1147,7 +1139,7 @@
    "loai": "cây xăng",
    "lat": 10.7597564,
    "lon": 106.6254489,
-   "xa": 5.6,
+   "xa": 5.1,
    "theoDuong": true
   },
   {
@@ -1155,7 +1147,7 @@
    "loai": "bưu điện",
    "lat": 10.760033,
    "lon": 106.6254276,
-   "xa": 5.6,
+   "xa": 5.1,
    "theoDuong": true
   },
   {
@@ -1163,15 +1155,7 @@
    "loai": "trường học",
    "lat": 10.7603947,
    "lon": 106.6239435,
-   "xa": 5.6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Tiểu học Đặng Nguyên Cẩn",
-   "loai": "trường học",
-   "lat": 10.7533945,
-   "lon": 106.6322364,
-   "xa": 5.7,
+   "xa": 5.1,
    "theoDuong": true
   },
   {
@@ -1179,7 +1163,23 @@
    "loai": "cao đẳng",
    "lat": 10.7435738,
    "lon": 106.5994319,
-   "xa": 5.7,
+   "xa": 5.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường mầm non Mặt Trời Nhỏ",
+   "loai": "mầm non",
+   "lat": 10.7442966,
+   "lon": 106.5979888,
+   "xa": 5.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Đặng Nguyên Cẩn",
+   "loai": "trường học",
+   "lat": 10.7533945,
+   "lon": 106.6322364,
+   "xa": 5.2,
    "theoDuong": true
   },
   {
@@ -1187,23 +1187,7 @@
    "loai": "phòng khám",
    "lat": 10.7542213,
    "lon": 106.6295576,
-   "xa": 5.7,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Mầm non Chìa Khóa Vàng",
-   "loai": "mầm non",
-   "lat": 10.7459565,
-   "lon": 106.6505222,
-   "xa": 5.7,
-   "theoDuong": true
-  },
-  {
-   "ten": "Bắc Á Bank",
-   "loai": "ngân hàng",
-   "lat": 10.7467626,
-   "lon": 106.6498303,
-   "xa": 5.7,
+   "xa": 5.2,
    "theoDuong": true
   },
   {
@@ -1211,7 +1195,23 @@
    "loai": "chợ",
    "lat": 10.7562248,
    "lon": 106.618891,
-   "xa": 5.7,
+   "xa": 5.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Chìa Khóa Vàng",
+   "loai": "mầm non",
+   "lat": 10.7459565,
+   "lon": 106.6505222,
+   "xa": 5.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Bắc Á Bank",
+   "loai": "ngân hàng",
+   "lat": 10.7467626,
+   "lon": 106.6498303,
+   "xa": 5.2,
    "theoDuong": true
   },
   {
@@ -1219,7 +1219,7 @@
    "loai": "trường học",
    "lat": 10.749066,
    "lon": 106.6425078,
-   "xa": 5.8,
+   "xa": 5.3,
    "theoDuong": true
   },
   {
@@ -1227,15 +1227,7 @@
    "loai": "trường học",
    "lat": 10.745309,
    "lon": 106.6492043,
-   "xa": 5.8,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Tiểu học Châu Văn Liêm",
-   "loai": "trường học",
-   "lat": 10.7482497,
-   "lon": 106.6460131,
-   "xa": 5.8,
+   "xa": 5.3,
    "theoDuong": true
   },
   {
@@ -1243,23 +1235,15 @@
    "loai": "siêu thị",
    "lat": 10.7502551,
    "lon": 106.6430716,
-   "xa": 5.8,
+   "xa": 5.3,
    "theoDuong": true
   },
   {
-   "ten": "Công viên Lê Lợi",
-   "loai": "công viên",
-   "lat": 10.7473738,
-   "lon": 106.6493176,
-   "xa": 5.8,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Tiểu học Nguyễn Thiện Thuật",
+   "ten": "Trường Tiểu học Châu Văn Liêm",
    "loai": "trường học",
-   "lat": 10.7483297,
-   "lon": 106.6481135,
-   "xa": 5.8,
+   "lat": 10.7482497,
+   "lon": 106.6460131,
+   "xa": 5.3,
    "theoDuong": true
   },
   {
@@ -1267,7 +1251,23 @@
    "loai": "trường học",
    "lat": 10.7549616,
    "lon": 106.6346986,
-   "xa": 5.8,
+   "xa": 5.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Nguyễn Thiện Thuật",
+   "loai": "trường học",
+   "lat": 10.7483297,
+   "lon": 106.6481135,
+   "xa": 5.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công viên Lê Lợi",
+   "loai": "công viên",
+   "lat": 10.7473738,
+   "lon": 106.6493176,
+   "xa": 5.3,
    "theoDuong": true
   },
   {
@@ -1275,7 +1275,7 @@
    "loai": "uỷ ban",
    "lat": 10.7587567,
    "lon": 106.6262586,
-   "xa": 5.8,
+   "xa": 5.3,
    "theoDuong": true
   },
   {
@@ -1283,23 +1283,7 @@
    "loai": "chợ",
    "lat": 10.7599924,
    "lon": 106.6272415,
-   "xa": 5.8,
-   "theoDuong": true
-  },
-  {
-   "ten": "Satra Centre Mall",
-   "loai": "trung tâm thương mại",
-   "lat": 10.7436804,
-   "lon": 106.6483499,
-   "xa": 5.9,
-   "theoDuong": true
-  },
-  {
-   "ten": "Công an Phường Bình Tây",
-   "loai": "công an",
-   "lat": 10.7481104,
-   "lon": 106.6423455,
-   "xa": 5.9,
+   "xa": 5.3,
    "theoDuong": true
   },
   {
@@ -1307,15 +1291,7 @@
    "loai": "công viên",
    "lat": 10.7476663,
    "lon": 106.6083765,
-   "xa": 5.9,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Trung học cơ sở&Trung học phổ thông Phan Bội Châu Thành phố Hồ Chí Minh",
-   "loai": "trường học",
-   "lat": 10.7507647,
-   "lon": 106.6409969,
-   "xa": 5.9,
+   "xa": 5.4,
    "theoDuong": true
   },
   {
@@ -1323,15 +1299,7 @@
    "loai": "công viên",
    "lat": 10.7506901,
    "lon": 106.6095508,
-   "xa": 5.9,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Tiểu học Lê Văn Tám",
-   "loai": "trường học",
-   "lat": 10.7511281,
-   "lon": 106.6418824,
-   "xa": 5.9,
+   "xa": 5.4,
    "theoDuong": true
   },
   {
@@ -1339,15 +1307,15 @@
    "loai": "chợ",
    "lat": 10.7535061,
    "lon": 106.6139404,
-   "xa": 5.9,
+   "xa": 5.4,
    "theoDuong": true
   },
   {
-   "ten": "Trường Mầm non Rạng Đông 1",
-   "loai": "mầm non",
-   "lat": 10.7455521,
-   "lon": 106.6521283,
-   "xa": 5.9,
+   "ten": "Công an Phường Bình Tây",
+   "loai": "công an",
+   "lat": 10.7481104,
+   "lon": 106.6423455,
+   "xa": 5.4,
    "theoDuong": true
   },
   {
@@ -1355,23 +1323,15 @@
    "loai": "phòng khám",
    "lat": 10.7539202,
    "lon": 106.6140633,
-   "xa": 5.9,
+   "xa": 5.4,
    "theoDuong": true
   },
   {
-   "ten": "Trường Tiểu học Nguyễn Huệ",
-   "loai": "trường học",
-   "lat": 10.7467082,
-   "lon": 106.6517764,
-   "xa": 5.9,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Trung học cơ sở Bình Tây",
-   "loai": "trường học",
-   "lat": 10.7471444,
-   "lon": 106.6515395,
-   "xa": 5.9,
+   "ten": "Satra Centre Mall",
+   "loai": "trung tâm thương mại",
+   "lat": 10.7436804,
+   "lon": 106.6483499,
+   "xa": 5.4,
    "theoDuong": true
   },
   {
@@ -1379,7 +1339,39 @@
    "loai": "phòng khám",
    "lat": 10.7551149,
    "lon": 106.6148709,
-   "xa": 5.9,
+   "xa": 5.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Lê Văn Tám",
+   "loai": "trường học",
+   "lat": 10.7511281,
+   "lon": 106.6418824,
+   "xa": 5.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Rạng Đông 1",
+   "loai": "mầm non",
+   "lat": 10.7455521,
+   "lon": 106.6521283,
+   "xa": 5.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Nguyễn Huệ",
+   "loai": "trường học",
+   "lat": 10.7467082,
+   "lon": 106.6517764,
+   "xa": 5.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Bình Tây",
+   "loai": "trường học",
+   "lat": 10.7471444,
+   "lon": 106.6515395,
+   "xa": 5.4,
    "theoDuong": true
   },
   {
@@ -1387,7 +1379,7 @@
    "loai": "điểm tham quan",
    "lat": 10.7458291,
    "lon": 106.6543332,
-   "xa": 5.9,
+   "xa": 5.4,
    "theoDuong": true
   },
   {
@@ -1395,31 +1387,7 @@
    "loai": "trường học",
    "lat": 10.7493213,
    "lon": 106.6140692,
-   "xa": 6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Chợ Minh Phụng",
-   "loai": "chợ",
-   "lat": 10.7507711,
-   "lon": 106.6428025,
-   "xa": 6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Ủy ban nhân dân phường Bình Tây",
-   "loai": "uỷ ban",
-   "lat": 10.7507863,
-   "lon": 106.6432569,
-   "xa": 6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Trung học cơ sở Hậu Giang",
-   "loai": "trường học",
-   "lat": 10.7509811,
-   "lon": 106.6442335,
-   "xa": 6,
+   "xa": 5.5,
    "theoDuong": true
   },
   {
@@ -1427,7 +1395,7 @@
    "loai": "siêu thị",
    "lat": 10.7535444,
    "lon": 106.6133885,
-   "xa": 6,
+   "xa": 5.5,
    "theoDuong": true
   },
   {
@@ -1435,7 +1403,31 @@
    "loai": "trường học",
    "lat": 10.7541916,
    "lon": 106.612819,
-   "xa": 6,
+   "xa": 5.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở&Trung học phổ thông Phan Bội Châu Thành phố Hồ Chí Minh",
+   "loai": "trường học",
+   "lat": 10.7507647,
+   "lon": 106.6409969,
+   "xa": 5.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ Minh Phụng",
+   "loai": "chợ",
+   "lat": 10.7507711,
+   "lon": 106.6428025,
+   "xa": 5.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Ủy ban nhân dân phường Bình Tây",
+   "loai": "uỷ ban",
+   "lat": 10.7507863,
+   "lon": 106.6432569,
+   "xa": 5.5,
    "theoDuong": true
   },
   {
@@ -1443,7 +1435,15 @@
    "loai": "công viên",
    "lat": 10.7571464,
    "lon": 106.6282705,
-   "xa": 6,
+   "xa": 5.5,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Hậu Giang",
+   "loai": "trường học",
+   "lat": 10.7509811,
+   "lon": 106.6442335,
+   "xa": 5.5,
    "theoDuong": true
   },
   {
@@ -1451,15 +1451,7 @@
    "loai": "trường học",
    "lat": 10.7138132,
    "lon": 106.5893233,
-   "xa": 6.1,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Tiểu học Chi Lăng",
-   "loai": "trường học",
-   "lat": 10.7509259,
-   "lon": 106.6453542,
-   "xa": 6.1,
+   "xa": 5.6,
    "theoDuong": true
   },
   {
@@ -1467,7 +1459,15 @@
    "loai": "công viên",
    "lat": 10.7545209,
    "lon": 106.6132973,
-   "xa": 6.1,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Chi Lăng",
+   "loai": "trường học",
+   "lat": 10.7509259,
+   "lon": 106.6453542,
+   "xa": 5.6,
    "theoDuong": true
   },
   {
@@ -1475,7 +1475,7 @@
    "loai": "trường học",
    "lat": 10.7475471,
    "lon": 106.6528885,
-   "xa": 6.1,
+   "xa": 5.6,
    "theoDuong": true
   },
   {
@@ -1483,7 +1483,7 @@
    "loai": "chợ",
    "lat": 10.7493311,
    "lon": 106.6510683,
-   "xa": 6.1,
+   "xa": 5.6,
    "theoDuong": true
   },
   {
@@ -1491,7 +1491,15 @@
    "loai": "trường học",
    "lat": 10.7580314,
    "lon": 106.6374025,
-   "xa": 6.1,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Công Viên 158 Phan Anh",
+   "loai": "công viên",
+   "lat": 10.7632943,
+   "lon": 106.6251618,
+   "xa": 5.6,
    "theoDuong": true
   },
   {
@@ -1499,15 +1507,7 @@
    "loai": "trường học",
    "lat": 10.7099707,
    "lon": 106.5916059,
-   "xa": 6.2,
-   "theoDuong": true
-  },
-  {
-   "ten": "Chợ Hoa Hậu Giang",
-   "loai": "chợ",
-   "lat": 10.7495387,
-   "lon": 106.6384519,
-   "xa": 6.2,
+   "xa": 5.7,
    "theoDuong": true
   },
   {
@@ -1515,7 +1515,15 @@
    "loai": "ngân hàng",
    "lat": 10.7514268,
    "lon": 106.6135159,
-   "xa": 6.2,
+   "xa": 5.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ Hoa Hậu Giang",
+   "loai": "chợ",
+   "lat": 10.7495387,
+   "lon": 106.6384519,
+   "xa": 5.7,
    "theoDuong": true
   },
   {
@@ -1523,7 +1531,7 @@
    "loai": "trường học",
    "lat": 10.752482,
    "lon": 106.641267,
-   "xa": 6.2,
+   "xa": 5.7,
    "theoDuong": true
   },
   {
@@ -1531,7 +1539,7 @@
    "loai": "ngân hàng",
    "lat": 10.7497389,
    "lon": 106.6466957,
-   "xa": 6.2,
+   "xa": 5.7,
    "theoDuong": true
   },
   {
@@ -1539,7 +1547,7 @@
    "loai": "ngân hàng",
    "lat": 10.7497362,
    "lon": 106.646968,
-   "xa": 6.2,
+   "xa": 5.7,
    "theoDuong": true
   },
   {
@@ -1547,7 +1555,7 @@
    "loai": "mầm non",
    "lat": 10.7530365,
    "lon": 106.6435843,
-   "xa": 6.2,
+   "xa": 5.7,
    "theoDuong": true
   },
   {
@@ -1555,15 +1563,7 @@
    "loai": "trường học",
    "lat": 10.7536932,
    "lon": 106.6433547,
-   "xa": 6.2,
-   "theoDuong": true
-  },
-  {
-   "ten": "Bưu điện Quận 11",
-   "loai": "bưu điện",
-   "lat": 10.7544314,
-   "lon": 106.6433469,
-   "xa": 6.2,
+   "xa": 5.7,
    "theoDuong": true
   },
   {
@@ -1571,7 +1571,23 @@
    "loai": "phòng khám",
    "lat": 10.759215,
    "lon": 106.629618,
-   "xa": 6.2,
+   "xa": 5.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Bưu điện Quận 11",
+   "loai": "bưu điện",
+   "lat": 10.7544314,
+   "lon": 106.6433469,
+   "xa": 5.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "KONG GYM & FITNESS",
+   "loai": "phòng gym",
+   "lat": 10.7629852,
+   "lon": 106.6264629,
+   "xa": 5.7,
    "theoDuong": true
   },
   {
@@ -1579,15 +1595,7 @@
    "loai": "trường học",
    "lat": 10.7169086,
    "lon": 106.6094636,
-   "xa": 6.3,
-   "theoDuong": true
-  },
-  {
-   "ten": "Nhà Thuốc Tây Á Châu 4",
-   "loai": "nhà thuốc",
-   "lat": 10.749461,
-   "lon": 106.647352,
-   "xa": 6.3,
+   "xa": 5.8,
    "theoDuong": true
   },
   {
@@ -1595,15 +1603,7 @@
    "loai": "mầm non",
    "lat": 10.7533839,
    "lon": 106.6089873,
-   "xa": 6.3,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Trung học cơ sở Đoàn Kết",
-   "loai": "trường học",
-   "lat": 10.758341,
-   "lon": 106.6288908,
-   "xa": 6.3,
+   "xa": 5.8,
    "theoDuong": true
   }
  ]

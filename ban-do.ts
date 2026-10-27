@@ -21,10 +21,12 @@ import path from "path";
  * Tra "Ny'ah Phú Định" trên Nominatim ra một ông tên Đinh Văn Phu ở Tây Ninh,
  * cách đây 90 km. Dự án mới, chưa có trên bản đồ mở — mà sai điểm xuất phát thì
  * mọi quãng đường sau đó đều sai, lại sai một cách êm ru không ai phát hiện.
- * Số dưới đây là đường Trương Đình Hội, phường Phú Định (tra được, đã đối chiếu).
+ * Số dưới đây lấy từ chính trang Google Maps của dự án (phần !3d!4d trong
+ * link chủ dự án gửi), nên là điểm Google đang ghim cho "Ny'ah Phú Định" —
+ * khớp với bản đồ khách tự tra ở nhà. Điểm đoán ban đầu lệch 493 m.
  */
 const TOA_DO_DU_AN = (() => {
-  const t = (process.env.TOA_DO_DU_AN || "10.7168642,106.6258822").split(",");
+  const t = (process.env.TOA_DO_DU_AN || "10.7184437,106.6216662").split(",");
   return { lat: Number(t[0]), lon: Number(t[1]) };
 })();
 const TEN_DU_AN = process.env.TEN_DU_AN_NGAN || "Ny'ah Phú Định";

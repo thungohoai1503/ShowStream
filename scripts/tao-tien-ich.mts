@@ -20,7 +20,9 @@
 import fs from "fs";
 import path from "path";
 
-const TOA_DO = (process.env.TOA_DO_DU_AN || "10.7168642,106.6258822").split(",").map(Number);
+// Phải TRÙNG với TOA_DO_DU_AN trong ban-do.ts — sửa bên kia nhớ sửa cả đây,
+// lệch nhau thì quãng đường trong danh sách đo từ một chỗ, lúc vẽ lại từ chỗ khác.
+const TOA_DO = (process.env.TOA_DO_DU_AN || "10.7184437,106.6216662").split(",").map(Number);
 const BAN_KINH = Number(process.argv[2]) || 3000;
 const TOI_DA = Number(process.argv[3]) || 200;
 const TEP = path.join(import.meta.dirname, "..", "tien-ich-quanh-du-an.json");
