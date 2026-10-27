@@ -395,6 +395,22 @@ export default function App() {
     setDataTv(len && !a.duyetTruoc ? so : null);
 
     /**
+     * Câu hỏi mới thì GỠ LUÔN bản đồ và mô hình 3D, y như gỡ chữ.
+     *
+     * Trước đây chỉ chữ mới tự gỡ, còn bản đồ phải bấm Esc. Mà khách hỏi sang
+     * chuyện khác thì TV đã tự đổi ảnh bên dưới rồi — bản đồ treo đè lên thành
+     * ra sales nói một đằng, khách nhìn một nẻo, lại không ai nhớ phải bấm Esc
+     * giữa lúc đang tiếp khách.
+     *
+     * Còn thêm một cớ nữa: chữ lên mà bản đồ chưa gỡ thì hai lớp phủ chồng
+     * nhau trên cùng một màn.
+     *
+     * Muốn xem lại thì bấm phím số của thẻ bản đồ — nó vẫn nằm trong lưới.
+     */
+    if (manBanDoRef.current) setManBanDo(null);
+    if (man3DRef.current) { setMan3D(null); setKq3D(null); }
+
+    /**
      * Và thêm nó vào LƯỚI thành một thẻ thuộc chủ đề, y như thẻ bản đồ.
      *
      * Trước đây chữ chỉ là một lớp phủ không thuộc về ai: lên rồi thì nằm trên TV
