@@ -77,14 +77,24 @@ const TU_CHUNG_NOI = /^(cho|benh|vien|benhvien|truong|hoc|dai|san|bay|cong|vien2
 /**
  * Kết quả tra được có đúng là nơi khách hỏi không.
  *
- * Luật: ít nhất một từ ĐẶC TRƯNG của câu hỏi phải xuất hiện trong tên kết quả.
- * Thiếu chốt này thì Nominatim trả về thứ gần đúng nào đó cũng được nhận.
+ * Luật: các từ đặc trưng của câu hỏi phải nằm trong tên kết quả ĐÚNG THỨ TỰ VÀ
+ * LIỀN NHAU, mỗi từ trọn vẹn.
+ *
+ * Nới ra chỗ nào cũng lọt, đã thử đủ ba mức:
+ *  - "một từ khớp là được" + so chuỗi con: hỏi "Bình Châu" (bãi biển Vũng Tàu,
+ *    ngoài vùng tra) nhận "Bệnh viện An Bình" cách 7,9 km, chung mỗi chữ "bình".
+ *  - "mọi từ đều phải có", không cần thứ tự: vẫn nhận "Nhà Thờ Châu Bình"
+ *    cách 24,9 km — đủ cả hai chữ, chỉ là đảo ngược.
+ * Cả hai lần khách đều nhận một quãng đường trông rất hợp lý dẫn tới nơi khác.
+ *
+ * Chặt thế này thì có chỗ tra không ra, nhưng KHÔNG RA còn chữa được — sales
+ * nói "để em xem lại" — chứ đưa nhầm một nhà thờ thì không ai biết mà sửa.
  */
 function tenKhop(hoi: string, ketQua: string): boolean {
-  const kq = khongDau(ketQua);
+  const tuKq = khongDau(ketQua).split(/[^a-z0-9]+/).filter(Boolean);
   const tu = khongDau(hoi).split(/[^a-z0-9]+/).filter(t => t.length >= 2 && !TU_CHUNG_NOI.test(t));
   if (!tu.length) return true;   // hỏi toàn từ chung ("cái chợ") thì không chặn được gì
-  return tu.some(t => kq.includes(t));
+  return tuKq.some((_, i) => tu.every((t, j) => tuKq[i + j] === t));
 }
 
 /**

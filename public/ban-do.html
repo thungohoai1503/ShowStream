@@ -33,6 +33,11 @@
   svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   #bao { position: absolute; inset: 0; display: grid; place-items: center;
          font-size: 2.4cqw; opacity: 0.8; }
+  /* Phải viết tay, không bỏ được: thuộc tính `hidden` chỉ đặt display:none ở
+     bảng mặc định của trình duyệt, mà dòng `display: grid` ngay trên đè mất.
+     Thiếu dòng này thì chữ "Chưa có tuyến đường nào" nằm chình ình giữa bản đồ
+     đã vẽ xong — thấy đúng lúc chụp màn chỉ đường tới Nhà thờ Đức Bà. */
+  #bao[hidden] { display: none; }
 
   /* Thẻ số liệu: chỉ QUÃNG ĐƯỜNG. Không ghi thời gian — dữ liệu đường đi miễn
      phí không có kẹt xe, mà ở Sài Gòn thì chênh gấp đôi. */
