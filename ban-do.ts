@@ -265,6 +265,10 @@ function timQuanhDay(ten: string): DiaDiem | null {
  */
 const GHIM_TAY: { tu: string; ten: string; lat: number; lon: number }[] = [
   { tu: "landmark 81", ten: "Landmark 81", lat: 10.795827, lon: 106.7225902 },
+  // Khu đô thị không có ranh giới trong OSM, chỉ có mấy toà lẻ. Tra thẳng tên
+  // thì ra "Ấp Phú Mỹ Hưng" ở Củ Chi, cách 58,7 km — trùng tên, khác hẳn chỗ.
+  // Toạ độ lấy từ Phú Mỹ Hưng Tower, nằm giữa khu, trên Nguyễn Văn Linh.
+  { tu: "phu my hung", ten: "Phú Mỹ Hưng (Quận 7)", lat: 10.72919, lon: 106.71955 },
 ];
 
 /** Câu hỏi có nhắc tới một địa điểm ghim tay không (so trọn từ, đúng thứ tự). */
