@@ -81,6 +81,32 @@ const cauHoi = `[out:json][timeout:90];
 );
 out center tags;`;
 
+/**
+ * Những mục BỎ THẲNG, soi bằng mắt trên /tien-ich.html mà ra.
+ *
+ * Ba kiểu, đều làm khách hiểu sai nếu để lại:
+ *  - Gắn nhãn sai: "Nhà Thuốc Tây Quàng Hòa" bị OSM ghi là BỆNH VIỆN, lại gần
+ *    nhất, nên "bệnh viện gần nhất" chỉ vào một tiệm thuốc.
+ *  - Tên cụt, không nói lên gì: một cửa hàng bách hoá tên "Nhi", một nhà thuốc
+ *    tên "Phú Định 1" — đưa lên TV thì khách chẳng biết đó là chỗ nào.
+ *  - Nhãn gần đúng nhưng không phải thứ khách hỏi: trung tâm ngoại ngữ nằm
+ *    trong nhóm TRƯỜNG HỌC, điểm nhận hàng nằm trong nhóm BƯU ĐIỆN, "Trụ sở
+ *    khu phố 4" nằm trong nhóm UỶ BAN.
+ *
+ * So theo đúng tên, không so gần đúng: lần lấy sau OSM đổi tên thì mục đó quay
+ * lại danh sách và phải soi lại — đúng hơn là lặng lẽ lọc nhầm một chỗ khác.
+ */
+const BO_RA = new Set([
+  "Nhà Thuốc Tây Quàng Hòa",
+  "Thiên", "Phú lâm", "Nhi",
+  "Phú Lâm 2", "Phú Định 1",
+  "Trụ sở khu phố 4", "Đảng Ủy - Hội đồng nhân dân phường 7",
+  "Châu Văn Liêm", "University of Green",
+  "Trung Tâm Tiếng Anh Yola", "Trường Ngoại Ngữ Thần Đồng",
+  "Trung Tâm Hướng Nghiệp Quận 6",
+  "Giaohangtietkiem",
+]);
+
 /** Khoảng cách đường chim bay, km — dùng tạm trước khi đo đường bộ thật. */
 function chimBay(lat: number, lon: number): number {
   const R = 6371, rad = (d: number) => d * Math.PI / 180;
@@ -135,7 +161,7 @@ const ds = els
   })
   // Không tên thì bỏ: khách gọi tên mới tra được, mà "trường học" vô danh thì
   // đưa lên bản đồ cũng chẳng nói được gì.
-  .filter(x => x.ten && x.lat && x.lon)
+  .filter(x => x.ten && x.lat && x.lon && !BO_RA.has(x.ten))
   .sort((a, b) => a.xa - b.xa);
 
 // Khử trùng theo tên + loại: một trường có cả điểm lẫn vùng là hai đối tượng OSM

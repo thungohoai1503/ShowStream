@@ -4,7 +4,7 @@
   106.6258822
  ],
  "banKinh": 5000,
- "luc": "2026-10-27T01:53:32.132Z",
+ "luc": "2026-10-27T03:26:44.500Z",
  "ds": [
   {
    "ten": "Trường Trung học cơ sở Bình Đông",
@@ -139,14 +139,6 @@
    "loai": "mầm non",
    "lat": 10.727054,
    "lon": 106.6138255,
-   "xa": 2.6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Nhà Thuốc Tây Quàng Hòa",
-   "loai": "bệnh viện",
-   "lat": 10.7353073,
-   "lon": 106.6212215,
    "xa": 2.6,
    "theoDuong": true
   },
@@ -311,22 +303,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Thiên",
-   "loai": "bách hoá",
-   "lat": 10.7392566,
-   "lon": 106.6313666,
-   "xa": 4.1,
-   "theoDuong": true
-  },
-  {
-   "ten": "Phú lâm",
-   "loai": "bách hoá",
-   "lat": 10.7397357,
-   "lon": 106.6319375,
-   "xa": 4.1,
-   "theoDuong": true
-  },
-  {
    "ten": "Trường Tiểu học Hùng Vương",
    "loai": "trường học",
    "lat": 10.7392943,
@@ -395,14 +371,6 @@
    "loai": "trường học",
    "lat": 10.7400793,
    "lon": 106.6375795,
-   "xa": 4.3,
-   "theoDuong": true
-  },
-  {
-   "ten": "Nhi",
-   "loai": "bách hoá",
-   "lat": 10.7444383,
-   "lon": 106.6289402,
    "xa": 4.3,
    "theoDuong": true
   },
@@ -547,14 +515,6 @@
    "loai": "phòng khám",
    "lat": 10.7468043,
    "lon": 106.6304042,
-   "xa": 4.6,
-   "theoDuong": true
-  },
-  {
-   "ten": "Giaohangtietkiem",
-   "loai": "bưu điện",
-   "lat": 10.7479693,
-   "lon": 106.6198458,
    "xa": 4.6,
    "theoDuong": true
   },
@@ -767,14 +727,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Phú Lâm 2",
-   "loai": "nhà thuốc",
-   "lat": 10.7483184,
-   "lon": 106.6170021,
-   "xa": 4.9,
-   "theoDuong": true
-  },
-  {
    "ten": "Nhà Thuốc Tây Thịnh Phát 5",
    "loai": "nhà thuốc",
    "lat": 10.7483252,
@@ -831,14 +783,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Phú Định 1",
-   "loai": "nhà thuốc",
-   "lat": 10.7478433,
-   "lon": 106.6345987,
-   "xa": 5,
-   "theoDuong": true
-  },
-  {
    "ten": "Phúc Anh Gym",
    "loai": "phòng gym",
    "lat": 10.7479963,
@@ -867,14 +811,6 @@
    "loai": "ngân hàng",
    "lat": 10.7388793,
    "lon": 106.615338,
-   "xa": 5.1,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trung Tâm Tiếng Anh Yola",
-   "loai": "trường học",
-   "lat": 10.7440495,
-   "lon": 106.6122495,
    "xa": 5.1,
    "theoDuong": true
   },
@@ -911,26 +847,10 @@
    "theoDuong": true
   },
   {
-   "ten": "University of Green",
-   "loai": "trường học",
-   "lat": 10.7441909,
-   "lon": 106.6442522,
-   "xa": 5.2,
-   "theoDuong": true
-  },
-  {
    "ten": "Trường Trung học phổ thông Quốc Trí",
    "loai": "trường học",
    "lat": 10.7497039,
    "lon": 106.6352856,
-   "xa": 5.2,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trường Ngoại Ngữ Thần Đồng",
-   "loai": "trường học",
-   "lat": 10.7527587,
-   "lon": 106.6330513,
    "xa": 5.2,
    "theoDuong": true
   },
@@ -996,22 +916,6 @@
    "lat": 10.75354,
    "lon": 106.6340077,
    "xa": 5.3,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trụ sở khu phố 4",
-   "loai": "uỷ ban",
-   "lat": 10.735039,
-   "lon": 106.6350412,
-   "xa": 5.4,
-   "theoDuong": true
-  },
-  {
-   "ten": "Đảng Ủy - Hội đồng nhân dân phường 7",
-   "loai": "uỷ ban",
-   "lat": 10.7353666,
-   "lon": 106.6355778,
-   "xa": 5.4,
    "theoDuong": true
   },
   {
@@ -1327,14 +1231,6 @@
    "theoDuong": true
   },
   {
-   "ten": "Châu Văn Liêm",
-   "loai": "trường học",
-   "lat": 10.7482499,
-   "lon": 106.6460198,
-   "xa": 5.8,
-   "theoDuong": true
-  },
-  {
    "ten": "Trường Tiểu học Châu Văn Liêm",
    "loai": "trường học",
    "lat": 10.7482497,
@@ -1355,14 +1251,6 @@
    "loai": "công viên",
    "lat": 10.7473738,
    "lon": 106.6493176,
-   "xa": 5.8,
-   "theoDuong": true
-  },
-  {
-   "ten": "Trung Tâm Hướng Nghiệp Quận 6",
-   "loai": "trường học",
-   "lat": 10.7461189,
-   "lon": 106.6510907,
    "xa": 5.8,
    "theoDuong": true
   },
@@ -1604,6 +1492,118 @@
    "lat": 10.7580314,
    "lon": 106.6374025,
    "xa": 6.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Tân Kiên",
+   "loai": "trường học",
+   "lat": 10.7099707,
+   "lon": 106.5916059,
+   "xa": 6.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ Hoa Hậu Giang",
+   "loai": "chợ",
+   "lat": 10.7495387,
+   "lon": 106.6384519,
+   "xa": 6.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nam A Bank",
+   "loai": "ngân hàng",
+   "lat": 10.7514268,
+   "lon": 106.6135159,
+   "xa": 6.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Hoàng Lê Kha",
+   "loai": "trường học",
+   "lat": 10.752482,
+   "lon": 106.641267,
+   "xa": 6.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Techcombank",
+   "loai": "ngân hàng",
+   "lat": 10.7497389,
+   "lon": 106.6466957,
+   "xa": 6.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Hong Leong Bank",
+   "loai": "ngân hàng",
+   "lat": 10.7497362,
+   "lon": 106.646968,
+   "xa": 6.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Rạng Đông 6",
+   "loai": "mầm non",
+   "lat": 10.7530365,
+   "lon": 106.6435843,
+   "xa": 6.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Nguyễn Đức Cảnh",
+   "loai": "trường học",
+   "lat": 10.7536932,
+   "lon": 106.6433547,
+   "xa": 6.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Bưu điện Quận 11",
+   "loai": "bưu điện",
+   "lat": 10.7544314,
+   "lon": 106.6433469,
+   "xa": 6.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trạm Y Tế Phường 14 Quận 6",
+   "loai": "phòng khám",
+   "lat": 10.759215,
+   "lon": 106.629618,
+   "xa": 6.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "trường Tiểu học - Trung học cơ sở - Trung học phổ thông Ngô Thời nhiệm Bình Tân",
+   "loai": "trường học",
+   "lat": 10.7169086,
+   "lon": 106.6094636,
+   "xa": 6.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Nhà Thuốc Tây Á Châu 4",
+   "loai": "nhà thuốc",
+   "lat": 10.749461,
+   "lon": 106.647352,
+   "xa": 6.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Bình Trị Đông B",
+   "loai": "mầm non",
+   "lat": 10.7533839,
+   "lon": 106.6089873,
+   "xa": 6.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Đoàn Kết",
+   "loai": "trường học",
+   "lat": 10.758341,
+   "lon": 106.6288908,
+   "xa": 6.3,
    "theoDuong": true
   }
  ]

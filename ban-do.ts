@@ -116,10 +116,17 @@ try {
  * đó, dù nhãn có sai — họ hỏi tên chứ không hỏi loại.
  */
 function nhanSai(x: TienIch): boolean {
-  const ten = khongDau(x.ten);
+  // So TRỌN TỪ, không so chuỗi con: "Royal SCHOol" có chữ "cho" nằm lọt bên
+  // trong nên từng bị coi là tự khai mình là CHỢ, và bị loại khỏi câu hỏi
+  // "trường gần nhất". Cùng một cái bẫy đã làm hỏng chỗ tra theo tên.
+  const tuTen = khongDau(x.ten).split(/[^a-z0-9]+/).filter(Boolean);
   const cuaNo = khongDau(x.loai);
+  const tenNoi = (l: string) => {
+    const tuL = khongDau(l).split(" ").filter(Boolean);
+    return tuTen.some((_, i) => tuL.every((t, j) => tuTen[i + j] === t));
+  };
   return [...new Set(quanhDay.map(y => y.loai))]
-    .some(l => khongDau(l) !== cuaNo && ten.includes(khongDau(l)));
+    .some(l => khongDau(l) !== cuaNo && tenNoi(l));
 }
 
 /** Tra trong danh sách tại chỗ. Trả về mục gần nhất khớp tên hoặc khớp LOẠI. */
