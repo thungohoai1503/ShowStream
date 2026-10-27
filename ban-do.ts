@@ -208,9 +208,42 @@ function timQuanhDay(ten: string): DiaDiem | null {
   return null;
 }
 
+/**
+ * Địa điểm GHIM TAY — nơi có thật mà Nominatim không chịu trả ra.
+ *
+ * Landmark 81 là ca mẫu: OSM CÓ nó, nhưng tên đầy đủ là "Vinhomes Central Park
+ * - Toà nhà Landmark 81", nên tra "Landmark 81" thì Nominatim xếp "PetroVietnam
+ * Landmark" (một chung cư khác, cách 20 km) lên trước. Tra gì ra nấy đều không
+ * sửa được từ phía mình, chỉ ghim được.
+ *
+ * Toạ độ lấy từ chính OSM (hỏi Overpass quanh Vinhomes Central Park), không gõ
+ * theo trí nhớ. Chỗ nào khách hay hỏi mà tra không ra thì thêm vào đây.
+ */
+const GHIM_TAY: { tu: string; ten: string; lat: number; lon: number }[] = [
+  { tu: "landmark 81", ten: "Landmark 81", lat: 10.795827, lon: 106.7225902 },
+];
+
+/** Câu hỏi có nhắc tới một địa điểm ghim tay không (so trọn từ, đúng thứ tự). */
+function timGhimTay(hoi: string): DiaDiem | null {
+  const tuHoi = khongDau(hoi).split(/[^a-z0-9]+/).filter(Boolean);
+  for (const g of GHIM_TAY) {
+    const tu = g.tu.split(" ");
+    if (tuHoi.some((_, i) => tu.every((t, j) => tuHoi[i + j] === t))) {
+      return { ten: g.ten, lat: g.lat, lon: g.lon };
+    }
+  }
+  return null;
+}
+
 async function timDiaDiem(ten: string): Promise<DiaDiem | null> {
   const khoa = chuanHoa(ten);
   if (khoa in nho) return nho[khoa];
+
+  const ghim = timGhimTay(ten);
+  if (ghim) {
+    console.log(`[Bản đồ] "${ten}" → ${ghim.ten} (toạ độ ghim tay)`);
+    return ghim;
+  }
 
   const gan = timQuanhDay(ten);
   if (gan) {
