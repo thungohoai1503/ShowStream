@@ -2756,6 +2756,8 @@ async function startServer() {
     "/3d/",
     // Trang bản đồ tự vẽ (public/ban-do.html)
     "/ban-do.html",
+    // Thư viện bản đồ tự phục vụ (public/lib/, chép từ node_modules)
+    "/lib/",
     // Bản xem thử bố cục, mở bằng tay để duyệt — không phần nào của app dùng tới
     "/thu-chu-tv.html",
     // Trang soát 200 tiện ích quanh dự án (public/tien-ich.html) — mở bằng tay

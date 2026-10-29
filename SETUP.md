@@ -193,8 +193,13 @@ xe: đo Phú Định → Chợ Rẫy ra 10 phút trong khi thực tế 22 phút.
 (8,2 so với 8,0 km) nên dùng được, còn số phút thì thà không nói.
 
 Không dùng Google Maps vì Google chặn nhúng (`X-Frame-Options: SAMEORIGIN`) — mọi
-URL maps đưa vào khung đều trắng màn. Máy dùng OpenStreetMap + OSRM, **không cần
-khoá API**, nhưng **cần mạng**.
+URL maps đưa vào khung đều trắng màn. Còn Routes API thì điều khoản cấm dùng nội
+dung của họ kèm một bản đồ không phải của Google, tức là lấy tuyến Google vẽ lên
+nền mình cũng không được. Máy dùng OpenStreetMap, **không cần khoá API**.
+
+**Chạy được tới đâu khi mất mạng:** 67 câu hay hỏi nhất đã đo sẵn tuyến đường nên
+vẽ được ngay cả khi rớt mạng hoàn toàn (3 ms thay vì chờ mạng). Câu ngoài danh
+sách thì vẫn cần mạng — xem hai mục dưới.
 
 Toạ độ dự án ghim cứng trong `ban-do.ts` (đổi được bằng `TOA_DO_DU_AN` trong `.env`).
 Không tra theo tên: tra "Ny'ah Phú Định" ra một người tên Đinh Văn Phu ở Tây Ninh.
@@ -209,7 +214,24 @@ npm run tao:tien-ich            # bán kính 5 km, 200 chỗ
 npm run tao:tien-ich -- 8000 300
 ```
 
-Nhờ có nó, máy tra tại chỗ trước khi hỏi mạng: nhanh hơn, không lạc sang tỉnh khác,
+**67 tuyến đo sẵn** nằm ở `tuyen-san.json`, dựng lại bằng:
+
+```
+npm run tao:tuyen-san
+```
+
+Gồm: chỗ gần nhất của từng loại tiện ích (cả hai lối hỏi — "chợ" và "chợ gần nhất"),
+mấy chỗ ghim tay, và hơn hai chục chung cư/địa điểm khách hay nêu đích danh. Có kho
+này thì không phải hỏi Nominatim lẫn OSRM nữa: **3 ms, không cần mạng, và không bao
+giờ ra kết quả khác giữa hai lần hỏi**. Chạy lại khi đổi toạ độ dự án, chạy lại
+`tao:tien-ich`, hoặc thêm chỗ vào `GHIM_TAY`.
+
+**Thư viện bản đồ phục vụ từ máy**, không kéo từ CDN: `npm run chep:maplibre` chép
+MapLibre từ `node_modules` ra `public/lib/`. Bước này tự chạy sau mỗi `npm install`
+và trước mỗi `npm run build`, nên bình thường không phải gõ. Mạng chặn cdnjs cũng
+không ảnh hưởng gì (CDN vẫn giữ làm lối dự phòng phía sau).
+
+Nhờ 200 tiện ích, máy tra tại chỗ trước khi hỏi mạng: nhanh hơn, không lạc sang tỉnh khác,
 và trả lời được cả câu **hỏi theo loại** — "gần đây có bệnh viện nào không" → bệnh
 viện gần nhất, không cần khách nêu tên. Khoảng cách trong file là **đường bộ thật**
 (đo bằng phép ma trận của OSRM), không phải đường chim bay: Phú Định nằm cạnh sông

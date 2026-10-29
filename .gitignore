@@ -39,3 +39,6 @@ slogan-nhap.txt
 
 # Địa điểm đã tra được (tự dựng lại khi chạy, riêng từng máy)
 ban-do-cache.json
+
+# Ban sao thu vien ban do, dung lai bang: npm run chep:maplibre
+public/lib/

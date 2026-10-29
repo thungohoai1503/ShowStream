@@ -222,27 +222,55 @@ function veRaster(du) {
    cũng rơi về veRaster.
    ────────────────────────────────────────────────────────────────────────── */
 const KIEU_NEN = 'https://tiles.openfreemap.org/styles/positron';
-const MAPLIBRE_JS = 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js';
-const MAPLIBRE_CSS = 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css';
+/**
+ * Thư viện lấy từ MÁY TRƯỚC, CDN chỉ là lối dự phòng.
+ *
+ * public/lib/ do `npm run chep:maplibre` chép ra từ node_modules — chạy sẵn sau
+ * mỗi lần npm install. Lấy từ máy thì mạng showroom chặn cdnjs cũng không sao,
+ * mà cũng không chờ mạng. Vẫn giữ CDN phía sau cho trường hợp ai đó bê thư mục
+ * đi nơi khác mà quên chạy bước chép.
+ */
+const NGUON_MAPLIBRE = [
+  { js: '/lib/maplibre-gl.js', css: '/lib/maplibre-gl.css' },
+  { js: 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.js',
+    css: 'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.css' },
+];
 /** Chờ tối đa cho mỗi bước ngoài mạng. Quá thì thôi, đừng treo khung trống. */
 const CHO_TOI_DA = 8000;
+
+function taiMot(nguon) {
+  return new Promise((xong, hong) => {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = nguon.css;
+    document.head.appendChild(css);
+    const js = document.createElement('script');
+    js.src = nguon.js;
+    js.onload = xong;
+    js.onerror = () => hong(new Error('không tải được ' + nguon.js));
+    document.head.appendChild(js);
+    setTimeout(() => hong(new Error('tải quá lâu: ' + nguon.js)), CHO_TOI_DA);
+  });
+}
 
 let napMapLibre = null;
 function taiMapLibre() {
   // Nạp đúng một lần, kể cả khi hai tuyến đường tới liền nhau
   if (napMapLibre) return napMapLibre;
-  napMapLibre = new Promise((xong, hong) => {
-    const css = document.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = MAPLIBRE_CSS;
-    document.head.appendChild(css);
-    const js = document.createElement('script');
-    js.src = MAPLIBRE_JS;
-    js.onload = xong;
-    js.onerror = () => hong(new Error('không tải được MapLibre'));
-    document.head.appendChild(js);
-    setTimeout(() => hong(new Error('MapLibre tải quá lâu')), CHO_TOI_DA);
-  });
+  napMapLibre = (async () => {
+    let loiCuoi = null;
+    for (const nguon of NGUON_MAPLIBRE) {
+      try {
+        await taiMot(nguon);
+        if (window.maplibregl) return;
+        loiCuoi = new Error('tải xong mà không thấy maplibregl: ' + nguon.js);
+      } catch (e) {
+        loiCuoi = e;
+        console.warn('[Bản đồ] ' + ((e && e.message) || e));
+      }
+    }
+    throw loiCuoi || new Error('không nguồn MapLibre nào chạy');
+  })();
   return napMapLibre;
 }
 

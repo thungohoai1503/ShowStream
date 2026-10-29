@@ -99,17 +99,37 @@ const TU_CHUNG_NOI = /^(cho|benh|vien|benhvien|truong|hoc|dai|san|bay|cong|vien2
 /**
  * Những từ ĐÁNG TIN trong câu hỏi — bỏ chữ chỉ loại, giữ tên riêng.
  *
- * Hai luật nhỏ, cả hai đều do thử tên dự án nói tắt mà ra:
- *  - CHỮ SỐ luôn giữ, kể cả một ký tự. Số là thứ phân biệt mạnh nhất trong tên
- *    chung cư: bỏ chữ "3" đi thì "Res 3" khớp luôn "Cao ốc RES 11".
- *  - Lọc xong mà chỉ còn MỘT từ thì trả lại danh sách CHƯA LỌC. "Lê Thành" có
- *    chữ "thành" nằm trong danh sách từ chung (vì "Thành phố"), lọc xong còn
- *    mỗi "lê", thế là khớp "Trường THCS Lê Tấn Bê".
+ * Chỉ bỏ những chữ chỉ loại nằm Ở ĐẦU, không bỏ chữ nằm giữa tên. Tiếng Việt
+ * đặt chữ chỉ loại lên trước ("chung cư Akari", "bệnh viện Chợ Rẫy"), nên chữ
+ * chung mà đứng sau một tên riêng thì chính nó cũng là tên riêng.
+ *
+ * Bắt được bằng hai ca cãi nhau:
+ *  - "chung cư Akari": lọc hết chữ chung thì còn "akari", khớp đúng "Khu đô thị
+ *    Akari City". Lọc thiếu thì đòi đủ ba chữ, tra ra trống.
+ *  - "Lê Thành": chữ "thành" nằm trong danh sách từ chung (vì "Thành phố"), bỏ
+ *    đi thì còn mỗi "lê" và khớp luôn "Trường THCS Lê Tấn Bê". Mà "thành" ở đây
+ *    đứng SAU "lê", tức là một phần của tên.
+ *
+ * CHỮ SỐ luôn giữ, kể cả một ký tự: số là thứ phân biệt mạnh nhất trong tên
+ * chung cư — bỏ chữ "3" đi thì "Res 3" khớp luôn "Cao ốc RES 11".
  */
+/**
+ * Đuôi hỏi "gần nhất" không phải tên nơi chốn — cắt trước khi tách từ.
+ *
+ * Phải cắt riêng chứ không nhét vào danh sách từ chung: danh sách đó chỉ dọn
+ * phần ĐẦU, nên hai chữ này nằm ở đuôi thì không ai dọn. Để sót là "phòng khám
+ * gần nhất" bị coi như đi tìm một chỗ TÊN LÀ "gần nhất", tra ra trống.
+ */
+const DUOI_GAN_NHAT = /\s*(gần (nhất|đây nhất)|quanh đây|ở đâu)\s*$/i;
+
 function tuDangTin(cau: string): string[] {
-  const het = khongDau(cau).split(/[^a-z0-9]+/).filter(Boolean);
-  const loc = het.filter(t => (t.length >= 2 || /[0-9]/.test(t)) && !TU_CHUNG_NOI.test(t));
-  return loc.length >= 2 || het.length < 2 ? loc : het;
+  const het = khongDau(cau.replace(DUOI_GAN_NHAT, "")).split(/[^a-z0-9]+/)
+    .filter(t => t.length >= 2 || /[0-9]/.test(t));
+  let i = 0;
+  while (i < het.length && TU_CHUNG_NOI.test(het[i])) i++;
+  // Toàn chữ chung ("cái chợ", "trường học") thì không còn gì để so — trả rỗng,
+  // bên gọi tự hiểu là hỏi theo loại.
+  return het.slice(i);
 }
 
 /** Các từ của câu hỏi có nằm trong tên, ĐÚNG THỨ TỰ (cho phép chữ chen giữa). */
@@ -139,6 +159,31 @@ function xaDuAn(lat: number, lon: number): number {
     + Math.cos(rad(TOA_DO_DU_AN.lat)) * Math.cos(rad(lat))
     * Math.sin(rad(lon - TOA_DO_DU_AN.lon) / 2) ** 2;
   return R * 2 * Math.asin(Math.sqrt(a));
+}
+
+/**
+ * Tuyến đường ĐO SẴN, nằm trong tuyen-san.json (npm run tao:tuyen-san).
+ *
+ * Vì sao cần, dù đã có sẵn danh sách tiện ích: danh sách kia chỉ có TOẠ ĐỘ và
+ * số ki lô mét, còn hình dạng tuyến thì vẫn phải hỏi OSRM mỗi lần. Mạng showroom
+ * chập một cái là khách đang ngồi trước mặt mà màn hình trắng.
+ *
+ * Có kho này thì những câu hay hỏi nhất — chợ, trường, bệnh viện, mấy chung cư
+ * quanh đây — vẽ được ngay, không chờ mạng, và không bao giờ ra kết quả khác.
+ *
+ * Khoá là câu hỏi đã chuẩn hoá. Chính script tạo kho phải BỎ QUA kho, không thì
+ * nó đọc lại cái nó vừa ghi.
+ */
+interface TuyenSan { ten: string; km: number; diem: [number, number][]; den: [number, number] }
+const BO_QUA_TUYEN_SAN = process.env.BO_QUA_TUYEN_SAN === "1";
+let tuyenSan: Record<string, TuyenSan> = {};
+if (!BO_QUA_TUYEN_SAN) {
+  try {
+    const d = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "tuyen-san.json"), "utf-8"));
+    tuyenSan = d?.ds || {};
+    const so = Object.keys(tuyenSan).length;
+    if (so) console.log(`[Bản đồ] ${so} câu hỏi đã có tuyến đo sẵn — vẽ ngay, khỏi chờ mạng`);
+  } catch { /* chưa chạy tao:tuyen-san bao giờ */ }
 }
 
 /**
@@ -433,6 +478,21 @@ async function timDiaDiem(ten: string): Promise<DiaDiem | null> {
  *   phải đảo, không thì bản đồ nói ngược hẳn ý khách vừa hỏi.
  */
 export async function duongDiTu(tenDen: string, nguoc = false): Promise<DuongDi | null> {
+  const san = tuyenSan[chuanHoa(tenDen)];
+  if (san) {
+    console.log(`[Bản đồ] "${tenDen}" → ${san.ten} · ${san.km} km (tuyến đo sẵn)`);
+    const duAn: [number, number] = [TOA_DO_DU_AN.lat, TOA_DO_DU_AN.lon];
+    return {
+      ten: san.ten,
+      km: san.km,
+      // Đi ngược thì đảo luôn thứ tự điểm: màn bản đồ vẽ theo đúng mảng này, để
+      // xuôi thì tuyến chạy từ dự án ra trong khi hai đầu đã đảo.
+      diem: nguoc ? [...san.diem].reverse() : san.diem,
+      tuDauDen: nguoc ? { tu: san.den, den: duAn } : { tu: duAn, den: san.den },
+      nguoc,
+    };
+  }
+
   const den = await timDiaDiem(tenDen);
   if (!den) return null;
   try {
@@ -461,4 +521,4 @@ export async function duongDiTu(tenDen: string, nguoc = false): Promise<DuongDi 
   }
 }
 
-export { TEN_DU_AN, TOA_DO_DU_AN };
+export { TEN_DU_AN, TOA_DO_DU_AN, GHIM_TAY, quanhDay };
