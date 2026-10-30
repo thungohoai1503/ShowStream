@@ -195,12 +195,32 @@ export function useDeepgram() {
     }
     lastInterimRef.current = "";
     setState((s) => ({ ...s, interim: "" }));
-    if (goiCauRef.current.length) {
+    /**
+     * Lấy CẢ VĂN BẢN của lượt nghe, không chỉ mấy mẩu gom được.
+     *
+     * Web Speech trên điện thoại chốt đoạn theo kiểu KHÁC máy bàn: nó đọc lại cả
+     * câu đang lớn dần, lần nào cũng đánh dấu "đã chốt" — "mẫu" rồi "mẫu nhà"
+     * rồi "mẫu nhà Fusion" rồi "mẫu nhà Fusion Z5". Bộ gom cắt phần trùng nên từ
+     * lần thứ hai trở đi ra chuỗi rỗng, và cuối lượt chỉ còn đúng mẩu đầu.
+     *
+     * Đo được trong nhật ký [PTT] trên máy thật: Chrome chốt tới "mẫu nhà Fusion
+     * Z5" mà gom được 1 đoạn [mẫu] — máy đem chữ "mẫu" đi hỏi AI.
+     *
+     * finalizedTextRef giữ toàn văn của lượt nghe, nên chỗ nào dài hơn thì tin
+     * chỗ đó. Chỉ đúng cho lối BẤM-NÓI-THẢ (một lượt là một câu); nghe liên tục
+     * đi đường khác, không qua đây.
+     */
+    const gom = goiCauRef.current.join(" ").trim();
+    const toanVan = finalizedTextRef.current.trim();
+    const demTu = (c: string) => c.split(/\s+/).filter(Boolean).length;
+    const cau = demTu(toanVan) > demTu(gom) ? toanVan : gom;
+    if (cau) {
       if (analyzeTimerRef.current) clearTimeout(analyzeTimerRef.current);
       if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+      if (cau !== gom) nk(`dùng toàn văn thay cho mẩu gom: "${cau}"`);
       // Cả lượt giữ là MỘT câu hỏi, nên phần "mới nhất" (thứ server đem đi hỏi
       // AI) là cả câu — không phải mẩu cuối như khi nghe liên tục.
-      guiCaCau(goiCauRef.current.join(" "));
+      guiCaCau(cau);
     }
   }, [guiCaCau]);
   chotCauRef.current = chotCau;

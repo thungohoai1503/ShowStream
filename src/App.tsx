@@ -395,7 +395,15 @@ export default function App() {
      *
      * Câu trả lời đủ vẫn nằm ở MÀN SALE để sales đọc trước khi nói.
      */
-    const len = !a.outOfScope && !!a.answer && !!so;
+    /**
+     * MỘT MÀN thì CÂU CHỮ cũng phải hiện.
+     *
+     * Luật "TV chỉ nhận con số" sinh ra cho bản hai màn: ở đó câu chữ là thứ
+     * sales đọc trên màn của mình rồi NÓI cho khách. Một màn thì không có màn
+     * nào khác — máy trả lời xong mà màn hình không đổi gì, người hỏi tưởng máy
+     * tìm không ra. Đúng cảnh đo được trên máy thật: "đang tìm…" rồi im.
+     */
+    const len = !a.outOfScope && !!a.answer && (!!so || (motMan && !!a.chuLenTv));
     // Một màn: bỏ chốt duyệt, xem chú thích ở chỗ khai motMan
     const choPhep = motMan || !a.duyetTruoc;
     setChuTv(len && choPhep ? a.answer! : null);
@@ -1980,6 +1988,11 @@ export default function App() {
          * câu không có số là thứ sales nói thì hơn — xem chú thích ở chỗ đặt
          * chuTv. Câu trả lời đủ nằm ở màn sale.
          */}
+        {/* Một màn: câu trả lời bằng chữ, nằm dưới đáy để ảnh vẫn thấy được */}
+        {motMan && chuTv && !dataTv && (
+          <div className="tv-chu-mot" role="status">{chuTv}</div>
+        )}
+
         {dataTv && (
           <div className="tv-chu" role="status">
             {nhanSo && <div className="tv-data-chu-de">{nhanSo}</div>}
