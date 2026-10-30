@@ -19,7 +19,8 @@
  */
 
 /** Mỗi chủ đề chiếm đúng chừng này ô */
-export const ANH_MOI_NHOM = 3;
+import { ANH_MOI_NHOM } from "./shared-config.ts";
+export { ANH_MOI_NHOM };
 /** Bàn phím chỉ có phím 1-9 → tối đa 3 nhóm */
 export const SO_NHOM_TOI_DA = 3;
 

@@ -17,6 +17,7 @@
     "test:cache": "tsx scripts/test-cache-rule.mts",
     "test:autocorrect": "tsx scripts/test-autocorrect.mts",
     "test:quang-duong": "tsx scripts/test-quang-duong.mts",
+    "test:so-sanh": "tsx scripts/test-so-sanh.mts",
     "check": "npm run check:regex && tsc --noEmit",
     "test:reel": "tsx scripts/test-topic-reel.mts",
     "test:topic-name": "tsx scripts/test-topic-name.mts",

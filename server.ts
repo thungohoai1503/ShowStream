@@ -14,7 +14,7 @@ import { createRequire } from "module";
 import { spawn, spawnSync } from "child_process";
 import { isJunkUtterance } from "./junk-filter.ts";
 import { needsSmartModel, phuThuocNguCanh, phuThuocKhachHang } from "./model-router.ts";
-import { MAX_DISPLAY_IMAGES } from "./shared-config.ts";
+import { MAX_DISPLAY_IMAGES, ANH_MOI_NHOM as ANH_MOI_NHOM_SERVER } from "./shared-config.ts";
 import { autocorrectSpeech } from "./autocorrect.ts";
 import { timTopicGanDung } from "./topic-name.ts";
 import { moSoChiTieu, ghiNhan, daTieu, hetTien, phaiTietKiem, loiNhac, TRAN_NGAY, CO_TRAN } from "./chi-tieu.ts";
@@ -26,6 +26,7 @@ import { layAnhVua, moBoNhoAnh, nauTruoc, DUOI_ANH } from "./image-cache.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
 import { duongDiTu, TEN_DU_AN } from "./ban-do.ts";
 import { chotQuangDuong, catTheoTu } from "./quang-duong.ts";
+import { ghepCapPhong } from "./so-sanh.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
 
@@ -1627,6 +1628,8 @@ function modelNamesOf(images: string[]): string[] {
   }
   return names;
 }
+
+/** Ghép cặp phòng cho màn so sánh nằm ở so-sanh.ts — xem lời dẫn trong file đó. */
 
 /**
  * Khách hỏi so sánh 2 mẫu nhà → ghép ảnh ngoại thất của TỪNG mẫu.
@@ -3570,6 +3573,16 @@ async function startServer() {
             outOfScope: smart.outOfScope,
             images: aiImages.length > 0 ? aiImages : undefined,
             compareOf: models.length > 1 ? models : undefined,
+            /**
+             * CẶP PHÒNG để dựng màn so sánh chia đôi — xem ghepCapPhong().
+             *
+             * Gửi cả ba cặp đầu chứ không gửi mỗi cặp một: một phép so sánh chiếm
+             * đúng một hàng ba ô trong lưới, nên ba ô là ba phòng. Sales bấm ô nào
+             * thì TV so phòng đó; ô đầu tự lên.
+             */
+            capSoSanh: models.length > 1
+              ? ghepCapPhong(topicsData?.topics ?? [], models[0], models[1], ANH_MOI_NHOM_SERVER)
+              : undefined,
             phase: "final",
           }));
 

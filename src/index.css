@@ -1309,3 +1309,96 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   animation: bc3HienAnhMoi 0.3s ease-in 0.2s forwards;
 }
 @keyframes bc3HienAnhMoi { from { opacity: 0; } to { opacity: 1; } }
+
+/* ── MÀN SO SÁNH: hai mẫu nhà, cùng một phòng ──
+   Chia TRÊN DƯỚI, không trái phải. TV dựng đứng 9:16 nên cắt ngang cho mỗi nửa
+   khung 9:8, gần khuôn ảnh gốc; cắt dọc thì mỗi nửa 4,5:16 và ảnh phòng bị xén
+   mất hai bên — đo thử thì phòng khách chỉ còn thấy cái garage với góc bàn. */
+.tv-so-sanh {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 0.35cqw;
+  background: #000;
+}
+.tv-ss-nua { position: relative; overflow: hidden; }
+.tv-ss-nua img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Nhãn mẫu nhà: BẮT BUỘC ở cả hai nửa. Thiếu thì khách nhìn hai tấm ảnh đẹp mà
+   không biết tấm nào của mẫu nào — chính là lỗi của bản trộn ảnh cũ, chỉ khác là
+   nay hai tấm nằm cạnh nhau nên còn dễ nhầm hơn. */
+.tv-ss-mau {
+  position: absolute;
+  left: 3cqw;
+  top: 2.4cqh;
+  z-index: 2;
+  padding: 0.9cqh 2.2cqw;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(10px);
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 2.1cqw;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.95);
+  white-space: nowrap;
+}
+/* Vạch cắt: mảnh và sáng, để mắt biết đây là hai thứ khác nhau chứ không phải
+   một tấm ảnh bị gãy. */
+.tv-ss-vach {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 0.2cqh;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.55);
+}
+/* Tên phòng ghi MỘT lần, ngay đường cắt: hai nửa cùng một phòng, ghi hai lần là
+   thừa chữ trên màn mà khách phải đọc từ xa. */
+.tv-ss-phong {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+  padding: 1cqh 2.6cqw;
+  border-radius: 999px;
+  background: rgba(2, 132, 199, 0.9);
+  backdrop-filter: blur(10px);
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 2.2cqw;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #fff;
+  white-space: nowrap;
+  box-shadow: 0 0.4cqh 1.6cqh rgba(0, 0, 0, 0.5);
+}
+
+/* Ô SO SÁNH trong lưới 9 ô: chia đôi y hệt TV, nên liếc ô là biết TV hiện gì. */
+.bc3-cap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 0.1cqw;
+  background: #000;
+}
+.bc3-cap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.bc3-cap-phong {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0.25cqh 0.7cqw;
+  border-radius: 999px;
+  background: rgba(2, 132, 199, 0.92);
+  font-size: 2.6cqh;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #fff;
+  white-space: nowrap;
+}

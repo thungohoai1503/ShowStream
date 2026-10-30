@@ -45,3 +45,10 @@ export const KHOA_NHIP = "nyah.nhipDoiAnh";
  * Thấy vẫn bị cắt thì tăng lên; thấy máy phản ứng chậm thì giảm xuống.
  */
 export const CHO_GOM_CAU = 2000;
+
+/**
+ * Mỗi hàng trong lưới 9 ô có bao nhiêu ô. Ba, vì lưới là 3×3 và mỗi hàng là một
+ * chủ đề. Server cũng cần số này: một phép so sánh chiếm đúng một hàng, nên nó
+ * ghép tối đa ba cặp phòng. Khai hai nơi thì sửa một bên là lệch âm thầm.
+ */
+export const ANH_MOI_NHOM = 3;

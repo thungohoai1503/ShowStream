@@ -78,7 +78,24 @@ export interface TheChu {
   tenChuDe: string;
 }
 
-export type TheLuoi = TheBanDo | TheChu;
+/**
+ * Thẻ SO SÁNH — hai mẫu nhà, CÙNG MỘT PHÒNG, màn hình chia đôi trên dưới.
+ *
+ * Mỗi thẻ là một phòng. Một phép so sánh chiếm đúng một hàng ba ô, nên ba ô là
+ * ba phòng (phòng khách, bếp, phòng ăn…). Ảnh trong ô lưới chính là ảnh trên TV:
+ * liếc ô là biết TV đang hiện gì.
+ */
+export interface TheSoSanh {
+  loai: "so-sanh";
+  mauA: string;
+  mauB: string;
+  /** Tên phòng, đã viết hoa chữ đầu để in thẳng lên màn */
+  phong: string;
+  anhA: string;
+  anhB: string;
+}
+
+export type TheLuoi = TheBanDo | TheChu | TheSoSanh;
 
 export interface Analysis {
   topic: string;
@@ -100,6 +117,8 @@ export interface Analysis {
   phase?: "fast" | "final";
   /** Bộ ảnh trải nhiều mẫu nhà → tên các mẫu đang được so sánh */
   compareOf?: string[];
+  /** Cặp phòng trùng tên ở cả hai mẫu, để dựng màn so sánh chia đôi */
+  capSoSanh?: { phong: string; anhA: string; anhB: string }[];
   /** Không có ảnh nhưng có câu trả lời → đưa CHỮ lên TV thay cho ảnh */
   chuLenTv?: boolean;
   /** Chữ chạm nhóm nhạy cảm (giá, lãi suất, bàn giao) → sales phải duyệt mới lên TV */

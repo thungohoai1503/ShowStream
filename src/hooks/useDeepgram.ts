@@ -258,6 +258,7 @@ export function useDeepgram() {
               images: msg.images || undefined,
               phase: msg.phase || undefined,
               compareOf: msg.compareOf || undefined,
+              capSoSanh: Array.isArray(msg.capSoSanh) && msg.capSoSanh.length ? msg.capSoSanh : undefined,
               // Không có ảnh nhưng có câu trả lời → đưa chữ lên TV; nhóm nhạy
               // cảm (giá, lãi suất, bàn giao) thì chờ sales bấm T
               chuLenTv: msg.chuLenTv || undefined,
