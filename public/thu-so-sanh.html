@@ -9,11 +9,18 @@
 
   Dựng đúng khung TV dựng đứng 9:16, ảnh lấy thật từ kho SSOT qua /images/.
 
-  VIỆC CẦN DUYỆT: khi khách hỏi so sánh hai mẫu nhà, màn hình chia đôi — mỗi bên
-  một mẫu, và hai bên phải là CÙNG MỘT PHÒNG. Bản đang chạy thì khác: nó trộn
-  ảnh hai mẫu rồi chiếu lần lượt từng tấm một, nên khách thấy bếp Cosmo rồi
-  phòng ngủ Fusion — hai thứ không so được với nhau, mà cũng không ai nói cho
-  khách biết tấm nào của mẫu nào.
+  LUẬT ĐÃ CHỐT — hai kiểu cắt, tuỳ thứ đem ra so:
+
+    ẢNH     → cắt TRÊN – DƯỚI. Mỗi nửa khung 9:8, gần khuôn ảnh gốc nên phòng ốc
+              nhìn ra phòng ốc. Cắt trái–phải thì mỗi nửa 4,5:16, ảnh phòng bị
+              xén mất hai bên, đo thử thì phòng khách chỉ còn thấy cái garage.
+    SỐ LIỆU → cắt TRÁI – PHẢI. Con số đọc theo cột: mắt chạy dọc một cột là nắm
+              hết một lô, rồi liếc ngang là thấy chênh ở đâu. Xếp trên–dưới thì
+              hai con số cùng chỉ tiêu nằm xa nhau, phải nhớ mới so được.
+
+  Bản đang chạy trộn ảnh hai mẫu rồi chiếu lần lượt từng tấm, nên khách thấy bếp
+  Cosmo rồi phòng ngủ Fusion — hai thứ không so được với nhau, mà cũng không ai
+  nói cho khách biết tấm nào của mẫu nào.
 
   CẶP PHÒNG là có thật, không phải bịa để demo: mỗi mẫu nhà trong SSOT đều có
   thư mục ảnh chia theo tầng và theo phòng, tên phòng trùng nhau giữa các mẫu
@@ -22,6 +29,12 @@
   Phòng nào CHỈ MỘT MẪU CÓ thì không ghép được — Cosmo có "phòng ngủ 3", Fusion
   có "phòng học" và "sảnh master". Trang này liệt kê luôn mấy phòng lẻ đó ở dưới,
   vì đó là chỗ máy phải quyết: bỏ qua, hay hiện một bên trống.
+
+  VÌ SAO MÀN SỐ LIỆU SO HAI LÔ, KHÔNG SO HAI MẪU NHÀ: trong SSOT chỉ Cosmo Gen 2
+  có datasheet số (5 × 9 m, sàn 250 m², diện tích từng phòng). Fusion Gen 5 chỉ
+  có mô tả chữ — "6 tầng thì 6 cái thang khác nhau" — không có một con số nào để
+  xếp vào cột. Muốn so số hai mẫu nhà thì phải có datasheet Fusion trước đã;
+  dựng cột bằng số tự nghĩ ra thì sales đọc lên, khách ghi lại, rồi vỡ.
 -->
 <style>
   :root {
@@ -101,6 +114,42 @@
   .doi.doc  .vach { left: 0; right: 0; top: 50%; height: 0.2cqh; transform: translateY(-50%); }
   .doi.ngang .vach { top: 0; bottom: 0; left: 50%; width: 0.25cqw; transform: translateX(-50%); }
 
+  .cot { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+  .nhanKhung { font-size: 11.5px; color: var(--mo); letter-spacing: .05em;
+               text-transform: uppercase; }
+
+  /* ── Màn SỐ LIỆU: hai cột, mỗi cột một lô ──
+     Nhãn chỉ tiêu nằm giữa, chạy hết bề ngang, rồi hai con số hai bên. Nhãn ghi
+     một lần cho cả hai cột: hai bên cùng một chỉ tiêu, ghi hai lần là thừa chữ
+     trên màn mà khách phải đọc từ xa. */
+  .so { position: absolute; inset: 0; display: flex; flex-direction: column;
+        background: #0b1220; }
+  .so .dau { display: grid; grid-template-columns: 1fr 1fr; gap: 0.35cqw;
+             padding: 3cqh 0 2.4cqh; }
+  .so .dau > div { text-align: center; }
+  .so .dau .ma { font-size: 4.6cqw; font-weight: 300; font-variant-numeric: tabular-nums; }
+  .so .dau .mau { margin-top: 0.6cqh; font-size: 2cqw; font-weight: 300;
+                  color: rgba(255,255,255,.55); }
+  .so .than { flex: 1; display: flex; flex-direction: column; justify-content: center;
+              gap: 2.4cqh; padding: 0 4cqw; }
+  .so .hang { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4cqw;
+              padding-top: 2.4cqh; border-top: 0.12cqh solid rgba(255,255,255,.14); }
+  .so .hang:first-child { border-top: 0; padding-top: 0; }
+  .so .nhanHang { grid-column: 1 / -1; margin-bottom: 1cqh; text-align: center;
+                  font-size: 2.1cqw; font-weight: 300; letter-spacing: .14em;
+                  text-transform: uppercase; color: rgba(255,255,255,.58); }
+  .so .gt { text-align: center; font-size: 4.4cqw; font-weight: 300;
+            font-variant-numeric: tabular-nums; }
+  /* Bên nào hơn thì tô sáng — khách hỏi so sánh là hỏi "khác nhau chỗ nào", trả
+     lời bằng hai con số bằng nhau về sắc độ thì họ vẫn phải tự trừ nhẩm. */
+  .so .gt.hon { color: #7dd3fc; }
+  .so .vachDoc { position: absolute; top: 9cqh; bottom: 9cqh; left: 50%;
+                 width: 0.25cqw; transform: translateX(-50%);
+                 background: rgba(255,255,255,.14); }
+  .so .chenh { padding: 2.2cqh 0 3cqh; text-align: center; font-size: 2.1cqw;
+               font-weight: 300; color: rgba(255,255,255,.6); }
+  .so .chenh b { color: #7dd3fc; font-weight: 400; }
+
   .ghi { width: 100%; max-width: 980px; font-size: 12.5px; color: var(--mo);
          line-height: 1.7; }
   .ghi h2 { font-size: 13px; color: var(--chu); margin: 0 0 6px; }
@@ -115,41 +164,57 @@
   <label for="phong">Phòng đang so</label>
   <select id="phong"></select>
 
-  <label>Cắt màn theo</label>
+  <label>Cặp mẫu nhà (màn ảnh)</label>
   <div class="nut">
-    <button id="bDoc" aria-pressed="true">Trên – dưới</button>
-    <button id="bNgang" aria-pressed="false">Trái – phải</button>
+    <button aria-pressed="true">Cosmo Gen 2 ⇄ Fusion Gen 5</button>
   </div>
 
-  <label>Cặp mẫu nhà</label>
-  <div class="nut">
-    <button id="bDoi" aria-pressed="true">Cosmo Gen 2 ⇄ Fusion Gen 5</button>
-  </div>
+  <label for="capLo">Cặp lô (màn số liệu)</label>
+  <select id="capLo"></select>
 
   <div id="le"></div>
 </div>
 
-<div class="tv" id="tv"></div>
+<div class="cot">
+  <div class="nhanKhung">Ảnh — cắt trên dưới</div>
+  <div class="tv" id="tv"></div>
+</div>
+
+<div class="cot">
+  <div class="nhanKhung">Số liệu — cắt trái phải</div>
+  <div class="tv" id="tvSo"></div>
+</div>
 
 <div class="ghi">
-  <h2>Chỗ cần bạn quyết</h2>
+  <h2>Luật đã chốt</h2>
   <p>
-    <b>1. Cắt dọc hay cắt ngang.</b> TV dựng đứng 9:16, nên cắt <i>trên – dưới</i>
-    cho mỗi nửa khung 9:8 — gần khuôn ảnh gốc nên phòng ốc nhìn ra phòng ốc. Cắt
-    <i>trái – phải</i> thì mỗi nửa chỉ 4,5:16, một khe dọc rất hẹp: ảnh phòng bị
-    cắt mất hai bên, gần như chỉ còn thấy khúc giữa. Bấm thử hai nút để so.
+    <b>Ảnh cắt trên – dưới.</b> Mỗi nửa khung 9:8, gần khuôn ảnh gốc. Cắt trái –
+    phải thì mỗi nửa chỉ 4,5:16: đo thử thì phòng khách Cosmo bị xén còn mỗi cái
+    garage với góc bàn, Fusion còn mỗi mảng tường.
   </p>
   <p>
-    <b>2. Phòng lẻ.</b> Mẫu nào cũng có phòng mà mẫu kia không có. Hai lối: bỏ
+    <b>Số liệu cắt trái – phải.</b> Mắt chạy dọc một cột là nắm hết một lô, rồi
+    liếc ngang là thấy chênh ở đâu. Nhãn chỉ tiêu ghi một lần ở giữa, không ghi
+    hai lần cho hai cột.
+  </p>
+
+  <h2>Còn phải quyết</h2>
+  <p>
+    <b>1. Phòng lẻ.</b> Mẫu nào cũng có phòng mà mẫu kia không có. Hai lối: bỏ
     qua phòng lẻ (chỉ so cái nào ghép được), hoặc vẫn hiện một nửa và nửa kia ghi
     “mẫu này không có”. Lối thứ hai nói lên một điểm khác biệt thật — Fusion có
     phòng học, Cosmo thì không.
   </p>
   <p>
-    <b>3. Ai chọn phòng.</b> Khách hỏi chung chung (“hai mẫu khác gì nhau”) thì
+    <b>2. Ai chọn phòng.</b> Khách hỏi chung chung (“hai mẫu khác gì nhau”) thì
     máy phải tự chọn phòng nào lên trước. Theo tôi nên là phòng khách rồi bếp —
-    hai chỗ khách quan tâm nhất. Còn khách hỏi đúng tên phòng (“bếp hai mẫu khác
-    gì”) thì lấy đúng phòng đó.
+    hai chỗ khách quan tâm nhất. Khách hỏi đúng tên phòng thì lấy đúng phòng đó.
+  </p>
+  <p>
+    <b>3. Thiếu datasheet Fusion.</b> Màn số liệu ở đây so HAI LÔ chứ không so hai
+    mẫu nhà, vì trong SSOT chỉ Cosmo Gen 2 có datasheet số. Fusion Gen 5 chỉ có mô
+    tả chữ, không một con số nào để xếp vào cột. Muốn so số hai mẫu nhà thì phải
+    có datasheet Fusion trước — tôi không dựng cột bằng số tự nghĩ ra.
   </p>
 </div>
 
@@ -200,14 +265,8 @@ const LE = [
 const anh = (mau, duong) => '/images/' + encodeURI(MAU[mau].goc + duong);
 const el = (id) => document.getElementById(id);
 
-/**
- * Mặc định cắt TRÊN – DƯỚI.
- *
- * TV dựng đứng 9:16: cắt ngang cho mỗi nửa 9:8, còn cắt dọc cho mỗi nửa 4,5:16.
- * Ảnh phòng ốc chụp ngang, nhét vào khe 4,5:16 thì `object-fit: cover` cắt mất
- * hai bên — khách nhìn một khúc giữa, so cái gì cũng khó.
- */
-let kieu = 'doc';
+/** Màn ẢNH luôn cắt trên – dưới. Xem lời dẫn đầu file vì sao. */
+const kieu = 'doc';
 let i = 0;
 
 function ve() {
@@ -226,17 +285,87 @@ function ve() {
 el('phong').innerHTML = CAP.map((c, k) => `<option value="${k}">${c.phong}</option>`).join('');
 el('phong').onchange = (e) => { i = +e.target.value; ve(); };
 
-function datKieu(k) {
-  kieu = k;
-  el('bDoc').setAttribute('aria-pressed', String(k === 'doc'));
-  el('bNgang').setAttribute('aria-pressed', String(k === 'ngang'));
-  ve();
-}
-el('bDoc').onclick = () => datKieu('doc');
-el('bNgang').onclick = () => datKieu('ngang');
-
 el('le').innerHTML = `<b>${CAP.length} cặp ghép được · ${LE.length} phòng lẻ</b>` +
   LE.map(l => `<span>${l.phong}</span> — chỉ ${l.co} có`).join('<br>');
 
+/* ────────── MÀN SỐ LIỆU: hai cột, mỗi cột một lô ────────── */
+
+/**
+ * Bảng giá THẬT, chép từ 05_ThongTinCacLo.md trong SSOT (cập nhật T5/2026) —
+ * cùng nguồn với thu-tinh-tien.html. Không bịa một con số nào.
+ */
+const LO = [
+  { ma: '#3',  mau: 'Cosmo',       dat: 56.37, san: 175,    chuaNT: 9710000000,  air: 9957800000 },
+  { ma: '#23', mau: 'Cashmere',    dat: 59.61, san: 334.92, chuaNT: 10498000000, air: null },
+  { ma: '#24', mau: 'Opus v3',     dat: 73.52, san: 270,    chuaNT: 12751000000, air: 13136350000 },
+  { ma: '#42', mau: 'Cosmo Gen 2', dat: 43.75, san: 250,    chuaNT: 8981000000,  air: 9277100000 },
+  { ma: '#50', mau: 'Cosmo Gen 2', dat: 42.92, san: 250,    chuaNT: 11470000000, air: 11797600000 },
+];
+
+/** Cặp lô hay bị đem ra so. #42 ⇄ #50 là câu nằm sẵn trong kịch bản bán hàng. */
+const CAP_LO = [
+  ['#42', '#50'],
+  ['#3', '#42'],
+  ['#24', '#50'],
+  ['#23', '#24'],
+];
+
+const loTheoMa = (m) => LO.find(l => l.ma === m);
+
+/** Đồng ra chữ gọn kiểu người Việt đọc — chép từ thu-tinh-tien.html. */
+function tien(d) {
+  if (d == null) return '—';
+  const ty = d / 1e9;
+  const lam = ty >= 100 ? ty.toFixed(0) : ty.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+  return lam.replace('.', ',') + ' tỷ';
+}
+const m2 = (v) => v == null ? '—' : String(v).replace('.', ',') + ' m²';
+
+/**
+ * Bốn chỉ tiêu, không nhiều hơn.
+ *
+ * Màn DATA đang chạy đã chốt trần 4 dòng; ở đây mỗi dòng còn gánh hai con số nên
+ * càng phải giữ. Thừa một dòng là cỡ chữ tụt xuống, mà con số đọc từ xa mới là
+ * việc chính của màn này.
+ */
+const CHI_TIEU = [
+  { nhan: 'Diện tích đất', lay: l => m2(l.dat),       hon: l => l.dat },
+  { nhan: 'Sàn sử dụng',   lay: l => m2(l.san),       hon: l => l.san },
+  { nhan: 'Giá chưa nội thất', lay: l => tien(l.chuaNT), hon: null },
+  { nhan: 'Giá gói Air',   lay: l => tien(l.air),     hon: null },
+];
+
+let j = 0;
+
+function veSo() {
+  const [a, b] = CAP_LO[j].map(loTheoMa);
+  const hang = CHI_TIEU.map(c => {
+    // Chỉ tô sáng bên NHIỀU HƠN, và chỉ với chỉ tiêu mà "nhiều hơn" là tốt hơn.
+    // Giá thì không: rẻ hơn hay đắt hơn là tốt còn tuỳ khách, máy đừng phán.
+    const va = c.hon && c.hon(a), vb = c.hon && c.hon(b);
+    const la = va != null && vb != null && va > vb ? ' hon' : '';
+    const lb = va != null && vb != null && vb > va ? ' hon' : '';
+    return `<div class="hang"><div class="nhanHang">${c.nhan}</div>` +
+           `<div class="gt${la}">${c.lay(a)}</div><div class="gt${lb}">${c.lay(b)}</div></div>`;
+  }).join('');
+
+  const lech = Math.abs(a.chuaNT - b.chuaNT);
+  el('tvSo').innerHTML =
+    `<div class="so">` +
+      `<div class="dau">` +
+        `<div><div class="ma">${a.ma}</div><div class="mau">${a.mau}</div></div>` +
+        `<div><div class="ma">${b.ma}</div><div class="mau">${b.mau}</div></div>` +
+      `</div>` +
+      `<div class="vachDoc"></div>` +
+      `<div class="than">${hang}</div>` +
+      `<div class="chenh">Chênh giá <b>${tien(lech)}</b></div>` +
+    `</div>`;
+}
+
+el('capLo').innerHTML = CAP_LO.map(([x, y], k) =>
+  `<option value="${k}">Lô ${x} ⇄ lô ${y}</option>`).join('');
+el('capLo').onchange = (e) => { j = +e.target.value; veSo(); };
+
 ve();
+veSo();
 </script>
