@@ -183,7 +183,21 @@ export default function App() {
    * xoay chỉ có nghĩa với màn chiếu cho khách. Lần đầu tôi tách hai thứ này, kết
    * quả là mở ?xoay=90 vẫn ra bảng điều khiển nằm ngang và trông như hỏng.
    */
-  const [tvMode, setTvMode] = useState(() => thamSo.has("tv") || thamSo.has("xoay"));
+  /**
+   * MỘT MÀN:  ?mot=1  — thường là điện thoại.
+   *
+   * Màn hình vừa NGHE vừa CHIẾU: không có bảng điều khiển nào bên cạnh, không
+   * có bàn phím. Nó chạy vai "sale" (tức tự nghe, tự phân tích, tự chọn ảnh)
+   * nhưng vẽ ra giao diện TV.
+   *
+   * Hai thứ khác hẳn bản hai màn:
+   *   - Câu nhạy cảm (giá, lãi suất, bàn giao) TỰ HIỆN, không chờ bấm duyệt.
+   *     Một màn thì người cầm máy cũng là người hỏi: thấy không đúng ý thì hỏi
+   *     lại câu khác, chứ chờ duyệt trên chính cái máy mình đang cầm là thừa.
+   *   - Có dải nút chạm, vì không có phím 1-9 / Enter / T / Esc.
+   */
+  const motMan = thamSo.has("mot");
+  const [tvMode, setTvMode] = useState(() => motMan || thamSo.has("tv") || thamSo.has("xoay"));
   /**
    * Cửa sổ này là MÀN CHIẾU CHO KHÁCH hay BẢNG ĐIỀU KHIỂN của sales?
    *
@@ -209,7 +223,8 @@ export default function App() {
    * KHÔNG lái, dù nó trông giống bảng điều khiển cũ.
    */
   const vaiTro: "sale" | "admin" | "tv" =
-    thamSo.has("tv") || thamSo.has("xoay") ? "tv"
+    motMan ? "sale"                       // một màn thì nó vừa lái vừa chiếu
+    : thamSo.has("tv") || thamSo.has("xoay") ? "tv"
     : thamSo.get("man") === "admin" ? "admin"
     : "sale";
   /**
@@ -262,6 +277,41 @@ export default function App() {
   const goToSlideRef = useRef<(next: number, force?: boolean) => void>(() => {});
   const containerRef = useRef<HTMLDivElement>(null);
   const transcriptEndRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * GIỮ MÀN HÌNH THỨC ở chế độ một màn.
+   *
+   * Điện thoại tự tắt màn sau một hai phút. Đang tư vấn mà màn tối thì phải cầm
+   * lên mở khoá, và lần mở lại micro cũng đứt — tệ hơn là khách thấy hết.
+   *
+   * Trình duyệt chỉ cho xin khoá sau một CỬ CHỈ của người dùng, nên xin lúc chạm
+   * nút nghe chứ không xin lúc mở trang. Trả khoá lại khi rời trang; mất khoá do
+   * chuyển tab thì xin lại khi quay về.
+   */
+  const khoaThucRef = useRef<any>(null);
+  useEffect(() => {
+    if (!motMan || !dg.listening) return;
+    let huy = false;
+    const xin = async () => {
+      try {
+        const nav: any = navigator;
+        if (!nav.wakeLock || khoaThucRef.current) return;
+        const k = await nav.wakeLock.request("screen");
+        if (huy) { k.release(); return; }
+        khoaThucRef.current = k;
+        k.addEventListener?.("release", () => { khoaThucRef.current = null; });
+      } catch { /* máy không cho thì thôi, không phải lỗi chặn đường */ }
+    };
+    xin();
+    const khiHien = () => { if (document.visibilityState === "visible") xin(); };
+    document.addEventListener("visibilitychange", khiHien);
+    return () => {
+      huy = true;
+      document.removeEventListener("visibilitychange", khiHien);
+      try { khoaThucRef.current?.release(); } catch {}
+      khoaThucRef.current = null;
+    };
+  }, [motMan, dg.listening]);
 
   /**
    * Kênh nối BẢNG ĐIỀU KHIỂN với MÀN CHIẾU.
@@ -346,9 +396,11 @@ export default function App() {
      * Câu trả lời đủ vẫn nằm ở MÀN SALE để sales đọc trước khi nói.
      */
     const len = !a.outOfScope && !!a.answer && !!so;
-    setChuTv(len && !a.duyetTruoc ? a.answer! : null);
-    setDataTv(len && !a.duyetTruoc ? so : null);
-    setNhanSo(len && !a.duyetTruoc ? (a.nhanSo ?? null) : null);
+    // Một màn: bỏ chốt duyệt, xem chú thích ở chỗ khai motMan
+    const choPhep = motMan || !a.duyetTruoc;
+    setChuTv(len && choPhep ? a.answer! : null);
+    setDataTv(len && choPhep ? so : null);
+    setNhanSo(len && choPhep ? (a.nhanSo ?? null) : null);
 
     /**
      * Câu hỏi mới thì GỠ LUÔN bản đồ và mô hình 3D, y như gỡ chữ.
@@ -1931,6 +1983,35 @@ export default function App() {
 
         {/* Keyboard toast */}
         {keyToast && <div className="tv-key-toast">{keyToast}</div>}
+
+        {/**
+         * DẢI NÚT CHẠM — chỉ có ở chế độ MỘT MÀN (?mot=1).
+         *
+         * Màn TV treo tường thì sales điều khiển từ máy bên kia, nên nó không cần
+         * nút nào. Điện thoại thì không có bàn phím: không có phím Enter để giữ
+         * mà nói, không có Esc để gỡ lớp phủ, không có 1-9 để lật ảnh. Thiếu dải
+         * này thì mở lên chỉ xem được chứ không hỏi được gì.
+         *
+         * Để MỜ ở mép dưới và nhỏ: người cầm máy vẫn chạm trúng, còn khách ngồi
+         * đối diện nhìn vào thì chỉ thấy ảnh.
+         */}
+        {motMan && (
+          <div className="tv-nut-cham">
+            <button
+              className={`tv-nut ${dg.listening ? "dang-nghe" : ""}`}
+              onClick={() => { if (dg.listening) dg.stopListening(); else dg.startListening(); }}
+              title={dg.listening ? "Đang nghe — chạm để tắt" : "Chạm để nghe"}
+            >
+              {dg.listening ? "● đang nghe" : "◌ nghe"}
+            </button>
+            <button className="tv-nut" onClick={() => { goToSlide(slideIdx - 1, true); setAutoSlide(false); }} title="Ảnh trước">‹</button>
+            <button className="tv-nut" onClick={() => { goToSlide(slideIdx + 1, true); setAutoSlide(false); }} title="Ảnh sau">›</button>
+            {/* Chỉ hiện khi CÓ cái để gỡ: nút chết nằm đó chỉ tổ làm người ta thử bấm */}
+            {(chuTv || manSoSanh || manBanDo || man3D) && (
+              <button className="tv-nut" onClick={veVoiAnh} title="Gỡ lớp phủ, quay về ảnh">✕ gỡ</button>
+            )}
+          </div>
+        )}
 
         {/* Có bảng điều khiển thứ hai — xem chú thích ở chỗ bắt tin "man" */}
         {coBangThuHai && !khongLai && (

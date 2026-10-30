@@ -1407,3 +1407,39 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* ── DẢI NÚT CHẠM của chế độ một màn (?mot=1) ──
+   Mờ và nhỏ, nằm sát mép dưới: người cầm máy chạm trúng, còn khách ngồi đối diện
+   nhìn vào thì chỉ thấy ảnh. Vùng chạm vẫn đủ 44px theo chiều cao ngón tay — nút
+   đẹp mà bấm ba lần mới trúng thì còn tệ hơn không có nút. */
+.tv-nut-cham {
+  position: absolute;
+  left: 50%;
+  bottom: 1.6cqh;
+  z-index: 6;
+  display: flex;
+  gap: 1.4cqw;
+  transform: translateX(-50%);
+  opacity: 0.55;
+  transition: opacity 0.2s ease;
+}
+.tv-nut-cham:hover, .tv-nut-cham:focus-within { opacity: 1; }
+.tv-nut {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 2.4cqw;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(10px);
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 2.1cqw;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.92);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.tv-nut:active { background: rgba(255, 255, 255, 0.22); }
+/* Đang nghe thì nút XANH LÁ, cùng màu với chấm báo ở màn sale — một quy ước màu
+   cho cả hai màn, khỏi phải nhớ hai thứ. */
+.tv-nut.dang-nghe { background: rgba(22, 163, 74, 0.85); color: #fff; }

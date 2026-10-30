@@ -42,3 +42,5 @@ ban-do-cache.json
 
 # Ban sao thu vien ban do, dung lai bang: npm run chep:maplibre
 public/lib/
+# Chứng chỉ tự ký cho HTTPS trong mạng showroom — mỗi máy tự tạo, đừng đưa vào git
+.cert/

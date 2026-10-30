@@ -511,3 +511,33 @@ chiếu chủ đề phòng đó, một ảnh một phòng.
 
 Thử: `npm run test:so-sanh` (11 ca, chạy trên chủ đề thật từ `/api/topics`) và
 `npm run test:compare` (đi hết đường thật qua WS — cần AI còn hạn mức).
+
+### Chế độ MỘT MÀN trên điện thoại — `?mot=1`
+
+Điện thoại vừa nghe vừa chiếu, không cần màn sale bên cạnh. Mở:
+
+```
+https://<IP-máy-này>:3443/?mot=1
+```
+
+Máy chủ in sẵn địa chỉ này lúc khởi động.
+
+**Phải là HTTPS.** Chrome và Safari không cho mở micro trên `http://` ở bất kỳ
+địa chỉ nào trừ `localhost` — luật bảo mật của trình duyệt, không sửa bằng code
+được. Tạo chứng chỉ một lần bằng `npm run tao:chung-chi`, máy chủ thấy chứng chỉ
+trong `.cert/` là tự mở thêm cổng 3443 (cổng 3000 vẫn chạy http như cũ cho TV và
+laptop). Lần đầu điện thoại báo *"kết nối không riêng tư"* → Nâng cao → Tiếp tục;
+máy nhớ cho các lần sau. Chạy lại script khi đổi wifi hoặc máy đổi IP.
+
+Khác bản hai màn hai chỗ:
+
+- **Câu nhạy cảm (giá, lãi suất, bàn giao) TỰ HIỆN**, không chờ bấm duyệt. Một
+  màn thì người cầm máy cũng là người hỏi: không ưng thì hỏi lại câu khác, chứ
+  chờ duyệt trên chính cái máy mình đang cầm là thừa. Bản hai màn vẫn giữ chốt
+  duyệt — ở đó màn TV là của khách, không phải của sales.
+- **Dải nút chạm** ở mép dưới: nghe / ảnh trước / ảnh sau / gỡ lớp phủ. Vì không
+  có phím Enter, Esc hay 1-9. Để mờ 55% và nhỏ — người cầm máy chạm trúng, khách
+  ngồi đối diện nhìn vào thì chỉ thấy ảnh.
+
+Màn hình được giữ thức bằng Wake Lock trong lúc đang nghe, xin khoá lúc chạm nút
+nghe (trình duyệt chỉ cho xin sau một cử chỉ của người dùng).

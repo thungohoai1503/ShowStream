@@ -8,7 +8,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import dotenv from "dotenv";
 import chokidar from "chokidar";
 import { WebSocketServer, WebSocket } from "ws";
-import http from "http";
+import http from "http";
+import https from "https";
 import os from "os";
 import { createRequire } from "module";
 import { spawn, spawnSync } from "child_process";
@@ -2690,6 +2691,26 @@ function broadcast(msg: any) {
 async function startServer() {
   const app = express();
   const server = http.createServer(app);
+
+  /**
+   * MÁY CHỦ HTTPS SONG SONG — chỉ dựng khi có chứng chỉ trong .cert/
+   *
+   * Vì sao cần: điện thoại mở qua wifi thì trình duyệt KHÔNG cho mở micro trên
+   * http. Chế độ một màn (?mot=1) không có micro thì chỉ xem được chứ không hỏi
+   * được. Tạo chứng chỉ bằng `npm run tao:chung-chi`.
+   *
+   * Vì sao SONG SONG chứ không thay thế: TV và laptop trong showroom đang chạy
+   * http ngon lành, mấy file .cmd cũng trỏ sang đó. Đổi hết sang https là bắt
+   * mọi máy bấm qua màn cảnh báo chứng chỉ, đổi lấy một thứ chỉ điện thoại cần.
+   */
+  const THU_MUC_CHUNG_CHI = path.join(import.meta.dirname, ".cert");
+  const tepKhoa = path.join(THU_MUC_CHUNG_CHI, "key.pem");
+  const tepChung = path.join(THU_MUC_CHUNG_CHI, "cert.pem");
+  const coChungChi = fs.existsSync(tepKhoa) && fs.existsSync(tepChung);
+  const PORT_HTTPS = Number(process.env.PORT_HTTPS) || 3443;
+  const serverS = coChungChi
+    ? https.createServer({ key: fs.readFileSync(tepKhoa), cert: fs.readFileSync(tepChung) }, app)
+    : null;
   /**
    * Đăng nhập cho lúc mở ra internet (demo từ xa qua cloudflared).
    *
@@ -2769,7 +2790,7 @@ async function startServer() {
    * được một cái lợi: kiểm tra đăng nhập gom về MỘT chỗ, thay vì mỗi
    * WebSocketServer mang một bản verifyClient riêng rồi lệch nhau.
    */
-  server.on("upgrade", (req, socket, head) => {
+  const nhanUpgrade = (req: http.IncomingMessage, socket: any, head: Buffer) => {
     if (canDangNhap && !dungMatKhau(req.headers.authorization)) {
       socket.write(
         "HTTP/1.1 401 Unauthorized\r\n" +
@@ -2783,7 +2804,9 @@ async function startServer() {
     const dich = duong === "/ws" ? wss : duong === "/man" ? wssMan : null;
     if (!dich) { socket.destroy(); return; }
     dich.handleUpgrade(req, socket, head, (ws) => dich.emit("connection", ws, req));
-  });
+  };
+  server.on("upgrade", nhanUpgrade);
+  serverS?.on("upgrade", nhanUpgrade);
 
   wssMan.on("connection", (ws) => {
     manClients.add(ws);
@@ -3863,6 +3886,22 @@ async function startServer() {
           console.log(`📺  http://${c.address}:${PORT}/?tv=1   (mở trên TV — ${ten})`);
         }
       }
+    }
+    if (serverS) {
+      serverS.listen(PORT_HTTPS, () => {
+        console.log(`🔒  https://localhost:${PORT_HTTPS}`);
+        for (const [ten, dsach] of Object.entries(os.networkInterfaces())) {
+          for (const c of dsach || []) {
+            if (c.family === "IPv4" && !c.internal) {
+              console.log(`📱  https://${c.address}:${PORT_HTTPS}/?mot=1   (một màn trên điện thoại — ${ten})`);
+            }
+          }
+        }
+        console.log("    Lần đầu điện thoại báo 'kết nối không riêng tư' → Nâng cao → Tiếp tục");
+      });
+    } else {
+      console.log(`🔓  Chưa có chứng chỉ — điện thoại mở được nhưng KHÔNG dùng được micro.`);
+      console.log(`    Chạy: npm run tao:chung-chi`);
     }
     if (SSOT_DIR) console.log(`📁  ${SSOT_DIR} (SSOT)`);
     console.log(`🎙️  STT: ${DEEPGRAM_KEY ? "Deepgram Nova-2 ✓" : "Web Speech API (miễn phí)"}`);
