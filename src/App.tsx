@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDeepgram } from "./hooks/useDeepgram";
 import { useTopics } from "./hooks/useTopics";
-import type { Topic, Analysis, SoLieu, TheBanDo, TheChu, TheLuoi, TheSoSanh } from "./types";
+import type { Topic, Analysis, SoLieu, TheBanDo, TheChu, TheLuoi, TheSoSanh, TheTrang } from "./types";
 import { MAX_DISPLAY_IMAGES, NHIP_DOI_ANH, CAC_NHIP_DOI_ANH, KHOA_NHIP } from "../shared-config";
 import { LogoShowStream } from "./LogoShowStream";
 import { kenhMan, type KenhMan } from "./kenh-man";
@@ -831,6 +831,8 @@ export default function App() {
   const [nhanSo, setNhanSo] = useState<string | null>(null);
   /** Màn SO SÁNH đang chiếu: hai mẫu nhà, cùng một phòng, chia đôi trên dưới. */
   const [manSoSanh, setManSoSanh] = useState<TheSoSanh | null>(null);
+  /** Trang HTML đang chiếu nguyên khung lên TV. */
+  const [manTrang, setManTrang] = useState<TheTrang | null>(null);
   /**
    * Bản mới nhất của hai thứ phím T cần đọc.
    *
@@ -845,6 +847,7 @@ export default function App() {
    */
   const chuTvRef = useRef<string | null>(null);
   const manSoSanhRef = useRef<TheSoSanh | null>(null);
+  const manTrangRef = useRef<TheTrang | null>(null);
   const phanTichRef = useRef<Analysis | null>(null);
 
   /**
@@ -906,6 +909,7 @@ export default function App() {
   const veVoiAnh = useCallback(() => {
     if (chuTvRef.current) { setChuTv(null); setDataTv(null); setNhanSo(null); }
     if (manSoSanhRef.current) setManSoSanh(null);
+    if (manTrangRef.current) setManTrang(null);
     if (manBanDoRef.current) setManBanDo(null);
     if (man3DRef.current) { setMan3D(null); setKq3D(null); }
   }, []);
@@ -937,6 +941,29 @@ export default function App() {
      */
     setChuTv(null); setDataTv(null); setMan3D(null); setKq3D(null);
     setManBanDo(the);
+  }, [latestAnalysis, khongLai]);
+
+  /**
+   * THẺ TRANG — câu hỏi gọi tên một trang HTML trong kho thì chiếu luôn.
+   *
+   * Tự lên TV như thẻ bản đồ: gọi tên là muốn xem, bắt bấm thêm một nhịp nữa chỉ
+   * làm sales lúng túng giữa câu. Thẻ vẫn nằm trong lưới để gọi lại.
+   */
+  const trangDaThemRef = useRef("");
+  useEffect(() => {
+    if (khongLai) return;
+    const tr = latestAnalysis?.theTrang;
+    if (!tr?.duong) return;
+    const dau = `${tr.duong}@${latestAnalysis?.at}`;
+    if (trangDaThemRef.current === dau) return;
+    trangDaThemRef.current = dau;
+    const the: TheTrang = { loai: "trang", ten: tr.ten, nguon: tr.nguon, duong: tr.duong };
+    const khoa = `${TIEN_TO_THE}trang:${tr.duong}`;
+    setTheTrongLuoi(cu => ({ ...cu, [khoa]: the }));
+    setBang(cu => themNhom(cu, the.ten, [khoa]));
+    setChuTv(null); setDataTv(null); setNhanSo(null);
+    setMan3D(null); setKq3D(null); setManBanDo(null); setManSoSanh(null);
+    setManTrang(the);
   }, [latestAnalysis, khongLai]);
 
   /**
@@ -1026,6 +1053,7 @@ export default function App() {
 
   useEffect(() => { chuTvRef.current = chuTv; }, [chuTv]);
   useEffect(() => { manSoSanhRef.current = manSoSanh; }, [manSoSanh]);
+  useEffect(() => { manTrangRef.current = manTrang; }, [manTrang]);
   useEffect(() => { phanTichRef.current = latestAnalysis ?? null; }, [latestAnalysis]);
 
   const [ghiChu, setGhiChu] = useState<string | null>(null);
@@ -1054,6 +1082,7 @@ export default function App() {
       dataTv,
       nhanSo,
       manSoSanh,
+      manTrang,
       man3D,
       manBanDo,
       phanTich: latestAnalysis ?? null,
@@ -1070,7 +1099,7 @@ export default function App() {
       loiNoi: dg.transcript.slice(-40),
       cacPhanTich: dg.analyses.slice(0, 8),
     });
-  }, [khongLai, bang, slideIdx, chuTv, dataTv, nhanSo, manSoSanh, man3D, manBanDo, latestAnalysis, activeTopic, dg.analyzing, dg.transcript, dg.analyses]);
+  }, [khongLai, bang, slideIdx, chuTv, dataTv, nhanSo, manSoSanh, manTrang, man3D, manBanDo, latestAnalysis, activeTopic, dg.analyzing, dg.transcript, dg.analyses]);
 
   /**
    * MÀN CHIẾU nhận và vẽ lại. Mở sau thì xin một lần cho khỏi phải chờ câu kế tiếp.
@@ -1106,7 +1135,8 @@ export default function App() {
         setChuTv(m.chuTv ?? null);
         setDataTv(Array.isArray(m.dataTv) && m.dataTv.length ? m.dataTv : null);
         setNhanSo(typeof m.nhanSo === "string" ? m.nhanSo : null);
-        setManSoSanh((m.manSoSanh as TheSoSanh) ?? null);
+        setManSoSanh((m.manSoSanh as TheSoSanh) ?? null);
+        setManTrang((m.manTrang as TheTrang) ?? null);
         setMan3D(m.man3D ?? null);
         setManBanDo(m.manBanDo ?? null);
         if (vaiTro === "admin") {
@@ -1266,8 +1296,11 @@ export default function App() {
   const hienThe = useCallback((the: TheLuoi) => {
     // Dọn sạch trước: TV chỉ có một màn, hai lớp phủ chồng nhau là khách thấy mớ
     setChuTv(null); setDataTv(null); setNhanSo(null); setMan3D(null); setManBanDo(null);
-    setManSoSanh(null);
-    if (the.loai === "so-sanh") {
+    setManSoSanh(null); setManTrang(null);
+    if (the.loai === "trang") {
+      setManTrang(the);
+      showToast(`📄 ${the.ten}`);
+    } else if (the.loai === "so-sanh") {
       setManSoSanh(the);
       showToast(`⇄ ${the.phong}: ${the.mauA} ⇄ ${the.mauB}`);
     } else if (the.loai === "ban-do") {
@@ -1822,6 +1855,26 @@ export default function App() {
           />
         )}
 
+        {/**
+         * TRANG HTML chiếm nguyên khung TV.
+         *
+         * Nạp khi cần rồi gỡ hẳn khi thôi — khác mô hình 3D (82 MB, nửa phút nạp
+         * nên phải giữ sẵn và chỉ ẩn đi). Trang tự dựng thì nhẹ, giữ lại chỉ tổ
+         * để một trang có đồng hồ hay hoạt ảnh chạy ngầm cả buổi.
+         *
+         * sandbox: trang trong SSOT do người khác soạn, có thể dán cả mã lạ vào.
+         * Cho chạy script (không có script thì trang tính toán vô dụng) nhưng
+         * chặn cửa sổ bật lên và chặn nó tự điều hướng cả màn TV đi chỗ khác.
+         */}
+        {manTrang && (
+          <iframe
+            className="tv-trang"
+            src={manTrang.duong}
+            title={manTrang.ten}
+            sandbox="allow-scripts allow-same-origin allow-forms"
+          />
+        )}
+
         {/* Tên dự án của MÔ HÌNH — bắt buộc, vì nó là dự án khác Ny'ah Phú Định */}
         {man3D && co3D.ten && <div className="tv-3d-nhan">{co3D.ten}</div>}
 
@@ -2007,7 +2060,7 @@ export default function App() {
             <button className="tv-nut" onClick={() => { goToSlide(slideIdx - 1, true); setAutoSlide(false); }} title="Ảnh trước">‹</button>
             <button className="tv-nut" onClick={() => { goToSlide(slideIdx + 1, true); setAutoSlide(false); }} title="Ảnh sau">›</button>
             {/* Chỉ hiện khi CÓ cái để gỡ: nút chết nằm đó chỉ tổ làm người ta thử bấm */}
-            {(chuTv || manSoSanh || manBanDo || man3D) && (
+            {(chuTv || manSoSanh || manTrang || manBanDo || man3D) && (
               <button className="tv-nut" onClick={veVoiAnh} title="Gỡ lớp phủ, quay về ảnh">✕ gỡ</button>
             )}
           </div>
@@ -2175,6 +2228,13 @@ export default function App() {
                        chia đôi trên dưới y hệt. Liếc ô là biết TV hiện gì; bản cũ
                        cho mỗi mẫu một ô ảnh riêng nên sales không biết bấm ô nào
                        thì ra cái gì, mà cũng không ô nào giống thứ khách đang xem. */
+                    if (t.loai === "trang") return (
+                      <span className="bc3-the">
+                        <span className="bc3-the-icon">📄</span>
+                        <span className="bc3-the-den">{t.ten}</span>
+                        <span className="bc3-the-nhac">bấm để mở trang</span>
+                      </span>
+                    );
                     if (t.loai === "so-sanh") return (
                       <span className="bc3-cap">
                         <img src={`/images/${encodeURI(t.anhA)}`} alt="" loading="lazy" />

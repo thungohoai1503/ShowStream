@@ -95,7 +95,22 @@ export interface TheSoSanh {
   anhB: string;
 }
 
-export type TheLuoi = TheBanDo | TheChu | TheSoSanh;
+/**
+ * Thẻ TRANG — một trang HTML tự dựng, chiếu nguyên trang lên TV.
+ *
+ * Chỉ nhận trang CỦA MÌNH (trong SSOT hoặc trong dự án), không nhận URL bất kỳ:
+ * trang ngoài phần lớn chặn nhúng và hỏng thì hỏng im lặng — khung trắng trơn
+ * trước mặt khách, không một lời báo.
+ */
+export interface TheTrang {
+  loai: "trang";
+  ten: string;
+  nguon: "ssot" | "du-an";
+  /** Đường dẫn trên máy chủ này, dạng /trang/<nguon>/<tên file> */
+  duong: string;
+}
+
+export type TheLuoi = TheBanDo | TheChu | TheSoSanh | TheTrang;
 
 export interface Analysis {
   topic: string;
@@ -129,6 +144,8 @@ export interface Analysis {
   nhanSo?: string;
   /** Thẻ bản đồ đường đi tới một nơi ngoài dự án */
   the?: TheBanDo;
+  /** Thẻ trang HTML — câu hỏi gọi tên một trang trong kho */
+  theTrang?: { ten: string; nguon: "ssot" | "du-an"; duong: string };
   /** Lĩnh vực của câu hỏi ("Pháp lý", "Giá & thanh toán"…) — tên hàng cho thẻ chữ */
   linhVuc?: string;
   at: number;

@@ -27,7 +27,8 @@ import { layAnhVua, moBoNhoAnh, nauTruoc, DUOI_ANH } from "./image-cache.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
 import { duongDiTu, TEN_DU_AN } from "./ban-do.ts";
 import { chotQuangDuong, catTheoTu } from "./quang-duong.ts";
-import { ghepCapPhong } from "./so-sanh.ts";
+import { ghepCapPhong } from "./so-sanh.ts";
+import { quetTrang, timTrang, type TrangHtml } from "./trang.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
 
@@ -1630,6 +1631,21 @@ function modelNamesOf(images: string[]): string[] {
   return names;
 }
 
+/**
+ * KHO TRANG HTML để chiếu lên TV — xem lời dẫn trong trang.ts.
+ *
+ * Quét lại mỗi lần quét SSOT: người thả file .html vào Drive xong bấm "Quét lại"
+ * là có thẻ, không phải khởi động lại máy chủ giữa buổi tiếp khách.
+ */
+let khoTrang: TrangHtml[] = [];
+function napTrang(): void {
+  khoTrang = quetTrang(SSOT_DIR, import.meta.dirname);
+  if (khoTrang.length) {
+    const ten = khoTrang.map(t => `${t.ten} (${t.nguon})`).join(", ");
+    console.log(`📄  Trang HTML: ${khoTrang.length} — ${ten}`);
+  }
+}
+
 /** Ghép cặp phòng cho màn so sánh nằm ở so-sanh.ts — xem lời dẫn trong file đó. */
 
 /**
@@ -2853,6 +2869,8 @@ async function startServer() {
   const DUONG_DAN_CHO_PHEP = [
     "/src/", "/node_modules/", "/@vite", "/@react-refresh", "/@id/", "/@fs/",
     "/assets/", "/images/", "/api/", "/ws", "/man", "/favicon",
+    // Trang HTML tự dựng để chiếu lên TV (SSOT hoặc public/trang) — xem trang.ts
+    "/trang/",
     // Mô hình 3D khu đất — trang HTML tự chứa, phục vụ từ thư mục 3d/
     "/3d/",
     // Trang bản đồ tự vẽ (public/ban-do.html)
@@ -2895,6 +2913,7 @@ async function startServer() {
   moKhoTaiLieu(import.meta.dirname);
   // Nạp tài liệu bán hàng TRƯỚC rebuild: buildCatalog() đọc chúng để dựng prompt,
   // nạp sau thì lượt hỏi đầu tiên không có gì để gợi ý cho sales.
+  napTrang();
   if (SSOT_DIR) {
     napRoHang();
     taiLieuBanHang = await quetTaiLieu(SSOT_DIR, pdfParse);
@@ -3435,6 +3454,8 @@ async function startServer() {
             const theKhiLoi = await theBanDo(diaDiemTuCau(questionText));
             ws.send(JSON.stringify({ type: "analysis", engine: "error", topic: ctx || "", summary: "", keywords: [], confidence: 0, knowledge: [], answer: lotFact, answerOnly: true, phase: "final",
               the: theKhiLoi,
+              // Dò trang cũng là luật chữ, không dính gì AI — xem chú thích ở gói tin chính
+              theTrang: timTrang(questionText, khoTrang),
               linhVuc: linhVucTuCau(questionText),
               // Hết ngân sách và AI lỗi là hai chuyện khác nhau — sales cần biết
               // đúng cái nào để xử: một cái chờ mai, một cái hỏi lại ngay.
@@ -3587,6 +3608,14 @@ async function startServer() {
              * khách đang nhìn. Tra một lần, dùng cả hai màn.
              */
             the: theDuong,
+            /**
+             * THẺ TRANG — câu hỏi gọi tên một trang HTML trong kho.
+             *
+             * Dò bằng LUẬT CHỮ, không để AI chọn: AI bịa tên file rất tự nhiên,
+             * mà thẻ trỏ vào file không có thì bấm ra khung trắng trước mặt khách.
+             * Luật chữ chỉ ra được thứ đã quét thấy trên đĩa.
+             */
+            theTrang: timTrang(questionText, khoTrang),
             // Máy định chiếu ảnh mà không ra được ảnh nào → nói lý do. Còn "chỉ trả
             // lời bằng chữ" là chuyện bình thường (hỏi giá, hỏi diện tích), đừng báo.
             ghiChu: duong.ghiChu || smart.ghiChu || (smart.showImages && answerOnly ? "Không tìm được ảnh cho câu này" : undefined),
@@ -3650,6 +3679,27 @@ async function startServer() {
    * gốc), mà soát bằng mắt trên bản đồ là việc phải làm mỗi lần chạy lại
    * tao:tien-ich — dữ liệu bản đồ mở có chỗ gắn nhãn sai, chỉ nhìn mới thấy.
    */
+  /**
+   * Phục vụ trang HTML từ kho — xem trang.ts.
+   *
+   * Tra trong KHO đã quét chứ không ghép đường dẫn từ chuỗi người gửi: ghép tay
+   * là mở cửa cho ../ leo ra ngoài, mà trang này nằm ngay cạnh bảng giá và hồ sơ
+   * 50 lô. Tra kho thì chỉ mở được đúng file đã quét thấy.
+   */
+  app.get("/trang/:nguon/:ten", (req, res) => {
+    const ten = decodeURIComponent(req.params.ten || "");
+    const t = khoTrang.find(x => x.nguon === req.params.nguon && path.basename(x.tep) === ten);
+    if (!t || !fs.existsSync(t.tep)) return res.sendStatus(404);
+    // Trang sửa xong là phải thấy ngay — đừng để trình duyệt giữ bản cũ
+    res.setHeader("Cache-Control", "no-cache");
+    res.sendFile(t.tep);
+  });
+
+  /** Danh sách trang — màn sale và trang soát dùng để biết máy đang thấy những gì */
+  app.get("/api/trang", (_req, res) => {
+    res.json({ ds: khoTrang.map(({ ten, nguon, duong }) => ({ ten, nguon, duong })) });
+  });
+
   app.get("/api/tien-ich", (_req, res) => {
     const tep = path.join(import.meta.dirname, "tien-ich-quanh-du-an.json");
     if (!fs.existsSync(tep)) return res.json({ ds: [] });
@@ -3701,6 +3751,7 @@ async function startServer() {
   });
 
   app.post("/api/rescan", (_req, res) => {
+    napTrang();
     loadCache();
     const d = rebuild();
     res.json({ ok: true, topics: d.total, images: d.totalImages, knowledge: d.totalKnowledge });

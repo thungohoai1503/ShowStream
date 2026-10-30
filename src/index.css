@@ -1451,3 +1451,15 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 /* Đang nghe thì nút XANH LÁ, cùng màu với chấm báo ở màn sale — một quy ước màu
    cho cả hai màn, khỏi phải nhớ hai thứ. */
 .tv-nut.dang-nghe { background: rgba(22, 163, 74, 0.85); color: #fff; }
+
+/* Trang HTML tự dựng, chiếm nguyên khung TV. Nền trắng vì phần lớn trang tự dựng
+   là nền sáng; để trong suốt thì chữ đen nằm trên ảnh nhà, không đọc được gì. */
+.tv-trang {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}

@@ -541,3 +541,28 @@ Khác bản hai màn hai chỗ:
 
 Màn hình được giữ thức bằng Wake Lock trong lúc đang nghe, xin khoá lúc chạm nút
 nghe (trình duyệt chỉ cho xin sau một cử chỉ của người dùng).
+
+### Thẻ TRANG — chiếu một trang HTML tự dựng lên TV
+
+Thả file `.html` vào `public/trang/` (đi theo gói cài đặt) hoặc vào SSOT trên
+Google Drive (thả xong bấm **Quét lại** ở màn sale). **Tên file chính là tên để
+gọi**: `Bảng tính trả góp.html` thì sales nói *"mở bảng tính trả góp"* là nó lên
+TV, không có bảng khai báo nào ở giữa để quên cập nhật. Xem `public/trang/DOC-TRUOC.md`.
+
+Dò tên bằng **luật chữ**, không để AI chọn: đòi đủ chữ của tên trang theo đúng thứ
+tự, cho phép chữ chen giữa ("mở bảng tính trả góp lên"). Tên dài khớp trước. AI bịa
+tên file rất tự nhiên, mà thẻ trỏ vào file không có thì bấm ra khung trắng.
+
+Nhờ đi bằng luật chữ nên thẻ trang **vẫn chạy khi AI hết hạn mức** — y như thẻ bản đồ.
+
+**Chỉ nhận trang CỦA MÌNH, không nhận URL bất kỳ.** Đo thật hồi 21/10/2026:
+Facebook, YouTube dạng `watch?v=` và mọi URL Google Maps đều chặn nhúng, mà hỏng
+kiểu đó thì hỏng im lặng — khung trắng trơn trước mặt khách, không một lời báo.
+Muốn chiếu YouTube thì làm một trang trong `public/trang/`, bên trong nhúng dạng
+`youtube.com/embed/…`.
+
+Đường phục vụ `/trang/<nguồn>/<tên file>` tra trong KHO đã quét chứ không ghép
+đường dẫn từ chuỗi người gửi — ghép tay là mở cửa cho `../` leo ra ngoài, mà trang
+này nằm ngay cạnh bảng giá và hồ sơ 50 lô. Khung nhúng chạy trong `sandbox`: cho
+chạy script (không thì trang tính toán vô dụng) nhưng chặn cửa sổ bật lên và chặn
+nó tự điều hướng cả màn TV đi chỗ khác.
