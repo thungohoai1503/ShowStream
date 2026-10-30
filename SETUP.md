@@ -463,3 +463,27 @@ CHƯA CÓ: nền bản đồ chạy khi mất mạng hẳn. Cả hai lối đề
 `tiles.openfreemap.org` cho nền vector, `tile.openstreetmap.org` cho ảnh ghép.
 Muốn offline thật thì phải tải sẵn ô nền quanh Sài Gòn (50–150 MB cho bán kính
 15 km) và thêm một bước dựng.
+
+### Rổ hàng 50 lô đọc thẳng từ SSOT
+
+Máy mở `Chi tiết 50 lô đất bán/…/RH v12.xlsx` trong SSOT mỗi lần khởi động (có
+nhiều bản thì lấy số hiệu lớn nhất). Trước đây bảng này gõ tay 50 dòng vào
+`server.ts` — file trong SSOT cập nhật mà máy vẫn đọc bản cũ, không ai hay cho
+tới lúc đứng trước khách.
+
+Đọc .xlsx bằng `docXlsx()` trong `tai-lieu.ts`: .xlsx là file nén, gỡ bằng zlib
+có sẵn trong Node y như cách đã làm với .docx — không cài thêm thư viện.
+
+**HAI THƯỚC ĐO, đừng trộn.** SSOT có hai bảng và chúng đo khác nhau:
+
+| | RH v12.xlsx | 05_ThongTinCacLo.md (bảng giá) |
+|---|---|---|
+| Lô 50 — đất | 57 m² *theo GCN* | 42,92 m² *đất bán* |
+| Lô 42 — sàn | 217 m² *theo GPXD* | 250 m² *sàn sử dụng* |
+
+Không phải bảng nào sai: GCN là giấy chứng nhận, GPXD là giấy phép xây dựng, còn
+bảng giá ghi diện tích bán và sàn sử dụng. Nên mọi chỗ máy đưa con số rổ hàng ra
+đều phải kèm thước đo, và lệnh cho AI ghi rõ *"hỏi giá thì lấy bảng giá"*.
+
+Không đọc được tệp thì rổ hàng để RỖNG, máy trả lời "chưa tra được" — thà vậy
+còn hơn đọc một con số không ai bảo chứng.

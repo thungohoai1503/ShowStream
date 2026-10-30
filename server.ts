@@ -19,7 +19,7 @@ import { autocorrectSpeech } from "./autocorrect.ts";
 import { timTopicGanDung } from "./topic-name.ts";
 import { moSoChiTieu, ghiNhan, daTieu, hetTien, phaiTietKiem, loiNhac, TRAN_NGAY, CO_TRAN } from "./chi-tieu.ts";
 import { chonAnh, docChonTay, moSoDiem, TEP_CHON } from "./chon-anh.ts";
-import { quetTaiLieu, moKhoTaiLieu, type TaiLieu } from "./tai-lieu.ts";
+import { quetTaiLieu, moKhoTaiLieu, docXlsx, type TaiLieu } from "./tai-lieu.ts";
 import { docKienThucChung, TEP_KIEN_THUC } from "./kien-thuc-chung.ts";
 import { docSlogan, sloganCuaChuDe, demChu, SO_CHU_TOI_DA, TEP_SLOGAN } from "./slogan.ts";
 import { layAnhVua, moBoNhoAnh, nauTruoc, DUOI_ANH } from "./image-cache.ts";
@@ -255,59 +255,72 @@ function resolveSSOTDir(topic: Topic): string | null {
   }
   return null;
 }
-// ─── Rổ hàng: 50 lô đất (source: RH v12.xlsx) ───
-const LOT_DATA: { lot: number; model: string; landArea: number; floorArea: number }[] = [
-  { lot: 1, model: "Office 1", landArea: 67.3, floorArea: 472.53 },
-  { lot: 2, model: "Office 1", landArea: 62.9, floorArea: 396.07 },
-  { lot: 3, model: "Cosmo v2", landArea: 49, floorArea: 211 },
-  { lot: 4, model: "Fusion Gen 5 v2", landArea: 42.9, floorArea: 211.4 },
-  { lot: 5, model: "Fusion Gen 5 v2", landArea: 43.1, floorArea: 213.7 },
-  { lot: 6, model: "Fusion Gen 5 v2", landArea: 43.3, floorArea: 213.41 },
-  { lot: 7, model: "Fusion Gen 5 v2", landArea: 43.5, floorArea: 214.21 },
-  { lot: 8, model: "Fusion Gen 5 v2", landArea: 43.8, floorArea: 215.61 },
-  { lot: 9, model: "Fusion Gen 5 v2", landArea: 43.9, floorArea: 216.18 },
-  { lot: 10, model: "Fusion Gen 5 v2", landArea: 44.2, floorArea: 217.33 },
-  { lot: 11, model: "Fusion Gen 5 v2", landArea: 44.4, floorArea: 219.81 },
-  { lot: 12, model: "Fusion Gen 5 v2", landArea: 44.6, floorArea: 220.72 },
-  { lot: 13, model: "Fusion Gen 4 v4", landArea: 44.8, floorArea: 190.02 },
-  { lot: 14, model: "Cosmo Gen 2", landArea: 54.7, floorArea: 245.86 },
-  { lot: 15, model: "Opus v3", landArea: 77.5, floorArea: 349.09 },
-  { lot: 16, model: "Opus v3", landArea: 74.7, floorArea: 345.01 },
-  { lot: 17, model: "Opus v3", landArea: 71.9, floorArea: 335.23 },
-  { lot: 18, model: "Opus v3", landArea: 55.4, floorArea: 263.5 },
-  { lot: 19, model: "Cashmere", landArea: 65.9, floorArea: 294.26 },
-  { lot: 20, model: "Opus v3", landArea: 61.8, floorArea: 274.06 },
-  { lot: 21, model: "Opus v3", landArea: 57.5, floorArea: 271.63 },
-  { lot: 22, model: "Cashmere", landArea: 73.8, floorArea: 334.92 },
-  { lot: 23, model: "Cashmere", landArea: 69.6, floorArea: 313.84 },
-  { lot: 24, model: "Opus v3", landArea: 73.5, floorArea: 351.2 },
-  { lot: 25, model: "Office 2", landArea: 64.5, floorArea: 358.46 },
-  { lot: 26, model: "Office 2", landArea: 91.8, floorArea: 517 },
-  { lot: 27, model: "Fusion 2MT Gen 5", landArea: 49.2, floorArea: 246.46 },
-  { lot: 28, model: "Fusion 2MT Gen 5", landArea: 47.3, floorArea: 237.1 },
-  { lot: 29, model: "Fusion 2MT Gen 4 v4", landArea: 45.4, floorArea: 194.64 },
-  { lot: 30, model: "Fusion 2MT Gen 4 v4", landArea: 44.5, floorArea: 193.49 },
-  { lot: 31, model: "Fusion 2MT Gen 5", landArea: 44.3, floorArea: 223.16 },
-  { lot: 32, model: "Fusion 2MT Gen 4 v3", landArea: 44, floorArea: 178.62 },
-  { lot: 33, model: "Fusion 2MT Gen 4 v3", landArea: 43.8, floorArea: 176.1 },
-  { lot: 34, model: "Fusion 2MT Gen 4 v3", landArea: 43.5, floorArea: 175.36 },
-  { lot: 35, model: "Fusion 2MT Gen 5", landArea: 43.3, floorArea: 218.9 },
-  { lot: 36, model: "Fusion Gen 5 v2", landArea: 43.1, floorArea: 214.85 },
-  { lot: 37, model: "Cosmo Gen 2", landArea: 54, floorArea: 234.01 },
-  { lot: 38, model: "Cosmo", landArea: 43.8, floorArea: 176.52 },
-  { lot: 39, model: "Cosmo Gen 2", landArea: 43.8, floorArea: 217.05 },
-  { lot: 40, model: "Cosmo Gen 2", landArea: 43.8, floorArea: 217.05 },
-  { lot: 41, model: "Cosmo Gen 2", landArea: 43.8, floorArea: 217.05 },
-  { lot: 42, model: "Cosmo Gen 2", landArea: 43.8, floorArea: 217 },
-  { lot: 43, model: "Signature v2", landArea: 55.8, floorArea: 296.48 },
-  { lot: 44, model: "Signature v2", landArea: 55.8, floorArea: 296.48 },
-  { lot: 45, model: "Cosmo v2", landArea: 43.8, floorArea: 187.84 },
-  { lot: 46, model: "Cosmo Gen 2", landArea: 43.8, floorArea: 217.05 },
-  { lot: 47, model: "Cosmo v2", landArea: 43.8, floorArea: 186.18 },
-  { lot: 48, model: "Cosmo Gen 2", landArea: 43.8, floorArea: 217.05 },
-  { lot: 49, model: "Cosmo v2", landArea: 43.8, floorArea: 187.84 },
-  { lot: 50, model: "Cosmo Gen 2", landArea: 57, floorArea: 249.32 },
-];
+/**
+ * RỔ HÀNG 50 LÔ — đọc TỪ SSOT, không chép tay vào mã nguồn.
+ *
+ * Trước đây bảng này nằm thẳng trong file: 50 dòng gõ tay từ RH v12.xlsx. Chép
+ * tay thì file trong SSOT cập nhật mà máy vẫn đọc bản cũ, và không ai hay cho
+ * tới lúc đứng trước khách. Nay máy mở thẳng tệp .xlsx trong SSOT.
+ *
+ * Hai cột số mang hai NGHĨA KHÁC NHAU, ghi rõ ở chính tệp nguồn:
+ *   DT đỏ   = diện tích lô đất trên GIẤY CHỨNG NHẬN
+ *   DT sàn  = tổng diện tích sàn theo GIẤY PHÉP XÂY DỰNG
+ * Khác với bảng giá (05_ThongTinCacLo.md) ghi "diện tích đất" và "sàn sử dụng" —
+ * lô 50 là 57 m² theo giấy chứng nhận nhưng 42,92 m² ở bảng giá, lô 42 sàn 217
+ * theo giấy phép nhưng 250 ở bảng giá. Không phải sai: hai thước đo khác nhau.
+ * Nên mọi câu máy trả về đều PHẢI nói kèm thước đo, đừng để trần con số.
+ */
+interface LoDat { lot: number; model: string; landArea: number; floorArea: number }
+let LOT_DATA: LoDat[] = [];
+
+/** Tìm tệp rổ hàng mới nhất trong SSOT: RH v12.xlsx, RH v13.xlsx… lấy số lớn nhất. */
+function timTepRoHang(): string | null {
+  if (!SSOT_DIR) return null;
+  const ds: { p: string; v: number }[] = [];
+  const quet = (d: string, sau: number) => {
+    if (sau > 2) return;
+    let muc: fs.Dirent[];
+    try { muc = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of muc) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) quet(p, sau + 1);
+      else {
+        const m = e.name.match(/^RH\s*v(\d+)\.xlsx$/i);
+        if (m) ds.push({ p, v: Number(m[1]) });
+      }
+    }
+  };
+  const thuMucLo = path.join(SSOT_DIR, "Chi tiết 50 lô đất bán");
+  quet(fs.existsSync(thuMucLo) ? thuMucLo : SSOT_DIR, 0);
+  ds.sort((a, b) => b.v - a.v);
+  return ds[0]?.p ?? null;
+}
+
+/**
+ * Nạp rổ hàng. Không có tệp thì để RỖNG chứ không dựng số thay thế: thà máy nói
+ * "chưa tra được" còn hơn đọc một con số không ai bảo chứng.
+ */
+function napRoHang(): void {
+  const tep = timTepRoHang();
+  if (!tep) {
+    LOT_DATA = [];
+    console.warn("⚠️  Không thấy tệp rổ hàng (RH v*.xlsx) trong SSOT — câu hỏi về lô đất sẽ không có dữ kiện tra");
+    return;
+  }
+  const bang = docXlsx(tep);
+  const ds: LoDat[] = [];
+  for (const h of bang) {
+    const lot = Number(h[0]);
+    // Bỏ mọi dòng tiêu đề và dòng trống: chỉ nhận mã lô là số trong khoảng 1-99
+    if (!Number.isInteger(lot) || lot < 1 || lot > 99) continue;
+    const model = (h[1] || "").trim();
+    const landArea = Number(h[2]), floorArea = Number(h[3]);
+    if (!model || !Number.isFinite(landArea)) continue;
+    ds.push({ lot, model, landArea, floorArea: Number.isFinite(floorArea) ? floorArea : 0 });
+  }
+  LOT_DATA = ds;
+  console.log(`🏠  Rổ hàng: ${ds.length} lô — đọc từ ${path.basename(tep)} trong SSOT`);
+}
 
 // Normalize lot model names to match SSOT brand names
 function lotModelToBrand(model: string): string {
@@ -323,11 +336,18 @@ function lotModelToBrand(model: string): string {
   return model;
 }
 
+/**
+ * Rổ hàng đưa vào lệnh cho AI. Ghi rõ THƯỚC ĐO ngay dòng đầu: không ghi thì AI
+ * lắp số của rổ hàng vào câu hỏi về giá, mà hai bảng trong SSOT đo hai kiểu.
+ */
 function getLotInfo(): string {
+  if (!LOT_DATA.length) return "(chưa đọc được rổ hàng từ SSOT)";
   const lines = LOT_DATA.map(l =>
-    `Lô ${l.lot}: ${l.model} (${lotModelToBrand(l.model)}) — DT đất: ${l.landArea}m², DT sàn: ${l.floorArea}m²`
+    `Lô ${l.lot}: ${l.model} (${lotModelToBrand(l.model)}) — đất ${l.landArea}m² theo GCN, sàn ${l.floorArea}m² theo GPXD`
   );
-  return lines.join("\n");
+  return "Số liệu dưới đây theo GIẤY CHỨNG NHẬN và GIẤY PHÉP XÂY DỰNG. Bảng giá ghi\n"
+    + "diện tích đất bán và sàn sử dụng, có thể khác — hỏi giá thì lấy bảng giá.\n"
+    + lines.join("\n");
 }
 
 const CACHE_FILE = path.join(import.meta.dirname, "topics-cache.json");
@@ -1782,9 +1802,24 @@ function lookupLotFact(text: string): string | null {
   const m = text.match(/lô\s*(?:số\s*)?(\d+)/i);
   if (m) {
     const lot = LOT_DATA.find(l => l.lot === parseInt(m[1]));
-    if (!lot) return `Không có lô số ${m[1]} trong rổ hàng (dự án chỉ có lô 1-50).`;
-    return `Lô ${lot.lot}: ${lot.model}, đất ${lot.landArea}m², sàn ${lot.floorArea}m².`;
+    if (!lot) {
+      // Rổ hàng rỗng (không đọc được tệp SSOT) thì ĐỪNG nói "không có lô này"
+      if (!LOT_DATA.length) return null;
+      return `Không có lô số ${m[1]} trong rổ hàng (dự án chỉ có lô 1-50).`;
+    }
+    /**
+     * Nói kèm THƯỚC ĐO, không để con số trần.
+     *
+     * Bảng giá trong SSOT ghi lô 50 đất 42,92 m² còn rổ hàng ghi 57 m²; lô 42
+     * sàn 250 m² ở bảng giá còn 217 m² ở rổ hàng. Hai thước đo khác nhau — một
+     * bên theo giấy tờ, một bên là diện tích bán và sàn sử dụng. Ghi trần con số
+     * thì máy lắp lẫn hai nguồn rồi đọc cho khách một con số không thuộc về đâu.
+     */
+    return `Lô ${lot.lot}: ${lot.model}, đất ${lot.landArea} m² theo giấy chứng nhận, `
+      + `sàn ${lot.floorArea} m² theo giấy phép xây dựng. `
+      + `(Bảng giá có thể ghi diện tích đất bán và sàn sử dụng khác con số này — nếu khách hỏi giá thì lấy theo bảng giá.)`;
   }
+  if (!LOT_DATA.length) return null;
   const counts: Record<string, number> = {};
   for (const l of LOT_DATA) {
     const b = lotModelToBrand(l.model);
@@ -2835,6 +2870,7 @@ async function startServer() {
   // Nạp tài liệu bán hàng TRƯỚC rebuild: buildCatalog() đọc chúng để dựng prompt,
   // nạp sau thì lượt hỏi đầu tiên không có gì để gợi ý cho sales.
   if (SSOT_DIR) {
+    napRoHang();
     taiLieuBanHang = await quetTaiLieu(SSOT_DIR, pdfParse);
     const kt = taiLieuBanHang.reduce((s, d) => s + d.chu.length, 0);
     console.log(`📄  Tài liệu bán hàng: ${taiLieuBanHang.length} file, ${kt.toLocaleString()} ký tự`);

@@ -51,6 +51,88 @@ export function docDocx(tuyetDoi: string): string {
   return "";
 }
 
+/**
+ * Lấy một tệp con trong gói nén (.docx, .xlsx đều là zip).
+ *
+ * Tách ra từ docDocx để .xlsx dùng chung: cùng một thủ thuật đọc mục lục zip
+ * bằng zlib có sẵn trong Node, không phải cài thư viện đọc Office.
+ */
+function layTepTrongZip(tuyetDoi: string, ten: string): string {
+  try {
+    const b = fs.readFileSync(tuyetDoi);
+    const dauMuc = Buffer.from("PK\x03\x04");
+    let i = 0;
+    while ((i = b.indexOf(dauMuc, i)) >= 0) {
+      const nlen = b.readUInt16LE(i + 26), elen = b.readUInt16LE(i + 28);
+      const tenTrong = b.slice(i + 30, i + 30 + nlen).toString();
+      const dau = i + 30 + nlen + elen;
+      const nen = b.readUInt32LE(i + 18);
+      const cachNen = b.readUInt16LE(i + 8);
+      if (tenTrong === ten) {
+        const tho = b.slice(dau, dau + nen);
+        return (cachNen === 8 ? zlib.inflateRawSync(tho) : tho).toString("utf8");
+      }
+      i = dau + nen;
+    }
+  } catch { /* file hỏng thì coi như không có */ }
+  return "";
+}
+
+/**
+ * Đọc TRANG ĐẦU của một .xlsx thành bảng chữ.
+ *
+ * Vì sao tự đọc thay vì cài thư viện: rổ hàng 50 lô nằm trong SSOT dưới dạng
+ * RH v12.xlsx, mà số liệu phải LẤY TỪ SSOT chứ không chép tay vào mã nguồn —
+ * chép tay thì file cập nhật mà máy vẫn đọc bản cũ, không ai hay. Dự án đã có
+ * sẵn cách đọc .docx bằng zlib, .xlsx cũng là zip nên đi chung đường.
+ *
+ * Giới hạn đã biết: chỉ đọc trang đầu, chỉ lấy chữ và số đã tính sẵn. Không đọc
+ * công thức chưa tính, không đọc định dạng. Đủ cho một bảng danh sách.
+ */
+export function docXlsx(tuyetDoi: string): string[][] {
+  const sheet = layTepTrongZip(tuyetDoi, "xl/worksheets/sheet1.xml");
+  if (!sheet) return [];
+
+  // Ô kiểu chuỗi chỉ chứa SỐ THỨ TỰ trỏ vào bảng chuỗi dùng chung
+  const kho = layTepTrongZip(tuyetDoi, "xl/sharedStrings.xml");
+  const chuoi: string[] = [];
+  for (const m of kho.matchAll(/<si>([\s\S]*?)<\/si>/g)) {
+    const chu = [...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join("");
+    chuoi.push(goXml(chu));
+  }
+
+  const bang: string[][] = [];
+  for (const hang of sheet.matchAll(/<row[^>]*r="(\d+)"[^>]*>([\s\S]*?)<\/row>/g)) {
+    const dong: string[] = [];
+    for (const o of hang[2].matchAll(/<c([^>]*)>([\s\S]*?)<\/c>/g)) {
+      const cot = chiSoCot(o[1].match(/r="([A-Z]+)\d+"/)?.[1] || "A");
+      const kieu = o[1].match(/t="([^"]+)"/)?.[1];
+      let giaTri = "";
+      if (kieu === "inlineStr") {
+        giaTri = goXml([...o[2].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(x => x[1]).join(""));
+      } else {
+        const v = o[2].match(/<v>([\s\S]*?)<\/v>/)?.[1] ?? "";
+        giaTri = kieu === "s" ? (chuoi[Number(v)] ?? "") : goXml(v);
+      }
+      while (dong.length < cot) dong.push("");   // ô trống bị bỏ hẳn khỏi XML
+      dong[cot] = giaTri.trim();
+    }
+    bang.push(dong);
+  }
+  return bang;
+}
+
+const goXml = (s: string) => s
+  .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+  .replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+
+/** "A" → 0, "B" → 1, "AA" → 26. Cột trong .xlsx đánh bằng chữ cái. */
+function chiSoCot(chu: string): number {
+  let n = 0;
+  for (const c of chu) n = n * 26 + (c.charCodeAt(0) - 64);
+  return n - 1;
+}
+
 /** Trích chữ từ .pdf. `docPdf` truyền vào từ ngoài để module này không phụ thuộc pdf-parse. */
 export async function docPdf(tuyetDoi: string, boDoc: (b: Buffer) => Promise<{ text: string }>): Promise<string> {
   try {
