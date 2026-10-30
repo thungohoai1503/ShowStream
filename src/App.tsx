@@ -900,6 +900,21 @@ export default function App() {
     const khoa = `${TIEN_TO_THE}ban-do:${the.ten}`;
     setTheTrongLuoi(cu => ({ ...cu, [khoa]: the }));
     setBang(cu => themNhom(cu, `${the.tuDuAn} → ${the.ten.split(",")[0]}`, [khoa]));
+
+    /**
+     * BẢN ĐỒ TỰ LÊN TV, không chờ sales bấm số.
+     *
+     * Trước đây thẻ bản đồ chỉ vào lưới rồi nằm đó. Thẻ chữ và màn số thì tự
+     * lên, riêng bản đồ phải bấm — hai loại thẻ hai cách cư xử, mà không chỗ
+     * nào nói ra. Thử "từ đại học Bách Khoa đến dự án bao xa": máy tra đúng
+     * 8,9 km với 286 điểm vẽ tuyến, mà TV đứng im, trông y như hỏng.
+     *
+     * Dọn sạch mấy lớp phủ khác trước: TV chỉ có một màn, chữ đè lên bản đồ là
+     * khách thấy một mớ. Màn số cho câu khoảng cách cũng không cần nữa — tiêu
+     * đề bản đồ đã ghi sẵn số km.
+     */
+    setChuTv(null); setDataTv(null); setMan3D(null); setKq3D(null);
+    setManBanDo(the);
   }, [latestAnalysis, khongLai]);
 
   /**

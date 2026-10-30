@@ -3351,7 +3351,7 @@ async function startServer() {
               // Hết ngân sách và AI lỗi là hai chuyện khác nhau — sales cần biết
               // đúng cái nào để xử: một cái chờ mai, một cái hỏi lại ngay.
               ghiChu: theKhiLoi
-                ? "AI không trả lời được, nhưng vẫn tra được đường đi — bấm thẻ bản đồ"
+                ? `AI không trả lời được, nhưng đường đi tra được — bản đồ đã lên TV (${theKhiLoi.km} km)`
                 : (loiNhac() || "AI không trả lời được — giữ nguyên màn hình, thử hỏi lại") }));
             addToMemory(ws, questionText, ctx || "");
             return;
@@ -3479,16 +3479,17 @@ async function startServer() {
             // Lọc lại ngay trước khi gửi, KHÔNG chỉ lúc máy vừa trả lời: đáp án
             // lấy từ bộ nhớ đệm là bản lưu hồi chưa có luật "số phải có trong câu".
             /**
-             * Câu hỏi khoảng cách LUÔN ra màn DATA, dù không chạm HOI_SO_LIEU.
+             * TRA RA ĐƯỜNG ĐI thì KHÔNG gửi màn số — bản đồ tự lên và chiếm màn,
+             * mà tiêu đề bản đồ đã ghi sẵn số km. Gửi cả hai thì màn số dựng lên
+             * rồi bị bản đồ đè ngay, phí một nhịp nhấp nháy trước mặt khách.
              *
-             * "từ đây tới Aeon Bình Tân thì không xa" không có chữ "bao xa" nên
-             * trước đây không dựng màn số — con số đi lên TV dưới dạng một dải
-             * chữ nằm xoay dọc. Cùng một loại câu hỏi mà hai kiểu hiển thị, tuỳ
-             * máy nghĩ ra. Nay dòng "Khoảng cách" do chotQuangDuong dựng sẵn từ
-             * số ĐO ĐƯỢC, nên nó đứng trước mọi số liệu máy tự khai.
+             * Câu hỏi số mà KHÔNG ra đường đi (giá, diện tích) thì vẫn như cũ:
+             * chốt chặn nằm ở HOI_SO_LIEU chứ không nằm ở lệnh, vì đã ghi rõ
+             * trong lệnh mà máy vẫn trả số cho câu "cho tôi xem mẫu Cosmo Gen 2".
              */
-            soLieu: duong.soLieu ?? (!smart.outOfScope && HOI_SO_LIEU.test(questionText)
-              ? locSoLieu(smart.soLieu, duong.cau || "") : undefined),
+            soLieu: theDuong ? undefined
+              : (!smart.outOfScope && HOI_SO_LIEU.test(questionText)
+                ? locSoLieu(smart.soLieu, duong.cau || "") : undefined),
             /**
              * THẺ BẢN ĐỒ — khách hỏi dự án cách một nơi ngoài dự án bao xa.
              *
