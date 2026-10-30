@@ -1119,6 +1119,19 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+/* Nhãn chủ đề của màn DATA: in MỜ, nhỏ, nằm trên vạch trên cùng. Mờ là cố ý —
+   nó chỉ để khách biết con số đang nói về cái gì, không tranh chỗ với con số. */
+.tv-data-chu-de {
+  margin-bottom: 1.4cqh;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 2.2cqw;
+  font-weight: 300;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.34);
+  text-align: center;
+  text-wrap: balance;
+}
 .tv-data-so {
   margin-top: 0.8cqh;
   font-family: "Inter", system-ui, sans-serif;

@@ -1793,6 +1793,30 @@ function lookupLotFact(text: string): string | null {
   return `Rổ hàng ${LOT_DATA.length} lô: ${Object.entries(counts).map(([b, c]) => `${b} ${c} lô`).join(", ")}.`;
 }
 
+/**
+ * NHÃN CHỦ ĐỀ in mờ trên đầu màn DATA.
+ *
+ * Màn DATA trước đây chỉ có nhãn và số, không nói đang nói về CÁI GÌ. Khách hỏi
+ * giá lô 50, liếc lên TV thấy "GIÁ CHƯA NỘI THẤT · 11,47 tỷ" — đúng số, nhưng
+ * nếu họ vừa hỏi hai lô liền nhau thì không biết con số này của lô nào.
+ *
+ * Tiêu đề chủ đề thường của TV bị ẩn lúc màn chữ lên, và ẩn là ĐÚNG: nó là tên
+ * chủ đề của mấy tấm ẢNH cũ ("Cosmo Gen 2 · Tầng 1 · phòng khách"), không phải
+ * của câu đang trả lời. Nhãn này khác — nó dựng từ chính CÂU HỎI.
+ *
+ * Hỏi đích danh một lô thì ghi số lô kèm mẫu nhà: khách hỏi "căn 50", máy ghi
+ * "Lô 50 · Cosmo Gen 2" — trả lời luôn câu hỏi ngầm "căn đó là mẫu nào".
+ */
+function nhanManSo(cauHoi: string, chuDe: string, linhVuc: string): string | undefined {
+  // Chặn đuôi để khỏi ăn nhầm "căn 4 phòng ngủ", "lô 5 tầng"
+  const m = cauHoi.match(/(?:lô|căn|nhà)\s*(?:số\s*)?(\d{1,2})(?!\s*(?:phòng|tầng|lầu|m|tỷ|triệu))/i);
+  if (m) {
+    const lo = LOT_DATA.find(l => l.lot === parseInt(m[1]));
+    if (lo) return `Lô ${lo.lot} · ${lotModelToBrand(lo.model)}`;
+  }
+  return chuDe || linhVuc || undefined;
+}
+
 // Câu trả lời hiện trên TV 75 inch — khách chỉ liếc qua, sales nói chi tiết bằng miệng
 const ANSWER_MAX_WORDS = 20;
 
@@ -3489,6 +3513,8 @@ async function startServer() {
              * chốt chặn nằm ở HOI_SO_LIEU chứ không nằm ở lệnh, vì đã ghi rõ
              * trong lệnh mà máy vẫn trả số cho câu "cho tôi xem mẫu Cosmo Gen 2".
              */
+            /** Nhãn in mờ trên đầu màn DATA — xem nhanManSo(). */
+            nhanSo: nhanManSo(questionText, finalTopic, smart.linhVuc || linhVucTuCau(questionText)),
             soLieu: theDuong ? undefined
               : (!smart.outOfScope && HOI_SO_LIEU.test(questionText)
                 ? locSoLieu(smart.soLieu, duong.cau || "") : undefined),

@@ -263,6 +263,7 @@ export function useDeepgram() {
               chuLenTv: msg.chuLenTv || undefined,
               duyetTruoc: msg.duyetTruoc || undefined,
               soLieu: Array.isArray(msg.soLieu) && msg.soLieu.length ? msg.soLieu : undefined,
+              nhanSo: msg.nhanSo || undefined,
               the: msg.the?.loai === "ban-do" ? msg.the : undefined,
               linhVuc: msg.linhVuc || undefined,
               at: Date.now(),

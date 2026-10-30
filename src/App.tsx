@@ -393,6 +393,7 @@ export default function App() {
     const len = !a.outOfScope && !!a.answer && (so ? true : !!a.chuLenTv);
     setChuTv(len && !a.duyetTruoc ? a.answer! : null);
     setDataTv(len && !a.duyetTruoc ? so : null);
+    setNhanSo(len && !a.duyetTruoc ? (a.nhanSo ?? null) : null);
 
     /**
      * Câu hỏi mới thì GỠ LUÔN bản đồ và mô hình 3D, y như gỡ chữ.
@@ -446,7 +447,8 @@ export default function App() {
      */
     const tenChuDe = a.linhVuc || "Trả lời";
     const khoaChu = `${TIEN_TO_THE}chu:${a.at}`;
-    const theChu: TheChu = { loai: "chu", chu: a.answer!, soLieu: so ?? undefined, tenChuDe };
+    const theChu: TheChu = { loai: "chu", chu: a.answer!, soLieu: so ?? undefined, tenChuDe,
+                             nhanSo: a.nhanSo };
     setTheTrongLuoi(cu => ({ ...cu, [khoaChu]: theChu }));
     setBang(cu => themNhom(cu, tenChuDe, [khoaChu]));
   }, [latestAnalysis, khongLai]);
@@ -811,6 +813,8 @@ export default function App() {
    * đường thì có lúc TV hiện số của câu trước dưới câu trả lời của câu sau.
    */
   const [dataTv, setDataTv] = useState<SoLieu[] | null>(null);
+  /** Nhãn in mờ trên đầu màn DATA: "Lô 50 · Cosmo Gen 2". Máy dựng từ câu hỏi. */
+  const [nhanSo, setNhanSo] = useState<string | null>(null);
   /**
    * Bản mới nhất của hai thứ phím T cần đọc.
    *
@@ -883,7 +887,7 @@ export default function App() {
    * không phải ý của sales.
    */
   const veVoiAnh = useCallback(() => {
-    if (chuTvRef.current) { setChuTv(null); setDataTv(null); }
+    if (chuTvRef.current) { setChuTv(null); setDataTv(null); setNhanSo(null); }
     if (manBanDoRef.current) setManBanDo(null);
     if (man3DRef.current) { setMan3D(null); setKq3D(null); }
   }, []);
@@ -992,6 +996,7 @@ export default function App() {
       slideIdx,
       chuTv,
       dataTv,
+      nhanSo,
       man3D,
       manBanDo,
       phanTich: latestAnalysis ?? null,
@@ -1008,7 +1013,7 @@ export default function App() {
       loiNoi: dg.transcript.slice(-40),
       cacPhanTich: dg.analyses.slice(0, 8),
     });
-  }, [khongLai, bang, slideIdx, chuTv, dataTv, man3D, manBanDo, latestAnalysis, activeTopic, dg.analyzing, dg.transcript, dg.analyses]);
+  }, [khongLai, bang, slideIdx, chuTv, dataTv, nhanSo, man3D, manBanDo, latestAnalysis, activeTopic, dg.analyzing, dg.transcript, dg.analyses]);
 
   /**
    * MÀN CHIẾU nhận và vẽ lại. Mở sau thì xin một lần cho khỏi phải chờ câu kế tiếp.
@@ -1043,6 +1048,7 @@ export default function App() {
         setPhanTichNhan(m.phanTich || null);
         setChuTv(m.chuTv ?? null);
         setDataTv(Array.isArray(m.dataTv) && m.dataTv.length ? m.dataTv : null);
+        setNhanSo(typeof m.nhanSo === "string" ? m.nhanSo : null);
         setMan3D(m.man3D ?? null);
         setManBanDo(m.manBanDo ?? null);
         if (vaiTro === "admin") {
@@ -1201,13 +1207,14 @@ export default function App() {
    */
   const hienThe = useCallback((the: TheLuoi) => {
     // Dọn sạch trước: TV chỉ có một màn, hai lớp phủ chồng nhau là khách thấy mớ
-    setChuTv(null); setDataTv(null); setMan3D(null); setManBanDo(null);
+    setChuTv(null); setDataTv(null); setNhanSo(null); setMan3D(null); setManBanDo(null);
     if (the.loai === "ban-do") {
       setManBanDo(the);
       showToast(`🗺 ${the.tuDuAn} → ${the.ten.split(",")[0]} · ${String(the.km).replace(".", ",")} km`);
     } else {
       setChuTv(the.chu);
       setDataTv(the.soLieu?.length ? the.soLieu : null);
+      setNhanSo(the.nhanSo ?? null);
       showToast(the.soLieu?.length ? "📊 Số liệu lên TV" : "📺 Chữ lên TV");
     }
   }, [showToast]);
@@ -1765,6 +1772,13 @@ export default function App() {
                * nói bằng miệng; câu trả lời đủ vẫn nằm ở màn sale để sales đọc.
                */
               <>
+                {/* Nhãn chủ đề in MỜ trên đầu bảng số.
+                    Màn DATA trước đây chỉ có nhãn và số: khách hỏi giá hai lô
+                    liền nhau rồi liếc lên thì không biết con số đang nói về lô
+                    nào. Nhãn này dựng từ chính CÂU HỎI (xem nhanManSo ở server),
+                    nên nó không dính gì tới tên chủ đề của mấy tấm ảnh cũ —
+                    đúng cái cớ khiến tiêu đề thường của TV phải ẩn lúc này. */}
+                {nhanSo && <div className="tv-data-chu-de">{nhanSo}</div>}
                 <span className="tv-chu-gach" />
                 <div className="tv-data">
                   {dataTv.map((d, i) => (

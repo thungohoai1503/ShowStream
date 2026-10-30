@@ -72,6 +72,8 @@ export interface TheChu {
   chu: string;
   /** Có số liệu thì TV dựng màn DATA thay cho màn chữ */
   soLieu?: SoLieu[];
+  /** Nhãn in mờ trên đầu màn DATA: "Lô 50 · Cosmo Gen 2" */
+  nhanSo?: string;
   /** Chủ đề mà câu hỏi thuộc về, để ghi tên hàng trong lưới */
   tenChuDe: string;
 }
@@ -104,6 +106,8 @@ export interface Analysis {
   duyetTruoc?: boolean;
   /** Con số đã tách nhãn/giá trị → TV dựng màn DATA thay cho màn chữ */
   soLieu?: SoLieu[];
+  /** Nhãn in mờ trên đầu màn DATA — máy dựng từ chính câu hỏi, xem nhanManSo() */
+  nhanSo?: string;
   /** Thẻ bản đồ đường đi tới một nơi ngoài dự án */
   the?: TheBanDo;
   /** Lĩnh vực của câu hỏi ("Pháp lý", "Giá & thanh toán"…) — tên hàng cho thẻ chữ */
