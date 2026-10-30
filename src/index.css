@@ -1031,47 +1031,6 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   background: rgba(255, 255, 255, 0.34);
 }
 
-/**
- * BA GẠCH ĐẦU DÒNG — cỡ chữ bằng SLOGAN (3.72cqw), không to hơn.
- *
- * Bản đầu để 6.2cqw cho "nổi", nhưng trên màn dựng đứng thì một câu chữ to
- * chiếm gần nửa màn mà vẫn chỉ nói được một ý. Bằng cỡ slogan thì ba ý cùng nằm
- * gọn, và hai khối chữ duy nhất trên TV cùng một cỡ nên nhìn là một thể.
- */
-.tv-chu-ds {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2.6cqh;
-  width: 100%;
-  max-width: 78cqw;
-}
-.tv-chu-dong {
-  position: relative;
-  padding-left: 3.4cqw;
-  font-family: "Inter", system-ui, sans-serif;
-  font-size: 3.72cqw;
-  font-weight: 300;
-  line-height: 1.5;
-  /* Sáng hơn slogan (70%) vì đây là nội dung chính của màn lúc này, còn slogan
-     là câu phụ ở đáy. */
-  color: rgba(255, 255, 255, 0.9);
-  text-wrap: balance;
-  text-shadow: 0 0.1cqw 0.5cqw rgba(0, 0, 0, 0.5);
-}
-/* Dấu đầu dòng vẽ bằng CSS: ký tự "•" của Inter to và nặng hơn mức cần, lạc
-   tông với nét chữ mảnh của cả màn. */
-.tv-chu-dong::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 2.5cqh;
-  width: 1.9cqw;
-  height: 0.16cqh;
-  background: rgba(255, 255, 255, 0.45);
-}
 /* SỐ: to gấp 1,5 lần chữ và đậm thật (Inter 700 nhúng ở đầu file).
    line-height 1 để dòng có số không bị giãn cao hơn mấy dòng kia. */
 .tv-chu-so {

@@ -3478,12 +3478,11 @@ async function startServer() {
             // Lĩnh vực → tên hàng của thẻ chữ trong lưới 9 ô
             linhVuc: smart.linhVuc || linhVucTuCau(questionText),
             /**
-             * Không có ảnh nhưng CÓ câu trả lời → đưa chữ lên TV.
+             * Máy ĐỊNH đưa chữ lên TV — nhưng TV không nhận chữ nữa.
              *
-             * Hỏi pháp lý, chính sách bán hàng, phí quản lý thì kho không có ảnh
-             * nào để chiếu, mà dữ liệu thì có sẵn trong tài liệu. Trước đây TV
-             * đứng nguyên ở tấm ảnh của câu trước — khách nghe một đằng nhìn một
-             * nẻo. Nay chữ lên thẳng màn hình.
+             * Giữ lại vì màn sale và màn admin vẫn đọc: nó cho biết câu này
+             * không ra được tấm ảnh nào. Còn trên TV thì mấy câu không có số là
+             * thứ SALES NÓI thì hơn — xem chú thích ở chỗ đặt chuTv trong App.tsx.
              */
             chuLenTv: answerOnly && !smart.outOfScope && !!duong.cau?.trim(),
             /**

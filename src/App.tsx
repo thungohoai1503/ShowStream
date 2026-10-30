@@ -130,59 +130,6 @@ const laThe = (s: string) => s.startsWith(TIEN_TO_THE);
 /** Tối đa ba gạch đầu dòng trên màn chữ — quá ba là khách không đọc hết. */
 const TOI_DA_DONG_TV = 3;
 
-/**
- * Tách câu trả lời thành các gạch đầu dòng.
- *
- * Cắt ở dấu chấm phẩy, gạch ngang dài và dấu chấm giữa câu — máy vốn trả lời
- * bằng MỘT câu ngắn, mà câu đó thường đã có sẵn mấy vế ngăn bằng chấm phẩy.
- *
- * Lấy thẳng từ câu trả lời chứ KHÔNG hỏi AI một danh sách riêng: sales kiểm câu
- * trả lời ở màn mình rồi mới nói ra, hai bản chữ khác nhau là lớp lọc người mất
- * tác dụng — chữ trên TV lúc đó không ai đọc qua.
- */
-function tachDongTv(cau: string): string[] {
-  const don = (ds: string[]) => ds.map(d => d.trim().replace(/[.;,]+$/, "").trim()).filter(Boolean);
-
-  let ds = don(cau.split(/\s*[;–—]\s*|\.\s+/));
-
-  /**
-   * Không có dấu ngăn mạnh mà câu lại dài → cắt tiếp ở DẤU PHẨY.
-   *
-   * Máy hay trả lời kiểu liệt kê bằng phẩy: "Sổ hồng riêng từng căn, sở hữu vĩnh
-   * viễn, có sẵn giấy phép xây dựng, công chứng sang tên ngay" — chỉ cắt ở chấm
-   * phẩy thì cả câu dồn vào MỘT gạch đầu dòng dài thượt, đúng thứ kiểu ba gạch
-   * đầu dòng sinh ra để tránh. Chỉ cắt khi câu dài, vì câu ngắn có phẩy thì tách
-   * ra thành mấy mẩu cụt lủn còn khó đọc hơn.
-   */
-  if (ds.length === 1 && ds[0].length > 40) ds = don(ds[0].split(/,\s*/));
-
-  /**
-   * Dư thì GỘP vào dòng cuối, không cắt bỏ.
-   *
-   * Bản đầu dùng slice(0,3) — tức là lẳng lặng vứt phần sau của câu trả lời,
-   * trong khi sales ở màn bên vẫn đọc đủ cả câu. Khách đọc thiếu một vế mà
-   * không ai biết là đang thiếu, đó mới là kiểu hỏng khó phát hiện nhất.
-   */
-  if (ds.length > TOI_DA_DONG_TV) {
-    ds = [...ds.slice(0, TOI_DA_DONG_TV - 1), ds.slice(TOI_DA_DONG_TV - 1).join(", ")];
-  }
-  return ds;
-}
-
-/**
- * Tô đậm và phóng to phần SỐ trong một dòng.
- *
- * Bắt cả dấu phần trăm liền sau: tách "30" khỏi "%" thì nhìn gãy. Đơn vị bằng
- * chữ ("đồng", "tháng", "m²") thì để cỡ thường — số mới là thứ cần đập vào mắt.
- */
-const MAU_SO = /(\d+(?:[.,]\d+)*\s*%?)/g;
-function toSo(dong: string) {
-  // split với nhóm bắt → phần tử lẻ chính là phần khớp, khỏi phải thử lại regex
-  return dong.split(MAU_SO).map((p, i) =>
-    i % 2 === 1 ? <span key={i} className="tv-chu-so">{p}</span> : p
-  );
-}
-
 function laPhimCuaUngDung(k: string): boolean {
   return /^[0-9]$/.test(k)
     || k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown"
@@ -385,12 +332,20 @@ export default function App() {
     if (!a) return;
     const so = a.soLieu?.length ? a.soLieu : null;
     /**
-     * CÓ SỐ LIỆU thì màn data lên kể cả khi máy có ảnh: khách hỏi "lô 50 bao
-     * nhiêu tiền" thì con số là câu trả lời, tấm ảnh mẫu nhà lùi về làm nền
-     * (vẫn nằm sau lớp phủ, bấm T là gỡ ra xem).
-     * KHÔNG có số liệu thì giữ nếp cũ — chỉ đưa chữ lên khi không có ảnh nào.
+     * CHỈ CON SỐ MỚI LÊN TV. Câu chữ thì không, dù máy có trả lời hay tới đâu.
+     *
+     * Trước đây câu nào không ra ảnh thì chữ tự lên màn 75 inch. Nhưng mấy câu
+     * đó — pháp lý, chính sách, mô tả căn nhà — là thứ SALES NÓI thì hơn: người
+     * bán nói có nhấn nhá, có nhìn mặt khách mà thêm bớt, còn một khối chữ trên
+     * TV thì khách cắm mặt đọc và sales đứng chờ.
+     *
+     * Con số thì ngược lại: "11,47 tỷ" đọc từ xa chính xác hơn nghe, và nghe xong
+     * khách cũng muốn nhìn lại cho chắc. Nên TV giữ đúng bốn thứ: ảnh, bản đồ,
+     * mô hình 3D, và màn số liệu.
+     *
+     * Câu trả lời đủ vẫn nằm ở MÀN SALE để sales đọc trước khi nói.
      */
-    const len = !a.outOfScope && !!a.answer && (so ? true : !!a.chuLenTv);
+    const len = !a.outOfScope && !!a.answer && !!so;
     setChuTv(len && !a.duyetTruoc ? a.answer! : null);
     setDataTv(len && !a.duyetTruoc ? so : null);
     setNhanSo(len && !a.duyetTruoc ? (a.nhanSo ?? null) : null);
@@ -1211,11 +1166,18 @@ export default function App() {
     if (the.loai === "ban-do") {
       setManBanDo(the);
       showToast(`🗺 ${the.tuDuAn} → ${the.ten.split(",")[0]} · ${String(the.km).replace(".", ",")} km`);
-    } else {
+    } else if (the.soLieu?.length) {
       setChuTv(the.chu);
-      setDataTv(the.soLieu?.length ? the.soLieu : null);
+      setDataTv(the.soLieu);
       setNhanSo(the.nhanSo ?? null);
-      showToast(the.soLieu?.length ? "📊 Số liệu lên TV" : "📺 Chữ lên TV");
+      showToast("📊 Số liệu lên TV");
+    } else {
+      /**
+       * Thẻ chữ KHÔNG có số thì không lên TV được — nó chỉ còn là chỗ để sales
+       * đọc lại câu máy đã trả lời. Nói thẳng ra, đừng im lặng: bấm một thẻ mà
+       * màn hình không đổi gì thì sales tưởng máy treo.
+       */
+      showToast("📖 Câu này để bạn nói — TV chỉ nhận con số");
     }
   }, [showToast]);
 
@@ -1357,11 +1319,11 @@ export default function App() {
       }
       if (e.key === "t" || e.key === "T") {
         e.preventDefault();
-        if (chuTvRef.current) { setChuTv(null); setDataTv(null); showToast("⬅ Đã gỡ chữ khỏi TV"); return; }
+        if (chuTvRef.current) { setChuTv(null); setDataTv(null); setNhanSo(null); showToast("⬅ Đã gỡ số liệu khỏi TV"); return; }
         const a = phanTichRef.current;
         const so = a?.soLieu?.length ? a.soLieu : null;
-        if (!a?.answer || a.outOfScope || (!a.chuLenTv && !so)) {
-          showToast("Câu này không có chữ để đưa lên TV"); return;
+        if (!a?.answer || a.outOfScope || !so) {
+          showToast("Câu này không có số liệu — TV chỉ nhận con số, phần còn lại bạn nói"); return;
         }
         setChuTv(a.answer);
         setDataTv(so);
@@ -1756,52 +1718,31 @@ export default function App() {
         {/* Tên dự án của MÔ HÌNH — bắt buộc, vì nó là dự án khác Ny'ah Phú Định */}
         {man3D && co3D.ten && <div className="tv-3d-nhan">{co3D.ten}</div>}
 
-        {chuTv && (
+        {/**
+         * MÀN SỐ LIỆU — thứ DUY NHẤT bằng chữ mà TV được phép hiện.
+         *
+         * Con số nằm lẫn trong câu thì khách phải tự lọc: "giá 8,981 tỷ, sàn
+         * 250 m2, sáu tầng" đọc từ xa trên màn 75 inch chỉ là một dải chữ. Tách
+         * nhãn ra khỏi số, số cỡ lớn, mỗi dòng một chỉ tiêu.
+         *
+         * KHÔNG kèm câu trả lời đủ ở dưới, và cũng KHÔNG còn màn chữ thuần: mấy
+         * câu không có số là thứ sales nói thì hơn — xem chú thích ở chỗ đặt
+         * chuTv. Câu trả lời đủ nằm ở màn sale.
+         */}
+        {dataTv && (
           <div className="tv-chu" role="status">
-            {dataTv ? (
-              /**
-               * MÀN DATA — câu trả lời có con số.
-               *
-               * Con số nằm lẫn trong câu thì khách phải tự lọc: "giá 8,981 tỷ,
-               * sàn 250 m2, sáu tầng" đọc từ xa trên màn 75 inch chỉ là một dải
-               * chữ. Tách nhãn ra khỏi số, số cỡ lớn, mỗi dòng một chỉ tiêu.
-               *
-               * KHÔNG kèm câu trả lời đủ ở dưới. Bản trước có, để con số đỡ trơ
-               * ngữ cảnh — nhưng trên màn chỉ còn mỗi bảng số thì câu chữ cỡ nhỏ
-               * ấy vừa thừa vừa làm rối. Khách cần con số, còn ngữ cảnh thì sales
-               * nói bằng miệng; câu trả lời đủ vẫn nằm ở màn sale để sales đọc.
-               */
-              <>
-                {/* Nhãn chủ đề in MỜ trên đầu bảng số.
-                    Màn DATA trước đây chỉ có nhãn và số: khách hỏi giá hai lô
-                    liền nhau rồi liếc lên thì không biết con số đang nói về lô
-                    nào. Nhãn này dựng từ chính CÂU HỎI (xem nhanManSo ở server),
-                    nên nó không dính gì tới tên chủ đề của mấy tấm ảnh cũ —
-                    đúng cái cớ khiến tiêu đề thường của TV phải ẩn lúc này. */}
-                {nhanSo && <div className="tv-data-chu-de">{nhanSo}</div>}
-                <span className="tv-chu-gach" />
-                <div className="tv-data">
-                  {dataTv.map((d, i) => (
-                    <div className="tv-data-dong" key={`${d.nhan}-${i}`}>
-                      <div className="tv-data-nhan">{d.nhan}</div>
-                      <div className="tv-data-so">{d.giaTri}</div>
-                      {d.phu && <div className="tv-data-phu">{d.phu}</div>}
-                    </div>
-                  ))}
+            {nhanSo && <div className="tv-data-chu-de">{nhanSo}</div>}
+            <span className="tv-chu-gach" />
+            <div className="tv-data">
+              {dataTv.map((d, i) => (
+                <div className="tv-data-dong" key={`${d.nhan}-${i}`}>
+                  <div className="tv-data-nhan">{d.nhan}</div>
+                  <div className="tv-data-so">{d.giaTri}</div>
+                  {d.phu && <div className="tv-data-phu">{d.phu}</div>}
                 </div>
-                <span className="tv-chu-gach" />
-              </>
-            ) : (
-              <>
-                <span className="tv-chu-gach" />
-                <ul className="tv-chu-ds">
-                  {tachDongTv(chuTv).map((d, i) => (
-                    <li className="tv-chu-dong" key={i}>{toSo(d)}</li>
-                  ))}
-                </ul>
-                <span className="tv-chu-gach" />
-              </>
-            )}
+              ))}
+            </div>
+            <span className="tv-chu-gach" />
           </div>
         )}
 
@@ -1854,7 +1795,7 @@ export default function App() {
             tiêu đề nằm trên lại là tên chủ đề CŨ — khách đọc "Cosmo Gen 2 · Tầng 1
             · phòng khách" ngay phía trên một câu nói về pháp lý thì tưởng hai thứ
             dính nhau. Màn chữ chỉ để lại đúng cái nền, không gì khác. */}
-        {activeTopic && currentTopicName && !chuTv && (
+        {activeTopic && currentTopicName && !dataTv && (
           <div
             className={
               tvLayout.top > 10
@@ -1885,7 +1826,7 @@ export default function App() {
         {/* Slogan nói về ẢNH đang chiếu. Lúc slide chữ đang lên, ảnh đó không còn
             là thứ khách nhìn nữa — để nguyên thì đáy màn tả một đằng, giữa màn
             trả lời một nẻo. Ẩn đi, chừa đáy cho logo. */}
-        {currentTopicInfo?.caption && !chuTv && (
+        {currentTopicInfo?.caption && !dataTv && (
           <div className="tv-answer-area">
             <p className="tv-answer-text">{currentTopicInfo.caption}</p>
           </div>
@@ -2139,7 +2080,7 @@ export default function App() {
                 câu trên kia trước, thấy đúng thì bấm T. Sai một con số tiền là
                 mất khách, nên chỗ này cố tình chậm lại một nhịp. */}
             {latestAnalysis?.duyetTruoc && !chuTv && !latestAnalysis?.outOfScope &&
-              (latestAnalysis?.chuLenTv || !!latestAnalysis?.soLieu?.length) && (
+              !!latestAnalysis?.soLieu?.length && (
               <div className="bc3-cho-duyet">
                 Câu này có số tiền — đọc lại rồi bấm <b>T</b> để đưa lên TV
               </div>
@@ -2173,7 +2114,7 @@ export default function App() {
 
             {chuTv && (
               <div className="bc3-dang-tren-tv">
-                📺 Đang hiện {dataTv ? "số liệu" : "chữ"} trên TV — bấm <b>T</b> để gỡ xuống
+                📺 Đang hiện số liệu trên TV — bấm <b>T</b> để gỡ xuống
               </div>
             )}
 
