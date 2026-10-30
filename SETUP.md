@@ -607,3 +607,18 @@ Hiện trạng 30/10/2026 — 5 link rút được, chỉ 1 chiếu lên TV đư
 
 Muốn chiếu được thứ nào trong số bị chặn thì làm một trang trong `public/trang/`
 và nhúng dạng cho phép (YouTube `embed`, Drive `preview`) — xem thẻ TRANG ở trên.
+
+### Thử một link trước khi đưa vào tài liệu
+
+Mở `http://localhost:3000/thu-link.html`, dán địa chỉ, bấm **Thử**. Máy chủ đi
+hỏi hộ (trình duyệt không đọc được header của trang khác) rồi trả lời ngay là
+chiếu lên TV được hay không, kèm lý do nếu không.
+
+Cần vì đa số trang của người khác chặn nhúng — đo trên tài liệu hiện có thì bốn
+trên năm link đều chặn. Không thử trước thì phải viết vào tài liệu, bấm Quét
+lại, rồi mới biết là hỏng, lại phải xoá đi.
+
+Trang cũng in **link đã nắn** khi nó khác link dán vào: YouTube dạng `watch` được
+đổi sang dạng `embed`, không nói ra thì tưởng máy mở nhầm.
+
+Đường API phía sau: `GET /api/thu-link?url=…`

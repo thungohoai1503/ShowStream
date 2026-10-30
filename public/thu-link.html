@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thử link — ShowStream</title>
+<!--
+  Mở: http://localhost:3000/thu-link.html
+
+  VIỆC CỦA TRANG NÀY: dán một địa chỉ vào, biết ngay nó có chiếu lên TV được
+  không — TRƯỚC khi viết vào tài liệu bán hàng.
+
+  Vì sao cần: đa số trang của người khác chặn nhúng. Đo thật trên tài liệu hiện
+  có, bốn trên năm link đều chặn (Google Photos, Google Maps, YouTube dạng
+  watch). Không thử trước thì phải viết vào tài liệu, bấm Quét lại, rồi mới biết
+  là hỏng — mà biết xong lại phải xoá đi.
+
+  Máy chủ đi hỏi hộ chứ trang này không tự hỏi được: trình duyệt không cho đọc
+  header của trang khác.
+-->
+<style>
+  :root { --nen:#0e141f; --tam:#171f2e; --vien:rgba(255,255,255,.1);
+          --chu:#e8edf5; --mo:#93a1b5; --nhan:#38bdf8; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--nen); color:var(--chu);
+              font-family:Inter,system-ui,Arial,sans-serif; }
+  body { display:flex; justify-content:center; padding:28px 20px 60px; }
+  main { width:100%; max-width:720px; }
+  h1 { margin:0 0 6px; font-size:19px; font-weight:600; }
+  p.dan { margin:0 0 20px; font-size:13px; color:var(--mo); line-height:1.6; }
+  form { display:flex; gap:8px; }
+  input { flex:1; padding:11px 13px; font:inherit; font-size:14px; color:var(--chu);
+          background:#0b111b; border:1px solid var(--vien); border-radius:8px; }
+  input:focus { outline:2px solid var(--nhan); outline-offset:-1px; }
+  button { padding:11px 20px; font:inherit; font-size:14px; font-weight:600;
+           color:#04121c; background:var(--nhan); border:0; border-radius:8px; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+
+  #kq { margin-top:20px; }
+  .the { padding:16px 18px; border:1px solid var(--vien); border-radius:10px;
+         background:var(--tam); }
+  .the.duoc { border-color:rgba(34,197,94,.45); background:rgba(34,197,94,.08); }
+  .the.khong { border-color:rgba(251,191,36,.4); background:rgba(251,191,36,.08); }
+  .dau { font-size:16px; font-weight:600; margin-bottom:8px; }
+  .the.duoc .dau { color:#4ade80; }
+  .the.khong .dau { color:#fbbf24; }
+  .dong { font-size:13px; line-height:1.7; color:var(--mo); }
+  .dong b { color:var(--chu); font-weight:500; }
+  code { color:#7dd3fc; overflow-wrap:anywhere; }
+  .nan { margin-top:10px; padding-top:10px; border-top:1px solid var(--vien); }
+
+  .ghi { margin-top:26px; font-size:12.5px; color:var(--mo); line-height:1.75; }
+  .ghi h2 { font-size:13px; color:var(--chu); margin:0 0 6px; }
+  .ghi li { margin-bottom:4px; }
+</style>
+
+<main>
+  <h1>Thử link trước khi đưa vào tài liệu</h1>
+  <p class="dan">
+    Dán địa chỉ vào đây để biết nó có chiếu lên TV được không. Chiếu được thì mới
+    viết vào tài liệu bán hàng; không được thì khỏi mất công.
+  </p>
+
+  <form id="form">
+    <input id="url" type="url" placeholder="https://…" autocomplete="off" autofocus>
+    <button id="nut">Thử</button>
+  </form>
+
+  <div id="kq"></div>
+
+  <div class="ghi">
+    <h2>Biết rồi thì làm gì tiếp</h2>
+    <ul>
+      <li><b>Chiếu được</b> → viết một dòng vào tài liệu bán hàng trong SSOT,
+          dạng <code>Tên thẻ: https://…</code> rồi bấm <b>Quét lại</b> ở màn sale.
+          Tên phải có ít nhất hai chữ.</li>
+      <li><b>Không chiếu được</b> → hai lối: đặt trang đó trên tên miền của mình,
+          hoặc làm một trang trong <code>public/trang/</code> rồi nhúng dạng được
+          phép ở bên trong.</li>
+    </ul>
+    <h2>Vì sao nhiều trang chặn</h2>
+    <p>
+      Chủ trang đặt header cấm trang khác nhúng mình, để tránh bị lừa bấm nhầm.
+      Google Photos, Google Maps, OneDrive và phần lớn mạng xã hội đều cấm. Hỏng
+      kiểu này <b>không báo gì cả</b> — khung trắng trơn trước mặt khách — nên máy
+      hỏi trước thay vì để tới lúc đó mới biết.
+    </p>
+  </div>
+</main>
+
+<script>
+const el = (id) => document.getElementById(id);
+
+el('form').onsubmit = async (e) => {
+  e.preventDefault();
+  const url = el('url').value.trim();
+  if (!url) return;
+  el('nut').disabled = true;
+  el('kq').innerHTML = `<div class="the"><div class="dong">Đang hỏi trang đó…</div></div>`;
+  try {
+    const r = await fetch('/api/thu-link?url=' + encodeURIComponent(url));
+    const d = await r.json();
+    if (d.loi) { ve(null, d.loi); return; }
+    ve(d);
+  } catch {
+    ve(null, 'Không gọi được máy chủ — kiểm xem ShowStream có đang chạy không.');
+  } finally {
+    el('nut').disabled = false;
+  }
+};
+
+function ve(d, loi) {
+  if (loi) {
+    el('kq').innerHTML = `<div class="the khong"><div class="dau">Không thử được</div>` +
+      `<div class="dong">${loi}</div></div>`;
+    return;
+  }
+  // Link đã nắn khác link dán vào thì PHẢI nói ra: YouTube dạng watch được đổi
+  // sang dạng embed, không nói thì tưởng máy mở nhầm trang.
+  const nan = d.nan !== d.goc
+    ? `<div class="nan dong">Máy sẽ mở dạng này: <code>${d.nan}</code><br>` +
+      `<span style="opacity:.75">(dạng gốc chặn nhúng, dạng này thì được)</span></div>`
+    : '';
+  el('kq').innerHTML = d.nhung
+    ? `<div class="the duoc"><div class="dau">✓ Chiếu lên TV được</div>` +
+      `<div class="dong"><b>${d.goc}</b></div>${nan}</div>`
+    : `<div class="the khong"><div class="dau">✗ Không chiếu lên TV được</div>` +
+      `<div class="dong">Lý do: <b>${d.lyDo || 'không rõ'}</b><br>` +
+      `Thẻ vẫn dựng được, nhưng bấm vào thì TV chỉ hiện tên và địa chỉ để khách ` +
+      `tự mở trên điện thoại.</div>${nan}</div>`;
+}
+</script>

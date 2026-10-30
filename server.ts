@@ -29,7 +29,7 @@ import { duongDiTu, TEN_DU_AN } from "./ban-do.ts";
 import { chotQuangDuong, catTheoTu } from "./quang-duong.ts";
 import { ghepCapPhong } from "./so-sanh.ts";
 import { quetTrang, timTrang, type TrangHtml } from "./trang.ts";
-import { rutLienKet, kiemNhung, type LienKet } from "./lien-ket.ts";
+import { rutLienKet, kiemNhung, nanLink, type LienKet } from "./lien-ket.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
 
@@ -2905,6 +2905,8 @@ async function startServer() {
   const DUONG_DAN_CHO_PHEP = [
     "/src/", "/node_modules/", "/@vite", "/@react-refresh", "/@id/", "/@fs/",
     "/assets/", "/images/", "/api/", "/ws", "/man", "/favicon",
+    // Trang thử link, mở bằng tay để kiểm trước khi đưa link vào tài liệu
+    "/thu-link.html",
     // Trang HTML tự dựng để chiếu lên TV (SSOT hoặc public/trang) — xem trang.ts
     "/trang/",
     // Mô hình 3D khu đất — trang HTML tự chứa, phục vụ từ thư mục 3d/
@@ -3749,6 +3751,25 @@ async function startServer() {
     // Trang sửa xong là phải thấy ngay — đừng để trình duyệt giữ bản cũ
     res.setHeader("Cache-Control", "no-cache");
     res.sendFile(t.tep);
+  });
+
+  /**
+   * THỬ MỘT LINK trước khi đưa vào tài liệu.
+   *
+   * Vì sao có: đa số trang của người khác chặn nhúng (đo thật: bốn trên năm link
+   * đang có trong tài liệu đều chặn). Không thử trước thì phải viết vào tài liệu,
+   * quét lại, rồi mới biết — mà biết xong lại phải xoá đi.
+   *
+   * Trả về cả link ĐÃ NẮN để người dùng thấy máy sẽ mở cái gì: YouTube dạng
+   * watch được đổi sang dạng embed, nên link dán vào và link chiếu lên TV khác
+   * nhau — không nói ra thì tưởng máy mở nhầm.
+   */
+  app.get("/api/thu-link", async (req, res) => {
+    const url = String(req.query.url || "").trim();
+    if (!/^https?:\/\//i.test(url)) return res.status(400).json({ loi: "Cần một địa chỉ bắt đầu bằng http:// hoặc https://" });
+    const nan = nanLink(url);
+    const kq = await kiemNhung(nan);
+    res.json({ goc: url, nan, ...kq });
   });
 
   /** Danh sách liên kết — để soát bằng mắt xem máy rút được gì từ tài liệu */
