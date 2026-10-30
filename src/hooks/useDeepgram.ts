@@ -267,6 +267,7 @@ export function useDeepgram() {
               nhanSo: msg.nhanSo || undefined,
               the: msg.the?.loai === "ban-do" ? msg.the : undefined,
               theTrang: msg.theTrang?.duong ? msg.theTrang : undefined,
+              theLienKet: msg.theLienKet?.duong ? msg.theLienKet : undefined,
               linhVuc: msg.linhVuc || undefined,
               at: Date.now(),
             },

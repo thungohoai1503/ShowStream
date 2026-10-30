@@ -566,3 +566,44 @@ Muốn chiếu YouTube thì làm một trang trong `public/trang/`, bên trong n
 này nằm ngay cạnh bảng giá và hồ sơ 50 lô. Khung nhúng chạy trong `sandbox`: cho
 chạy script (không thì trang tính toán vô dụng) nhưng chặn cửa sổ bật lên và chặn
 nó tự điều hướng cả màn TV đi chỗ khác.
+
+### Thẻ LIÊN KẾT — chiếu một link lên TV
+
+Link **rút thẳng từ tài liệu bán hàng trong SSOT**, không để AI nghĩ ra: AI bịa
+URL rất tự nhiên và rất giống thật, mà link bịa chiếu lên TV thì khách bấm theo
+rồi không ra gì. Tên thẻ lấy từ chữ đứng trước link trong tài liệu —
+*"Soi mẫu nhà (3D): https://…"* thành thẻ tên **Soi mẫu nhà (3D)**.
+
+Xem máy rút được gì: `GET /api/lien-ket`.
+
+**Thẻ này KHÔNG tự lên TV** — khác thẻ bản đồ và thẻ trang. Link hay là video, tự
+chạy giữa lúc sales đang nói thì tiếng vang ra, khách quay sang nhìn màn hình và
+mất mạch tư vấn. Sales bấm số của thẻ khi thấy đúng lúc.
+
+Trước khi dựng thẻ, máy làm hai việc:
+
+1. **Nắn link.** YouTube `watch?v=` → `/embed/`, Google Drive `/view` → `/preview`.
+   Không nắn thì mất oan, vì dạng gốc chặn nhúng còn dạng kia thì được.
+2. **Hỏi xem trang có cho nhúng không** (`X-Frame-Options`, CSP `frame-ancestors`).
+   Chặn thì thẻ ghi rõ *"không chiếu được — mở bằng điện thoại"* và TV hiện lời
+   nhắc kèm địa chỉ, chứ không dựng khung rỗng: trang chặn nhúng **hỏng im lặng**,
+   khung trắng trơn trước mặt khách và không ai biết tại sao.
+
+**YouTube phải hỏi riêng bằng oEmbed.** Trang `/embed/<id>` của video đã xoá vẫn
+trả 200 và vẫn cho nhúng — nhúng vào thì hiện *"Video unavailable"* trên nền đen.
+Kiểm header thấy ngon lành mà bấm lên TV lại ra màn báo lỗi. Bắt được thật ngay
+lần thử đầu: link *"Soi mẫu nhà (3D)"* trong tài liệu bán hàng trỏ vào một video
+**không còn tồn tại**.
+
+Hiện trạng 30/10/2026 — 5 link rút được, chỉ 1 chiếu lên TV được:
+
+| Link | Chiếu được |
+|---|---|
+| Website chính thức | ✓ |
+| Link Google Maps | ✗ `X-Frame-Options: SAMEORIGIN` |
+| Datasheet layout Cosmo gen 2 (Google Photos) | ✗ `SAMEORIGIN` |
+| Bấm chuông nhà mình (Google Photos) | ✗ `SAMEORIGIN` |
+| Soi mẫu nhà (3D) (YouTube) | ✗ video đã bị xoá |
+
+Muốn chiếu được thứ nào trong số bị chặn thì làm một trang trong `public/trang/`
+và nhúng dạng cho phép (YouTube `embed`, Drive `preview`) — xem thẻ TRANG ở trên.

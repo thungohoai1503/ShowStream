@@ -110,7 +110,28 @@ export interface TheTrang {
   duong: string;
 }
 
-export type TheLuoi = TheBanDo | TheChu | TheSoSanh | TheTrang;
+/**
+ * Thẻ LIÊN KẾT — link lấy từ tài liệu bán hàng.
+ *
+ * Khác thẻ TRANG ở chỗ nó trỏ ra ngoài, nên mang theo `nhung`: máy chủ đã hỏi
+ * trước xem trang có cho nhúng không. Không cho thì TV hiện lời nhắc thay vì
+ * khung trắng — trang chặn nhúng hỏng IM LẶNG, không báo gì cả.
+ *
+ * Thẻ này KHÔNG tự lên TV: link hay là video, tự chạy giữa lúc đang nói thì cướp
+ * mất buổi tư vấn. Sales bấm mới mở.
+ */
+export interface TheLienKet {
+  loai: "lien-ket";
+  ten: string;
+  /** Link gốc như trong tài liệu — để sales mở tay khi không nhúng được */
+  goc: string;
+  /** Link đã nắn (watch→embed, Drive→preview), dùng cho khung nhúng */
+  duong: string;
+  nhung: boolean;
+  lyDo?: string;
+}
+
+export type TheLuoi = TheBanDo | TheChu | TheSoSanh | TheTrang | TheLienKet;
 
 export interface Analysis {
   topic: string;
@@ -146,6 +167,8 @@ export interface Analysis {
   the?: TheBanDo;
   /** Thẻ trang HTML — câu hỏi gọi tên một trang trong kho */
   theTrang?: { ten: string; nguon: "ssot" | "du-an"; duong: string };
+  /** Thẻ liên kết — câu hỏi gọi tên một link trong tài liệu bán hàng */
+  theLienKet?: { ten: string; goc: string; duong: string; nhung: boolean; lyDo?: string };
   /** Lĩnh vực của câu hỏi ("Pháp lý", "Giá & thanh toán"…) — tên hàng cho thẻ chữ */
   linhVuc?: string;
   at: number;

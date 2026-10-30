@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDeepgram } from "./hooks/useDeepgram";
 import { useTopics } from "./hooks/useTopics";
-import type { Topic, Analysis, SoLieu, TheBanDo, TheChu, TheLuoi, TheSoSanh, TheTrang } from "./types";
+import type { Topic, Analysis, SoLieu, TheBanDo, TheChu, TheLuoi, TheSoSanh, TheTrang, TheLienKet } from "./types";
 import { MAX_DISPLAY_IMAGES, NHIP_DOI_ANH, CAC_NHIP_DOI_ANH, KHOA_NHIP } from "../shared-config";
 import { LogoShowStream } from "./LogoShowStream";
 import { kenhMan, type KenhMan } from "./kenh-man";
@@ -833,6 +833,8 @@ export default function App() {
   const [manSoSanh, setManSoSanh] = useState<TheSoSanh | null>(null);
   /** Trang HTML đang chiếu nguyên khung lên TV. */
   const [manTrang, setManTrang] = useState<TheTrang | null>(null);
+  /** Liên kết đang chiếu. Không nhúng được thì TV hiện lời nhắc thay cho khung. */
+  const [manLienKet, setManLienKet] = useState<TheLienKet | null>(null);
   /**
    * Bản mới nhất của hai thứ phím T cần đọc.
    *
@@ -848,6 +850,7 @@ export default function App() {
   const chuTvRef = useRef<string | null>(null);
   const manSoSanhRef = useRef<TheSoSanh | null>(null);
   const manTrangRef = useRef<TheTrang | null>(null);
+  const manLienKetRef = useRef<TheLienKet | null>(null);
   const phanTichRef = useRef<Analysis | null>(null);
 
   /**
@@ -910,6 +913,7 @@ export default function App() {
     if (chuTvRef.current) { setChuTv(null); setDataTv(null); setNhanSo(null); }
     if (manSoSanhRef.current) setManSoSanh(null);
     if (manTrangRef.current) setManTrang(null);
+    if (manLienKetRef.current) setManLienKet(null);
     if (manBanDoRef.current) setManBanDo(null);
     if (man3DRef.current) { setMan3D(null); setKq3D(null); }
   }, []);
@@ -964,6 +968,27 @@ export default function App() {
     setChuTv(null); setDataTv(null); setNhanSo(null);
     setMan3D(null); setKq3D(null); setManBanDo(null); setManSoSanh(null);
     setManTrang(the);
+  }, [latestAnalysis, khongLai]);
+
+  /**
+   * THẺ LIÊN KẾT — dựng thẻ nhưng KHÔNG tự chiếu.
+   *
+   * Khác thẻ trang và thẻ bản đồ ở chỗ này: link hay là video, mà video tự chạy
+   * giữa lúc sales đang nói thì cướp mất buổi tư vấn — tiếng vang ra, khách quay
+   * sang nhìn màn hình. Sales bấm số của thẻ khi thấy đúng lúc.
+   */
+  const lkDaThemRef = useRef("");
+  useEffect(() => {
+    if (khongLai) return;
+    const lk = latestAnalysis?.theLienKet;
+    if (!lk?.duong) return;
+    const dau = `${lk.goc}@${latestAnalysis?.at}`;
+    if (lkDaThemRef.current === dau) return;
+    lkDaThemRef.current = dau;
+    const the: TheLienKet = { loai: "lien-ket", ten: lk.ten, goc: lk.goc, duong: lk.duong, nhung: lk.nhung, lyDo: lk.lyDo };
+    const khoa = `${TIEN_TO_THE}lien-ket:${lk.goc}`;
+    setTheTrongLuoi(cu => ({ ...cu, [khoa]: the }));
+    setBang(cu => themNhom(cu, the.ten, [khoa]));
   }, [latestAnalysis, khongLai]);
 
   /**
@@ -1054,6 +1079,7 @@ export default function App() {
   useEffect(() => { chuTvRef.current = chuTv; }, [chuTv]);
   useEffect(() => { manSoSanhRef.current = manSoSanh; }, [manSoSanh]);
   useEffect(() => { manTrangRef.current = manTrang; }, [manTrang]);
+  useEffect(() => { manLienKetRef.current = manLienKet; }, [manLienKet]);
   useEffect(() => { phanTichRef.current = latestAnalysis ?? null; }, [latestAnalysis]);
 
   const [ghiChu, setGhiChu] = useState<string | null>(null);
@@ -1083,6 +1109,7 @@ export default function App() {
       nhanSo,
       manSoSanh,
       manTrang,
+      manLienKet,
       man3D,
       manBanDo,
       phanTich: latestAnalysis ?? null,
@@ -1099,7 +1126,7 @@ export default function App() {
       loiNoi: dg.transcript.slice(-40),
       cacPhanTich: dg.analyses.slice(0, 8),
     });
-  }, [khongLai, bang, slideIdx, chuTv, dataTv, nhanSo, manSoSanh, manTrang, man3D, manBanDo, latestAnalysis, activeTopic, dg.analyzing, dg.transcript, dg.analyses]);
+  }, [khongLai, bang, slideIdx, chuTv, dataTv, nhanSo, manSoSanh, manTrang, manLienKet, man3D, manBanDo, latestAnalysis, activeTopic, dg.analyzing, dg.transcript, dg.analyses]);
 
   /**
    * MÀN CHIẾU nhận và vẽ lại. Mở sau thì xin một lần cho khỏi phải chờ câu kế tiếp.
@@ -1136,7 +1163,8 @@ export default function App() {
         setDataTv(Array.isArray(m.dataTv) && m.dataTv.length ? m.dataTv : null);
         setNhanSo(typeof m.nhanSo === "string" ? m.nhanSo : null);
         setManSoSanh((m.manSoSanh as TheSoSanh) ?? null);
-        setManTrang((m.manTrang as TheTrang) ?? null);
+        setManTrang((m.manTrang as TheTrang) ?? null);
+        setManLienKet((m.manLienKet as TheLienKet) ?? null);
         setMan3D(m.man3D ?? null);
         setManBanDo(m.manBanDo ?? null);
         if (vaiTro === "admin") {
@@ -1296,8 +1324,11 @@ export default function App() {
   const hienThe = useCallback((the: TheLuoi) => {
     // Dọn sạch trước: TV chỉ có một màn, hai lớp phủ chồng nhau là khách thấy mớ
     setChuTv(null); setDataTv(null); setNhanSo(null); setMan3D(null); setManBanDo(null);
-    setManSoSanh(null); setManTrang(null);
-    if (the.loai === "trang") {
+    setManSoSanh(null); setManTrang(null); setManLienKet(null);
+    if (the.loai === "lien-ket") {
+      setManLienKet(the);
+      showToast(the.nhung ? `🔗 ${the.ten}` : `🔗 ${the.ten} — trang không cho chiếu, mở bằng điện thoại`);
+    } else if (the.loai === "trang") {
       setManTrang(the);
       showToast(`📄 ${the.ten}`);
     } else if (the.loai === "so-sanh") {
@@ -1875,6 +1906,29 @@ export default function App() {
           />
         )}
 
+        {/**
+         * LIÊN KẾT trên TV.
+         *
+         * Nhúng được thì chiếm nguyên khung. KHÔNG nhúng được thì hiện lời nhắc
+         * kèm địa chỉ, chứ tuyệt đối không dựng khung rỗng: trang chặn nhúng
+         * hỏng im lặng, khung trắng trơn và không ai biết tại sao.
+         */}
+        {manLienKet && (manLienKet.nhung ? (
+          <iframe
+            className="tv-trang"
+            src={manLienKet.duong}
+            title={manLienKet.ten}
+            sandbox="allow-scripts allow-same-origin allow-presentation"
+            allow="autoplay; fullscreen; encrypted-media"
+          />
+        ) : (
+          <div className="tv-lien-ket-chan">
+            <div className="tv-lk-ten">{manLienKet.ten}</div>
+            <div className="tv-lk-nhac">Trang này không cho chiếu lên màn hình</div>
+            <div className="tv-lk-dia-chi">{manLienKet.goc}</div>
+          </div>
+        ))}
+
         {/* Tên dự án của MÔ HÌNH — bắt buộc, vì nó là dự án khác Ny'ah Phú Định */}
         {man3D && co3D.ten && <div className="tv-3d-nhan">{co3D.ten}</div>}
 
@@ -2060,7 +2114,7 @@ export default function App() {
             <button className="tv-nut" onClick={() => { goToSlide(slideIdx - 1, true); setAutoSlide(false); }} title="Ảnh trước">‹</button>
             <button className="tv-nut" onClick={() => { goToSlide(slideIdx + 1, true); setAutoSlide(false); }} title="Ảnh sau">›</button>
             {/* Chỉ hiện khi CÓ cái để gỡ: nút chết nằm đó chỉ tổ làm người ta thử bấm */}
-            {(chuTv || manSoSanh || manTrang || manBanDo || man3D) && (
+            {(chuTv || manSoSanh || manTrang || manLienKet || manBanDo || man3D) && (
               <button className="tv-nut" onClick={veVoiAnh} title="Gỡ lớp phủ, quay về ảnh">✕ gỡ</button>
             )}
           </div>
@@ -2228,6 +2282,15 @@ export default function App() {
                        chia đôi trên dưới y hệt. Liếc ô là biết TV hiện gì; bản cũ
                        cho mỗi mẫu một ô ảnh riêng nên sales không biết bấm ô nào
                        thì ra cái gì, mà cũng không ô nào giống thứ khách đang xem. */
+                    if (t.loai === "lien-ket") return (
+                      <span className="bc3-the">
+                        <span className="bc3-the-icon">{t.nhung ? "🔗" : "⚠"}</span>
+                        <span className="bc3-the-den">{t.ten}</span>
+                        <span className="bc3-the-nhac">
+                          {t.nhung ? "bấm để chiếu lên TV" : "không chiếu được — mở bằng điện thoại"}
+                        </span>
+                      </span>
+                    );
                     if (t.loai === "trang") return (
                       <span className="bc3-the">
                         <span className="bc3-the-icon">📄</span>

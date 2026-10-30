@@ -28,7 +28,8 @@ import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "
 import { duongDiTu, TEN_DU_AN } from "./ban-do.ts";
 import { chotQuangDuong, catTheoTu } from "./quang-duong.ts";
 import { ghepCapPhong } from "./so-sanh.ts";
-import { quetTrang, timTrang, type TrangHtml } from "./trang.ts";
+import { quetTrang, timTrang, type TrangHtml } from "./trang.ts";
+import { rutLienKet, kiemNhung, type LienKet } from "./lien-ket.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
 
@@ -1646,6 +1647,41 @@ function napTrang(): void {
   }
 }
 
+/**
+ * KHO LIÊN KẾT — link rút từ tài liệu bán hàng, xem lời dẫn trong lien-ket.ts.
+ *
+ * Hỏi header TRONG NỀN, không chặn lúc khởi động: mỗi link một lượt gọi mạng,
+ * năm bảy link là vài giây — mà sales mở máy lên là muốn dùng ngay. Trong lúc
+ * chưa hỏi xong, thẻ ghi "chưa kiểm tra được" chứ không đoán bừa là nhúng được.
+ */
+let khoLienKet: LienKet[] = [];
+
+/**
+ * Câu hỏi có gọi tên liên kết nào không.
+ *
+ * Mượn đúng luật chữ của kho trang (timTrang) bằng cách bọc liên kết thành thứ
+ * nó hiểu: cùng một cách so tên cho cả hai loại thẻ, sửa một chỗ là đúng cả hai.
+ */
+function timLienKet(cau: string) {
+  if (!khoLienKet.length) return undefined;
+  const bocLai = khoLienKet.map(l => ({ ten: l.ten, nguon: "du-an" as const, tep: "", duong: l.goc }));
+  const thay = timTrang(cau, bocLai);
+  if (!thay) return undefined;
+  const l = khoLienKet.find(x => x.goc === thay.duong);
+  return l && { ten: l.ten, goc: l.goc, duong: l.nhungDuoc, nhung: l.nhung === true, lyDo: l.lyDo };
+}
+async function napLienKet(): Promise<void> {
+  khoLienKet = rutLienKet(taiLieuBanHang.map(t => ({ ten: t.ten, chu: t.chu })));
+  if (!khoLienKet.length) return;
+  console.log(`🔗  Liên kết: ${khoLienKet.length} link từ tài liệu bán hàng — đang hỏi xem trang nào cho nhúng…`);
+  for (const l of khoLienKet) {
+    const kq = await kiemNhung(l.nhungDuoc);
+    l.nhung = kq.nhung;
+    l.lyDo = kq.lyDo;
+    console.log(`    ${kq.nhung ? "✓" : "✗"} ${l.ten}${kq.lyDo ? ` — ${kq.lyDo}` : ""}`);
+  }
+}
+
 /** Ghép cặp phòng cho màn so sánh nằm ở so-sanh.ts — xem lời dẫn trong file đó. */
 
 /**
@@ -2919,6 +2955,8 @@ async function startServer() {
     taiLieuBanHang = await quetTaiLieu(SSOT_DIR, pdfParse);
     const kt = taiLieuBanHang.reduce((s, d) => s + d.chu.length, 0);
     console.log(`📄  Tài liệu bán hàng: ${taiLieuBanHang.length} file, ${kt.toLocaleString()} ký tự`);
+    // Không await: hỏi header chạy nền, máy chủ lên ngay cho sales dùng
+    napLienKet();
   }
   /**
    * Kịch bản bán hàng do người soạn, nằm trong THƯ MỤC DỰ ÁN.
@@ -3456,6 +3494,7 @@ async function startServer() {
               the: theKhiLoi,
               // Dò trang cũng là luật chữ, không dính gì AI — xem chú thích ở gói tin chính
               theTrang: timTrang(questionText, khoTrang),
+              theLienKet: timLienKet(questionText),
               linhVuc: linhVucTuCau(questionText),
               // Hết ngân sách và AI lỗi là hai chuyện khác nhau — sales cần biết
               // đúng cái nào để xử: một cái chờ mai, một cái hỏi lại ngay.
@@ -3616,6 +3655,13 @@ async function startServer() {
              * Luật chữ chỉ ra được thứ đã quét thấy trên đĩa.
              */
             theTrang: timTrang(questionText, khoTrang),
+            /**
+             * THẺ LIÊN KẾT — câu hỏi gọi tên một link trong tài liệu.
+             *
+             * Dò bằng luật chữ y như thẻ trang, dùng chung hàm: tên link cũng do
+             * người viết tài liệu đặt, không phải AI nghĩ ra.
+             */
+            theLienKet: timLienKet(questionText),
             // Máy định chiếu ảnh mà không ra được ảnh nào → nói lý do. Còn "chỉ trả
             // lời bằng chữ" là chuyện bình thường (hỏi giá, hỏi diện tích), đừng báo.
             ghiChu: duong.ghiChu || smart.ghiChu || (smart.showImages && answerOnly ? "Không tìm được ảnh cho câu này" : undefined),
@@ -3693,6 +3739,11 @@ async function startServer() {
     // Trang sửa xong là phải thấy ngay — đừng để trình duyệt giữ bản cũ
     res.setHeader("Cache-Control", "no-cache");
     res.sendFile(t.tep);
+  });
+
+  /** Danh sách liên kết — để soát bằng mắt xem máy rút được gì từ tài liệu */
+  app.get("/api/lien-ket", (_req, res) => {
+    res.json({ ds: khoLienKet });
   });
 
   /** Danh sách trang — màn sale và trang soát dùng để biết máy đang thấy những gì */

@@ -1463,3 +1463,44 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   border: 0;
   background: #fff;
 }
+
+/* Liên kết KHÔNG nhúng được: nói thẳng ra thay vì dựng khung rỗng. Trang chặn
+   nhúng hỏng im lặng — khung trắng trơn và không ai biết tại sao. */
+.tv-lien-ket-chan {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqh;
+  padding: 0 8cqw;
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(14px);
+  text-align: center;
+}
+.tv-lk-ten {
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 5cqw;
+  font-weight: 300;
+  color: #fff;
+  text-wrap: balance;
+}
+.tv-lk-nhac {
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 2.4cqw;
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.6);
+}
+/* Địa chỉ in nhỏ và cho xuống dòng giữa chừng: link dài hơn bề ngang màn, không
+   cho ngắt thì nó tràn ra ngoài và mất đuôi — đúng chỗ khách cần để gõ lại. */
+.tv-lk-dia-chi {
+  max-width: 84cqw;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 2cqw;
+  font-weight: 300;
+  color: rgba(125, 211, 252, 0.95);
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
