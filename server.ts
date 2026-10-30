@@ -4007,10 +4007,43 @@ async function startServer() {
   const coBanBuild = fs.existsSync(path.join(thuMucBuild, "index.html"));
   if (coBanBuild) {
     console.log("📦  Dùng giao diện đã build trong dist/");
-    app.use(express.static(thuMucBuild, { index: false }));
+    /**
+     * index.html KHÔNG ĐƯỢC để trình duyệt giữ bản cũ.
+     *
+     * Mỗi lần dựng lại, tên tệp mã nguồn đổi theo nội dung (index-Q73j3Svu.js).
+     * Điện thoại giữ index.html cũ thì nó đi xin tệp mã nguồn CŨ — tệp đó không
+     * còn, và vì có nhánh SPA ở dưới, máy chủ trả về... chính index.html. Trình
+     * duyệt nhận HTML ở chỗ mong đợi JavaScript, bỏ qua không chạy, màn hình
+     * trắng trơn và KHÔNG BÁO GÌ.
+     *
+     * Đo được đúng cảnh đó: xin /assets/index-<bản cũ>.js thì nhận 200 kèm
+     * text/html. Trên máy bàn không thấy vì mình bấm tải lại luôn; trên điện
+     * thoại thì tab nằm đó cả ngày với bản cũ trong bộ nhớ.
+     *
+     * Tệp trong assets/ thì ngược lại: tên đã khoá theo nội dung nên giữ càng
+     * lâu càng tốt, đổi nội dung là đổi tên.
+     */
+    app.use(express.static(thuMucBuild, {
+      index: false,
+      setHeaders: (res, tep) => {
+        if (tep.endsWith(".html")) res.setHeader("Cache-Control", "no-cache");
+        else if (tep.includes(`${path.sep}assets${path.sep}`)) {
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        }
+      },
+    }));
     // SPA: mọi đường dẫn chưa khớp route nào ở trên đều trả về index.html.
     // Đặt SAU các route API và /images nên không nuốt mất chúng.
-    app.get("*", (_req, res) => res.sendFile(path.join(thuMucBuild, "index.html")));
+    app.get("*", (req, res) => {
+      /**
+       * Đường dẫn TRÔNG NHƯ MỘT TỆP mà xuống tới đây nghĩa là tệp đó không có.
+       * Trả 404 cho thẳng thắn, đừng đưa index.html — xem chú thích ngay trên:
+       * đưa HTML vào chỗ mong đợi JavaScript là hỏng im lặng.
+       */
+      if (path.extname(req.path)) return res.sendStatus(404);
+      res.setHeader("Cache-Control", "no-cache");
+      res.sendFile(path.join(thuMucBuild, "index.html"));
+    });
   } else {
     const vite = await createViteServer({
       server: { middlewareMode: true, allowedHosts: [".trycloudflare.com", ...themHosts] },
