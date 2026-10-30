@@ -2113,10 +2113,22 @@ export default function App() {
          */}
         {motMan && (
           <div className="tv-nut-cham">
+            {/**
+             * Chạm lần nữa là GỬI CÂU ĐI, không phải vứt đi.
+             *
+             * stopListening() trần là nút tắt tiếng của màn sale: ở đó nó có
+             * nghĩa "thôi, bỏ câu này" vì sales còn phím Enter để nói từng câu.
+             * Điện thoại chỉ có đúng nút này, mà cử chỉ tự nhiên là chạm - nói -
+             * chạm tắt. Gọi bản trần thì nói xong tắt là câu bay mất, máy không
+             * phân tích gì cả — đúng cảnh đo được trên máy thật.
+             */}
             <button
               className={`tv-nut ${dg.listening ? "dang-nghe" : ""}`}
-              onClick={() => { if (dg.listening) dg.stopListening(); else dg.startListening(); }}
-              title={dg.listening ? "Đang nghe — chạm để tắt" : "Chạm để nghe"}
+              onClick={() => {
+                if (dg.listening) dg.stopListening({ guiNot: true });
+                else dg.startListening();
+              }}
+              title={dg.listening ? "Đang nghe — chạm để dừng và gửi câu đi" : "Chạm để nghe"}
             >
               {dg.listening ? "● đang nghe" : "◌ nghe"}
             </button>
