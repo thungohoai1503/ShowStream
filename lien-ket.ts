@@ -177,7 +177,9 @@ export function rutLienKet(cacTaiLieu: { ten: string; chu: string }[]): LienKet[
         // Lấy mệnh đề cuối: "Chị tham khảo website bên em" thì cả câu là tên được,
         // nhưng câu dài quá thì cắt còn phần sau dấu chấm/phẩy cuối cùng.
         const cat = truoc.split(/[.;]\s+/).pop() || truoc;
-        const ten = cat.trim().slice(0, 48);
+        // Bỏ dấu đầu dòng của markdown: "- Tên: url" thì tên là "Tên", không
+        // phải "- Tên". Đo trên kịch bản bán hàng, thẻ in ra kèm cả dấu gạch.
+        const ten = cat.replace(/^[-*•+]\s*|^\d+[.)]\s*/, "").trim().slice(0, 48);
         /**
          * Tên phải có ÍT NHẤT HAI CHỮ.
          *

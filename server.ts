@@ -2955,8 +2955,6 @@ async function startServer() {
     taiLieuBanHang = await quetTaiLieu(SSOT_DIR, pdfParse);
     const kt = taiLieuBanHang.reduce((s, d) => s + d.chu.length, 0);
     console.log(`📄  Tài liệu bán hàng: ${taiLieuBanHang.length} file, ${kt.toLocaleString()} ký tự`);
-    // Không await: hỏi header chạy nền, máy chủ lên ngay cho sales dùng
-    napLienKet();
   }
   /**
    * Kịch bản bán hàng do người soạn, nằm trong THƯ MỤC DỰ ÁN.
@@ -2970,6 +2968,18 @@ async function startServer() {
    * đi theo mã và theo git.
    */
   napKichBan();
+  /**
+   * Rút liên kết SAU napKichBan, và nằm NGOÀI nhánh SSOT.
+   *
+   * Hai lý do, cả hai đều bắt được khi đọc lại thứ tự:
+   *   - Kịch bản bán hàng nằm trong thư mục dự án và vào cùng rổ taiLieuBanHang,
+   *     nhưng nó được nạp SAU. Rút link trước thì link viết trong kịch bản bị bỏ
+   *     sót — mà đó đúng là chỗ dễ nhất để thêm link cho một trang tự dựng.
+   *   - Không có SSOT (ổ Drive chưa gắn) thì vẫn phải rút được link từ kịch bản.
+   *
+   * Không await: hỏi header mỗi link một lượt gọi mạng, máy chủ phải lên ngay.
+   */
+  napLienKet();
   loadCache();
   loadKnowledgeBase();
   rebuild();
@@ -3801,8 +3811,18 @@ async function startServer() {
     res.json(topicsData);
   });
 
-  app.post("/api/rescan", (_req, res) => {
+  app.post("/api/rescan", async (_req, res) => {
     napTrang();
+    /**
+     * Đọc lại cả TÀI LIỆU rồi rút lại LIÊN KẾT.
+     *
+     * Trước đây "Quét lại" chỉ đọc ảnh và chủ đề: thả thêm một link vào tài
+     * liệu trong SSOT xong bấm nút thì không có thẻ nào mới, phải khởi động
+     * lại máy chủ — đúng lúc đang tiếp khách thì không ai dám.
+     */
+    if (SSOT_DIR) taiLieuBanHang = await quetTaiLieu(SSOT_DIR, pdfParse);
+    napKichBan();
+    await napLienKet();
     loadCache();
     const d = rebuild();
     res.json({ ok: true, topics: d.total, images: d.totalImages, knowledge: d.totalKnowledge });

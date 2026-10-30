@@ -101,3 +101,11 @@ Tóm lại bằng con số thật của đúng lô đang bàn, rồi mời ra th
 > ra xem vị trí lô thực tế rồi mình ngồi tính kỹ tiến độ thanh toán nhé?"
 
 Mục tiêu của 15 phút này là **ra thực địa**, không phải chốt cọc.
+
+## Link gửi khách
+
+Mấy dòng dưới đây máy đọc để dựng **thẻ liên kết** — chữ trước dấu hai chấm là
+tên thẻ, sales gọi đúng tên đó là thẻ vào lưới. Thêm link mới cứ viết thêm một
+dòng cùng kiểu.
+
+- Website chính thức: https://nhadat.company/
