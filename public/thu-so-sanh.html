@@ -115,6 +115,33 @@
   .doi.ngang .vach { top: 0; bottom: 0; left: 50%; width: 0.25cqw; transform: translateX(-50%); }
 
   .cot { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+
+  /* ── Hàng trong lưới 9 ô của màn sale ──
+     Dựng lại đúng tỉ lệ đang chạy: ba ô một hàng, tên chủ đề đè lên mép dưới của
+     cả hàng chứ không chiếm chiều cao. Ô so sánh là MỘT ô, ảnh trong ô chính là
+     ảnh đang nằm trên TV — chia đôi trên dưới y hệt. */
+  .hangLuoi { position: relative; width: 420px; }
+  .hangLuoi .oAnh { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; }
+  .hangLuoi .o { position: relative; aspect-ratio: 1; border: 2px solid transparent;
+                 border-radius: 3px; overflow: hidden; background: rgba(255,255,255,.04); }
+  .hangLuoi .o.dangChieu { border-color: #16a34a; border-width: 4px; }
+  .hangLuoi .o.trong { background: rgba(255,255,255,.03); }
+  .hangLuoi .oSo { position: absolute; left: 3px; top: 2px; z-index: 3; font-size: 11px;
+                   color: rgba(255,255,255,.75); text-shadow: 0 1px 3px #000; }
+  /* Chia đôi trong ô: cùng một cách cắt với TV, nên sales liếc ô là biết TV đang
+     hiện cái gì — không phải đoán ô nào ứng với nửa nào. */
+  .hangLuoi .cap { position: absolute; inset: 0; display: grid;
+                   grid-template-rows: 1fr 1fr; gap: 1px; background: #000; }
+  .hangLuoi .cap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .hangLuoi .capPhong { position: absolute; left: 50%; top: 50%; z-index: 2;
+                        transform: translate(-50%, -50%); padding: 2px 6px;
+                        border-radius: 999px; background: rgba(2,132,199,.92);
+                        font-size: 9px; letter-spacing: .04em; text-transform: uppercase;
+                        white-space: nowrap; }
+  .hangLuoi .tenHang { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4;
+                       padding: 12px 6px 4px; font-size: 13px; font-weight: 500;
+                       text-align: center; pointer-events: none;
+                       background: linear-gradient(0deg, rgba(0,0,0,.85), transparent); }
   .nhanKhung { font-size: 11.5px; color: var(--mo); letter-spacing: .05em;
                text-transform: uppercase; }
 
@@ -183,6 +210,11 @@
 <div class="cot">
   <div class="nhanKhung">Số liệu — cắt trái phải</div>
   <div class="tv" id="tvSo"></div>
+</div>
+
+<div class="cot">
+  <div class="nhanKhung">Thẻ trong lưới 9 ô của màn sale</div>
+  <div class="hangLuoi" id="luoi"></div>
 </div>
 
 <div class="ghi">
@@ -269,6 +301,34 @@ const el = (id) => document.getElementById(id);
 const kieu = 'doc';
 let i = 0;
 
+/**
+ * Thẻ trong lưới: MỘT ô cho cả phép so sánh, ảnh trong ô chính là ảnh trên TV.
+ *
+ * Bản đang chạy cho mỗi mẫu một ô riêng — sales nhìn hai ô ảnh đẹp mà không biết
+ * bấm ô nào thì TV ra cái gì, và cũng không ô nào giống thứ khách đang xem. Nay
+ * ô chia đôi y hệt TV: liếc ô là biết TV đang hiện gì.
+ *
+ * Tiêu đề hàng giữ nguyên cách cũ — "A ⇄ B" đè mép dưới cả hàng, không chiếm
+ * chiều cao của ô.
+ */
+function veLuoi() {
+  const c = CAP[i];
+  const ten = `${MAU.cosmo.ten} ⇄ ${MAU.fusion.ten}`;
+  el('luoi').innerHTML =
+    `<div class="oAnh">` +
+      `<div class="o dangChieu"><span class="oSo">1</span>` +
+        `<div class="cap">` +
+          `<img src="${anh('cosmo', c.cosmo)}" alt="">` +
+          `<img src="${anh('fusion', c.fusion)}" alt="">` +
+        `</div>` +
+        `<div class="capPhong">${c.phong}</div>` +
+      `</div>` +
+      `<div class="o trong"><span class="oSo">2</span></div>` +
+      `<div class="o trong"><span class="oSo">3</span></div>` +
+    `</div>` +
+    `<div class="tenHang">${ten}</div>`;
+}
+
 function ve() {
   const c = CAP[i];
   el('tv').innerHTML =
@@ -283,7 +343,7 @@ function ve() {
 }
 
 el('phong').innerHTML = CAP.map((c, k) => `<option value="${k}">${c.phong}</option>`).join('');
-el('phong').onchange = (e) => { i = +e.target.value; ve(); };
+el('phong').onchange = (e) => { i = +e.target.value; ve(); veLuoi(); };
 
 el('le').innerHTML = `<b>${CAP.length} cặp ghép được · ${LE.length} phòng lẻ</b>` +
   LE.map(l => `<span>${l.phong}</span> — chỉ ${l.co} có`).join('<br>');
@@ -368,4 +428,5 @@ el('capLo').onchange = (e) => { j = +e.target.value; veSo(); };
 
 ve();
 veSo();
+veLuoi();
 </script>
