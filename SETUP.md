@@ -418,3 +418,27 @@ Sửa trên máy phát triển → `git push`. Trên từng máy quầy: `git pu
 `npm install` (nếu có gói mới) và khởi động lại bằng `Dung-ShowStream.cmd` +
 `ShowStream.cmd`. Hai máy phải cùng một phiên bản, lệch nhau là hai quầy hành xử
 khác nhau và rất khó dò.
+
+### Máy không được tự ra con số đường đi
+
+Mọi câu trả lời đi qua `chotQuangDuong()` trong `quang-duong.ts` trước khi lên
+màn hình. Lớp này sửa hai thứ:
+
+- **Quãng đường** — con số trong câu chữ bị thay bằng con số ĐO ĐƯỢC từ tuyến
+  đường. Đo thật bắt được: máy nói Aeon Bình Tân "3 km" (thật 4,9 km), Bệnh viện
+  Chợ Rẫy "4 km" (thật 7,5 km).
+- **Thời gian** — mọi mệnh đề có chữ "phút" bị cắt bỏ, không thay gì vào. Nguồn
+  đường đi miễn phí không biết kẹt xe: đo thử Phú Định → Chợ Rẫy ra 10 phút
+  trong khi thực tế 22 phút.
+
+Không đo được thì bỏ cả câu chứa con số, và sales nhận lời nhắc *"máy chưa đo
+được quãng đường — đừng nói con số"*.
+
+Diện tích và kích thước nhà KHÔNG bị đụng tới: `250 m²`, `mặt tiền 5 m` là số
+đúng, lấy từ hồ sơ. Lớp lọc chỉ nhắm vào số đường đi.
+
+Câu hỏi khoảng cách luôn ra **màn DATA** (nhãn nhỏ, số to), kể cả khi câu hỏi
+không có chữ "bao xa" — trước đây "từ đây tới Aeon thì không xa" cho ra một dải
+chữ nằm xoay dọc trên TV, cùng loại câu hỏi mà hai kiểu hiển thị.
+
+Thử: `npm run test:quang-duong` (8 ca, gồm cả hai ca canh diện tích).

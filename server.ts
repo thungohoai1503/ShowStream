@@ -25,6 +25,7 @@ import { docSlogan, sloganCuaChuDe, demChu, SO_CHU_TOI_DA, TEP_SLOGAN } from "./
 import { layAnhVua, moBoNhoAnh, nauTruoc, DUOI_ANH } from "./image-cache.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
 import { duongDiTu, TEN_DU_AN } from "./ban-do.ts";
+import { chotQuangDuong } from "./quang-duong.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
 
@@ -2131,6 +2132,10 @@ function locSoLieu(raw: any, cauTraLoi: string): SoLieu[] | undefined {
 }
 
 /**
+ * Chốt chặn quãng đường nằm ở quang-duong.ts — xem lời dẫn trong file đó.
+ */
+
+/**
  * Ép dùng một engine để ĐO SO SÁNH: QA_ENGINE=gemini npm run dev
  *
  * Khi được đặt, bộ nhớ đệm câu trả lời bị bỏ qua hoàn toàn — nếu không, câu đã
@@ -2422,6 +2427,9 @@ Tây". Máy tự tra đường rồi dựng một thẻ bản đồ cho sales.
 - ĐỪNG TỰ ĐOÁN KHOẢNG CÁCH trong câu trả lời ("cách khoảng 3km"). Máy đo đường
   đi thật rồi hiện lên thẻ bản đồ; bạn đoán một con số khác là hai chỗ trên cùng
   màn hình đá nhau, mà sales thì đọc theo bạn. Nói "gần", "ngay cạnh" thì được.
+- ĐỪNG NÓI THỜI GIAN ĐI ĐƯỜNG ("mất 8 phút", "đi bộ 10 phút"). Không nguồn nào
+  đo được: đo thử Phú Định → Chợ Rẫy ra 10 phút trong khi thực tế 22 phút.
+  Mọi mệnh đề có chữ "phút" đều bị máy cắt bỏ trước khi lên màn hình.
 - Khách hỏi "X GẦN NHẤT" / "gần đây có X nào không" thì điền ĐÚNG LOẠI ("chợ",
   "bệnh viện", "siêu thị"), ĐỪNG đoán tên một nơi cụ thể. Máy có sẵn danh sách
   200 tiện ích quanh dự án, nó biết chỗ nào gần nhất — còn đoán tên thì sai:
@@ -2764,6 +2772,8 @@ async function startServer() {
     "/tien-ich.html",
     // Bản so sánh kiểu bản đồ, mở bằng tay để duyệt
     "/thu-ban-do.html",
+    // Bản xem thử thẻ tính tiền, mở bằng tay để duyệt
+    "/thu-tinh-tien.html",
   ];
   /**
    * Ba module nằm ở thư mục GỐC nhưng giao diện có nhập thật (`from "../..."`),
@@ -3401,6 +3411,26 @@ async function startServer() {
           // Ảnh trải nhiều mẫu → xen kẽ để không mất 15 giây đầu chỉ thấy một mẫu
           if (models.length > 1) aiImages = interleaveByModel(aiImages);
 
+          /**
+           * Tra đường TRƯỚC khi dựng gói tin.
+           *
+           * Trước đây lệnh tra nằm lẫn trong gói (trường "the"). Nhưng câu trả
+           * lời phải được sửa THEO quãng đường đo được, mà lúc dựng trường
+           * "answer" thì chưa biết đo ra bao nhiêu — nên phải tra trước.
+           *
+           * Hỏi "X GẦN NHẤT" thì tin LUẬT CHỮ, không tin AI: hỏi "chợ gần nhất"
+           * nó trả "Chợ Bình Tây" cách 6,1 km, trong khi chợ Phú Định cách 600 m.
+           * Nó không có danh sách 200 tiện ích quanh dự án nên không thể biết chỗ
+           * nào gần nhất. Sửa lệnh thôi chưa đủ: đáp án cũ nằm trong bộ nhớ đệm
+           * vẫn trả về tên nó đã đoán.
+           */
+          const theDuong = await theBanDo(
+            /gần (?:nhất|đây)/i.test(questionText)
+              ? (diaDiemTuCau(questionText) || smart.diaDiemNgoai)
+              : (smart.diaDiemNgoai || diaDiemTuCau(questionText))
+          );
+          const duong = chotQuangDuong(smart.answer, theDuong, questionText);
+
           ws.send(JSON.stringify({
             type: "analysis",
             engine: smart.engine,
@@ -3409,7 +3439,7 @@ async function startServer() {
             keywords: [],
             confidence: 1,
             knowledge,
-            answer: smart.answer,
+            answer: duong.cau,
             answerOnly,
             // Lĩnh vực → tên hàng của thẻ chữ trong lưới 9 ô
             linhVuc: smart.linhVuc || linhVucTuCau(questionText),
@@ -3421,13 +3451,13 @@ async function startServer() {
              * đứng nguyên ở tấm ảnh của câu trước — khách nghe một đằng nhìn một
              * nẻo. Nay chữ lên thẳng màn hình.
              */
-            chuLenTv: answerOnly && !smart.outOfScope && !!smart.answer?.trim(),
+            chuLenTv: answerOnly && !smart.outOfScope && !!duong.cau?.trim(),
             /**
              * Trừ nhóm NHẠY CẢM: giá, lãi suất, ngày bàn giao. Mấy thứ này sai
              * một lần là mất khách, nên sales phải liếc rồi bấm phím mới lên TV.
              * Đây đúng là chỗ hồi tháng 9 bắt được máy nói lệch giá vài tỷ.
              */
-            duyetTruoc: NHAY_CAM.test(`${questionText} ${smart.answer || ""}`),
+            duyetTruoc: NHAY_CAM.test(`${questionText} ${duong.cau || ""}`),
             /**
              * Số liệu đã tách nhãn/giá trị → TV dựng MÀN DATA.
              *
@@ -3440,8 +3470,17 @@ async function startServer() {
              */
             // Lọc lại ngay trước khi gửi, KHÔNG chỉ lúc máy vừa trả lời: đáp án
             // lấy từ bộ nhớ đệm là bản lưu hồi chưa có luật "số phải có trong câu".
-            soLieu: !smart.outOfScope && HOI_SO_LIEU.test(questionText)
-              ? locSoLieu(smart.soLieu, smart.answer) : undefined,
+            /**
+             * Câu hỏi khoảng cách LUÔN ra màn DATA, dù không chạm HOI_SO_LIEU.
+             *
+             * "từ đây tới Aeon Bình Tân thì không xa" không có chữ "bao xa" nên
+             * trước đây không dựng màn số — con số đi lên TV dưới dạng một dải
+             * chữ nằm xoay dọc. Cùng một loại câu hỏi mà hai kiểu hiển thị, tuỳ
+             * máy nghĩ ra. Nay dòng "Khoảng cách" do chotQuangDuong dựng sẵn từ
+             * số ĐO ĐƯỢC, nên nó đứng trước mọi số liệu máy tự khai.
+             */
+            soLieu: duong.soLieu ?? (!smart.outOfScope && HOI_SO_LIEU.test(questionText)
+              ? locSoLieu(smart.soLieu, duong.cau || "") : undefined),
             /**
              * THẺ BẢN ĐỒ — khách hỏi dự án cách một nơi ngoài dự án bao xa.
              *
@@ -3449,24 +3488,10 @@ async function startServer() {
              * bản đồ ngay khi sales bấm thẻ, không phải chờ tra lại giữa lúc
              * khách đang nhìn. Tra một lần, dùng cả hai màn.
              */
-            /**
-             * Hỏi "X GẦN NHẤT" thì tin LUẬT CHỮ, không tin AI.
-             *
-             * AI đoán tên một nơi nổi tiếng: hỏi "chợ gần nhất" nó trả "Chợ Bình
-             * Tây" — cách 6,1 km, trong khi chợ Phú Định cách 600 m. Nó không
-             * có danh sách 200 tiện ích quanh dự án nên không thể biết chỗ nào
-             * gần nhất; luật chữ bóc ra đúng chữ "chợ" rồi máy tự tra là xong.
-             * Sửa lệnh thôi chưa đủ: đáp án cũ nằm trong bộ nhớ đệm vẫn trả về
-             * tên nó đã đoán.
-             */
-            the: await theBanDo(
-              /gần (?:nhất|đây)/i.test(questionText)
-                ? (diaDiemTuCau(questionText) || smart.diaDiemNgoai)
-                : (smart.diaDiemNgoai || diaDiemTuCau(questionText))
-            ),
+            the: theDuong,
             // Máy định chiếu ảnh mà không ra được ảnh nào → nói lý do. Còn "chỉ trả
             // lời bằng chữ" là chuyện bình thường (hỏi giá, hỏi diện tích), đừng báo.
-            ghiChu: smart.ghiChu || (smart.showImages && answerOnly ? "Không tìm được ảnh cho câu này" : undefined),
+            ghiChu: duong.ghiChu || smart.ghiChu || (smart.showImages && answerOnly ? "Không tìm được ảnh cho câu này" : undefined),
             // Xén lại ngay trước khi gửi, KHÔNG chỉ lúc AI vừa trả lời: đáp án
             // lấy từ bộ nhớ đệm là bản lưu hồi còn cho 25 chữ mỗi dòng.
             goiY: smart.goiY ? xenNhacBai(smart.goiY) : undefined,
@@ -3477,7 +3502,7 @@ async function startServer() {
           }));
 
           addToMemory(ws, questionText, finalTopic);
-          if (smart.answer) addAnswerToMemory(ws, smart.answer);
+          if (duong.cau) addAnswerToMemory(ws, duong.cau);
         }
       } catch {}
     });

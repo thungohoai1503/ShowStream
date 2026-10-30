@@ -67,7 +67,17 @@ function ghiNho() {
 
 const chuanHoa = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
-const khongDau = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "")
+/**
+ * Bỏ dấu để so tên. NFD không tách được CHỮ GHÉP, nên phải gỡ tay trước.
+ *
+ * Bắt được thật: hỏi "Aeon Bình Tân" mà bản đồ ghi "ÆON MALL Bình Tân" — chữ Æ
+ * qua NFD vẫn là Æ, nên không khớp chữ nào, và máy báo "không tìm thấy địa điểm"
+ * cho một cái mall nằm cách dự án 4,6 km mà kho tuyến đã đo sẵn.
+ */
+const CHU_GHEP: [RegExp, string][] = [[/æ/gi, "ae"], [/œ/gi, "oe"], [/ø/gi, "o"], [/ß/g, "ss"]];
+
+const khongDau = (s: string) => CHU_GHEP.reduce((t, [r, v]) => t.replace(r, v), s)
+  .normalize("NFD").replace(/[̀-ͯ]/g, "")
   .replace(/đ/gi, "d").toLowerCase();
 
 /**

@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thử thẻ tính tiền — ShowStream</title>
+<!--
+  BẢN XEM THỬ, không phần nào của ứng dụng dùng tới.
+  Mở: http://localhost:3000/thu-tinh-tien.html
+
+  Dựng đúng khung TV dựng đứng 9:16 và chép cỡ chữ từ màn SỐ LIỆU đang chạy.
+
+  SỐ LIỆU LÀ SỐ THẬT, lấy từ 05_ThongTinCacLo.md trong SSOT — 9 lô có bảng giá
+  chi tiết. Không bịa một con số nào.
+
+  CHỖ PHẢI CẨN THẬN: tài liệu KHÔNG có lãi suất, cũng KHÔNG có mức chiết khấu —
+  chỉ ghi "ưu đãi rất tốt". Nên lãi suất ở đây là ô NHẬP TAY, và màn hình luôn
+  ghi rõ đó là số giả định. Máy không được tự đặt ra con số mà ngân hàng chưa
+  báo: sales đọc lên, khách ghi lại, rồi tới ngân hàng thấy khác là mất tin.
+-->
+<style>
+  :root {
+    --nen: #0e141f;
+    --tam: #171f2e;
+    --vien: rgba(255,255,255,.1);
+    --chu: #e8edf5;
+    --mo: #93a1b5;
+    --nhan: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--nen); color: var(--chu);
+               font-family: Inter, system-ui, Arial, sans-serif; }
+  body { display: flex; flex-wrap: wrap; gap: 28px; justify-content: center;
+         padding: 22px 22px 60px; }
+
+  /* ── Bảng điều khiển: chỗ sales gõ ── */
+  #dieu { width: 300px; flex: none; background: var(--tam); border: 1px solid var(--vien);
+          border-radius: 10px; padding: 16px; align-self: flex-start; }
+  #dieu h1 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+  #dieu p { margin: 0 0 14px; font-size: 12px; color: var(--mo); line-height: 1.5; }
+  label { display: block; margin: 12px 0 4px; font-size: 11.5px; color: var(--mo);
+          letter-spacing: .04em; text-transform: uppercase; }
+  select, input { width: 100%; padding: 7px 9px; font: inherit; font-size: 13px;
+                  color: var(--chu); background: #0b111b; border: 1px solid var(--vien);
+                  border-radius: 7px; }
+  select:focus, input:focus { outline: 2px solid var(--nhan); outline-offset: -1px; }
+  .doi { display: flex; gap: 8px; }
+  .doi > * { flex: 1; }
+  #canh { margin-top: 14px; padding: 9px 11px; font-size: 11.5px; line-height: 1.55;
+          color: #fbbf24; background: rgba(251,191,36,.1);
+          border: 1px solid rgba(251,191,36,.25); border-radius: 7px; }
+
+  /* ── Khung TV 9:16, cỡ chữ chép từ màn SỐ LIỆU ── */
+  .tv { position: relative; aspect-ratio: 9/16; height: min(80vh, 660px);
+        background: #000; overflow: hidden; container-type: size;
+        border-radius: 6px; box-shadow: 0 20px 60px #0008; }
+  .nen { position: absolute; inset: 0; background-size: cover; background-position: center;
+         filter: blur(0.9cqw) brightness(0.35); transform: scale(1.1); }
+  .phu { position: absolute; inset: 0; display: flex; flex-direction: column;
+         align-items: center; justify-content: center; gap: 3.2cqh; padding: 0 8cqw;
+         background: linear-gradient(180deg, rgba(0,0,0,.45) 0%, rgba(0,0,0,.25) 42%,
+                                             rgba(0,0,0,.25) 58%, rgba(0,0,0,.48) 100%);
+         backdrop-filter: blur(1cqw) saturate(.9); }
+  .gach { width: 9cqw; height: .18cqh; background: rgba(255,255,255,.34); flex: none; }
+
+  .hang-lo { font-size: 2.5cqw; font-weight: 300; letter-spacing: .14em;
+             text-transform: uppercase; color: rgba(255,255,255,.62); text-align: center; }
+  .data { display: flex; flex-direction: column; align-items: stretch;
+          gap: 2.2cqh; width: 100%; max-width: 76cqw; }
+  .dong + .dong { padding-top: 2.2cqh; border-top: .12cqh solid rgba(255,255,255,.16); }
+  .ten { font-size: 2.2cqw; font-weight: 300; letter-spacing: .14em;
+         text-transform: uppercase; color: rgba(255,255,255,.58); text-align: center; }
+  .so { margin-top: .7cqh; font-size: 6cqw; font-weight: 300;
+        font-variant-numeric: tabular-nums; line-height: 1.08; letter-spacing: -.01em;
+        text-align: center; text-shadow: 0 .2cqw 1cqw rgba(0,0,0,.55); }
+  .so.lon { font-size: 7.4cqw; }
+  .phu-chu { margin-top: .4cqh; font-size: 2cqw; font-weight: 300;
+             color: rgba(255,255,255,.55); text-align: center; }
+  /* Ghi chú chân màn: thứ BẮT BUỘC phải có mặt, vì con số trả góp dựa trên lãi
+     suất do người gõ vào, không phải lãi suất ngân hàng đã duyệt. */
+  .chan { position: absolute; left: 0; right: 0; bottom: 2.2cqh; padding: 0 8cqw;
+          font-size: 1.8cqw; font-weight: 300; line-height: 1.5;
+          color: rgba(255,255,255,.5); text-align: center; }
+  .nhan-duoi { text-align: center; margin-top: 10px; font-size: 12.5px; color: var(--mo); }
+</style>
+<body>
+
+<div id="dieu">
+  <h1>Thẻ tính tiền</h1>
+  <p>Số liệu lấy từ bảng giá thật trong SSOT. Đổi thông số bên dưới để xem màn TV đổi theo.</p>
+
+  <label for="lo">Lô đất</label>
+  <select id="lo"></select>
+
+  <label for="goi">Gói bàn giao</label>
+  <select id="goi"></select>
+
+  <label>Vay ngân hàng</label>
+  <div class="doi">
+    <select id="tiLeVay">
+      <option value="0">Không vay</option>
+      <option value="50">Vay 50%</option>
+      <option value="70" selected>Vay 70%</option>
+    </select>
+    <select id="kyHan">
+      <option value="10">10 năm</option>
+      <option value="15">15 năm</option>
+      <option value="20" selected>20 năm</option>
+      <option value="25">25 năm</option>
+    </select>
+  </div>
+
+  <label for="laiSuat">Lãi suất giả định (%/năm)</label>
+  <input id="laiSuat" type="number" min="0" max="30" step="0.1" value="10">
+
+  <div id="canh"></div>
+</div>
+
+<div>
+  <div class="tv" id="tv"></div>
+  <div class="nhan-duoi">Màn TV dựng đứng 9:16 — cỡ chữ y như màn số liệu đang chạy</div>
+</div>
+
+<script>
+/**
+ * Bảng giá THẬT, chép từ 05_ThongTinCacLo.md trong SSOT (cập nhật T5/2026).
+ *
+ * Giữ cả lô đã bán: sales vẫn hay bị khách hỏi "căn đó bao nhiêu" về một lô đã
+ * có người giữ, mà trả lời được kèm chữ "đã bán" thì tử tế hơn là im.
+ */
+const LO = [
+  { ma: '#3',  mau: 'Cosmo',       dat: 56.37, san: 175,    chuaNT: 9710000000,  air: 9957800000,  trong: true },
+  { ma: '#23', mau: 'Cashmere',    dat: 59.61, san: 334.92, chuaNT: 10498000000, air: null,        trong: true },
+  { ma: '#24', mau: 'Opus v3',     dat: 73.52, san: 270,    chuaNT: 12751000000, air: 13136350000, trong: true },
+  { ma: '#42', mau: 'Cosmo Gen 2', dat: 43.75, san: 250,    chuaNT: 8981000000,  air: 9277100000,  trong: true },
+  { ma: '#50', mau: 'Cosmo Gen 2', dat: 42.92, san: 250,    chuaNT: 11470000000, air: 11797600000, trong: true },
+  { ma: '#1',  mau: 'Office 1',    dat: 57.24, san: 472.53, chuaNT: 14443000000, air: null,        trong: false },
+  { ma: '#2',  mau: 'Office 1',    dat: 57.19, san: 396.07, chuaNT: 12791000000, air: null,        trong: false },
+  { ma: '#25', mau: 'Office 2',    dat: 64.59, san: null,   chuaNT: 10766000000, air: null,        trong: false },
+  { ma: '#26', mau: 'Office 2',    dat: 91.43, san: null,   chuaNT: 16566000000, air: null,        trong: false },
+];
+
+/** Ảnh nền mờ — lấy đúng một tấm mẫu nhà trong kho, y như màn chữ đang chạy. */
+const ANH_NEN = '/images/' + encodeURI(
+  'Mẫu nhà Cosmo Gen 2 chi tiết/_msg_ Ảnh trong ngoài mẫu Cosmo Gen 2/exterior/Cosmo gen 2 Standard.jpg');
+
+/**
+ * Đổi đồng ra chữ gọn kiểu người Việt đọc: tỷ và triệu, dấu phẩy thập phân.
+ *
+ * Không in đủ 11 chữ số: "11.470.000.000 đ" trên TV thì khách phải đếm số 0,
+ * còn "11,47 tỷ" thì đọc một cái là xong.
+ */
+function tien(d) {
+  if (d == null) return '—';
+  if (d >= 1e9) {
+    const ty = d / 1e9;
+    const lam = ty >= 100 ? ty.toFixed(0) : ty.toFixed(2).replace(/0+$/, '').replace(/\.$/, '');
+    return lam.replace('.', ',') + ' tỷ';
+  }
+  const tr = Math.round(d / 1e6);
+  return tr.toLocaleString('vi-VN') + ' triệu';
+}
+
+/**
+ * Tiền trả góp mỗi tháng theo kiểu TRẢ ĐỀU (annuity) — gốc + lãi bằng nhau
+ * mỗi kỳ.
+ *
+ * Chọn kiểu này vì ngân hàng Việt Nam báo "trả góp mỗi tháng bao nhiêu" là nói
+ * con số này. Kiểu kia (gốc chia đều, lãi tính trên dư nợ giảm dần) tháng đầu
+ * cao hơn rồi giảm dần — nêu một con số duy nhất thì sai ngay tháng thứ hai.
+ */
+function traGopMoiThang(goc, laiNam, soNam) {
+  const n = soNam * 12;
+  const r = laiNam / 100 / 12;
+  if (goc <= 0) return 0;
+  if (r === 0) return goc / n;
+  return goc * r / (1 - Math.pow(1 + r, -n));
+}
+
+const el = id => document.getElementById(id);
+
+function dungChon() {
+  el('lo').innerHTML = LO.map((l, i) =>
+    `<option value="${i}">Lô ${l.ma} · ${l.mau}${l.trong ? '' : ' (đã bán)'}</option>`).join('');
+  el('lo').value = String(LO.findIndex(l => l.ma === '#50'));
+}
+
+function dungGoi() {
+  const l = LO[Number(el('lo').value)];
+  const cu = el('goi').value;
+  const ds = [{ k: 'chuaNT', t: 'Chưa nội thất' }];
+  if (l.air) ds.push({ k: 'air', t: 'Gói Air (có nội thất)' });
+  el('goi').innerHTML = ds.map(g => `<option value="${g.k}">${g.t}</option>`).join('');
+  if (ds.some(g => g.k === cu)) el('goi').value = cu;
+}
+
+function ve() {
+  const l = LO[Number(el('lo').value)];
+  const gia = l[el('goi').value] ?? l.chuaNT;
+  const tiLe = Number(el('tiLeVay').value);
+  const nam = Number(el('kyHan').value);
+  const lai = Number(el('laiSuat').value);
+
+  const vay = Math.round(gia * tiLe / 100);
+  const tuCo = gia - vay;
+  const thang = traGopMoiThang(vay, lai, nam);
+
+  const dong = [];
+  dong.push(`<div class="dong"><div class="ten">Giá ${el('goi').value === 'air' ? 'gói Air' : 'chưa nội thất'}</div>
+               <div class="so lon">${tien(gia)}</div>
+               <div class="phu-chu">${l.dat} m² đất${l.san ? ` · ${l.san} m² sàn` : ''}</div></div>`);
+  if (tiLe > 0) {
+    dong.push(`<div class="dong"><div class="ten">Vốn tự có ${100 - tiLe}%</div>
+                 <div class="so">${tien(tuCo)}</div></div>`);
+    dong.push(`<div class="dong"><div class="ten">Trả góp mỗi tháng</div>
+                 <div class="so">${tien(Math.round(thang))}</div>
+                 <div class="phu-chu">vay ${tien(vay)} · ${nam} năm</div></div>`);
+  }
+
+  el('tv').innerHTML =
+    `<div class="nen" style="background-image:url('${ANH_NEN}')"></div>
+     <div class="phu">
+       <div class="hang-lo">Lô ${l.ma} · ${l.mau}${l.trong ? '' : ' · đã bán'}</div>
+       <span class="gach"></span>
+       <div class="data">${dong.join('')}</div>
+       <span class="gach"></span>
+     </div>
+     ${tiLe > 0 ? `<div class="chan">Lãi suất giả định ${String(lai).replace('.', ',')}%/năm, trả đều hằng tháng.
+        Ngân hàng báo mức thật khi duyệt hồ sơ.</div>` : ''}`;
+
+  el('canh').innerHTML = tiLe > 0
+    ? `Con số trả góp dựng trên lãi suất <b>${String(lai).replace('.', ',')}%/năm do bạn gõ vào</b>,
+       không phải mức ngân hàng đã duyệt. Tài liệu dự án chỉ ghi “lãi suất ưu đãi”, không có con số —
+       nên máy không tự đặt ra. Vay tối đa <b>70%</b> (BIDV, Vietcombank).`
+    : `Tài liệu dự án ghi phương thức <b>thanh toán nhanh 85%</b> kèm chiết khấu, nhưng
+       <b>không ghi mức chiết khấu là bao nhiêu</b> — nên màn hình không hiện con số đó.`;
+}
+
+dungChon();
+dungGoi();
+ve();
+el('lo').addEventListener('change', () => { dungGoi(); ve(); });
+for (const id of ['goi', 'tiLeVay', 'kyHan', 'laiSuat']) el(id).addEventListener('input', ve);
+</script>
+</html>
