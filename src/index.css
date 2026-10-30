@@ -1387,10 +1387,13 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   background: #000;
 }
 .bc3-cap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Bó trong ô và cắt bằng dấu ba chấm: "PHÒNG NGỦ ÔNG BÀ" dài hơn bề ngang ô, đo
+   trên lưới thật thì nhãn tràn ra ngoài và bị xén mất đuôi giữa chừng. */
 .bc3-cap-phong {
   position: absolute;
   left: 50%;
   top: 50%;
+  max-width: 92%;
   transform: translate(-50%, -50%);
   padding: 0.25cqh 0.7cqw;
   border-radius: 999px;
@@ -1401,4 +1404,6 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   text-transform: uppercase;
   color: #fff;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
