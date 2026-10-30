@@ -2780,6 +2780,8 @@ async function startServer() {
     "/tien-ich.html",
     // Bản so sánh kiểu bản đồ, mở bằng tay để duyệt
     "/thu-ban-do.html",
+    // Bản xem thử màn SO SÁNH chia đôi theo cặp phòng, mở bằng tay để duyệt
+    "/thu-so-sanh.html",
     // Bản xem thử thẻ tính tiền, mở bằng tay để duyệt
     "/thu-tinh-tien.html",
   ];
