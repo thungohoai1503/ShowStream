@@ -1406,8 +1406,17 @@ export default function App() {
     if (vaiTro === "admin") return;
     const h = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        // Gỡ bản đồ trước đã — sales bấm Esc lúc đang chiếu bản đồ là muốn về
-        // với ảnh, chứ không phải muốn thoát toàn màn hình.
+        /**
+         * Gỡ LỚP PHỦ trước đã — bấm Esc lúc đang chiếu cái gì đó là muốn về với
+         * ảnh, chứ không phải muốn thoát toàn màn hình.
+         *
+         * Trước đây chỉ bản đồ mới gỡ được bằng Esc. Thẻ trang và thẻ liên kết
+         * thêm sau thì không ai nối vào đây — bấm Esc không xi nhê, mà sales
+         * đang đứng trước khách thì không có thời gian đoán phím nào mới đúng.
+         */
+        if (manLienKetRef.current) { setManLienKet(null); showToast("⬅ Đã gỡ liên kết khỏi TV"); return; }
+        if (manTrangRef.current) { setManTrang(null); showToast("⬅ Đã gỡ trang khỏi TV"); return; }
+        if (manSoSanhRef.current) { setManSoSanh(null); showToast("⬅ Đã gỡ màn so sánh khỏi TV"); return; }
         if (manBanDoRef.current) { setManBanDo(null); showToast("⬅ Đã gỡ bản đồ khỏi TV"); return; }
         if (tvMode) {
           if (document.fullscreenElement) document.exitFullscreen?.();
@@ -2383,6 +2392,39 @@ export default function App() {
                 Câu này có số tiền — đọc lại rồi bấm <b>T</b> để đưa lên TV
               </div>
             )}
+            {/**
+             * Dải báo "TV ĐANG HIỆN GÌ" cho thẻ liên kết và thẻ trang.
+             *
+             * Thiếu nó thì sales bấm thẻ xong, màn của mình không đổi gì cả —
+             * không biết TV đã lên chưa, cũng không biết gỡ xuống bằng cách nào.
+             * Bản đồ và mô hình 3D đã có dải này từ trước, hai thẻ mới thì chưa.
+             *
+             * Với liên kết còn in luôn địa chỉ: nhắc bài hay bảo "copy link gửi
+             * khách", mà chỗ copy được thì phải nằm ngay đây.
+             */}
+            {manLienKet && (
+              <div className="bc3-3d">
+                <b>🔗 {manLienKet.ten}</b>
+                <div className="bc3-3d-kq">
+                  {manLienKet.nhung
+                    ? "đang chiếu trên TV — bấm "
+                    : "trang không cho chiếu, mở bằng điện thoại — bấm "}
+                  <b>Esc</b> để gỡ xuống
+                  <div className="bc3-lk-url">{manLienKet.goc}</div>
+                </div>
+              </div>
+            )}
+
+            {manTrang && (
+              <div className="bc3-3d">
+                <b>📄 {manTrang.ten}</b>
+                <div className="bc3-3d-kq">
+                  đang chiếu trên TV ({manTrang.nguon === "ssot" ? "từ SSOT" : "trong dự án"})
+                  — bấm <b>Esc</b> để gỡ xuống
+                </div>
+              </div>
+            )}
+
             {manBanDo && (
               <div className="bc3-3d">
                 <b>🗺 {manBanDo.tuDuAn} → {manBanDo.ten.split(",")[0]}</b>

@@ -1504,3 +1504,13 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   overflow-wrap: anywhere;
   line-height: 1.5;
 }
+
+/* Địa chỉ link trong dải báo ở màn sale: cho xuống dòng giữa chừng và chọn được
+   bằng chuột — nhắc bài bảo "copy link gửi khách" thì chỗ copy phải nằm ngay đây. */
+.bc3-lk-url {
+  margin-top: 0.35cqw;
+  font-size: 0.78em;
+  color: #7dd3fc;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
