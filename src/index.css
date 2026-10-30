@@ -149,9 +149,15 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
 /* ══════════════════════════════════════════
    TV MODE — Portrait 9:16 (2160×3840)
    ══════════════════════════════════════════ */
+/* Chiều cao đo bằng dvh, KHÔNG phải vh.
+   Trên điện thoại, 100vh là chiều cao khi thanh địa chỉ đã ẩn — tức khung dài
+   hơn phần nhìn thấy, và đáy khung nằm KHUẤT SAU thanh địa chỉ. Đo trên máy
+   thật: dải nút chạm biến mất hẳn, bấm không được. 100dvh co theo phần thật sự
+   nhìn thấy. Giữ dòng 100vh ngay trên làm đường lui cho trình duyệt cũ. */
 .tv-root {
   aspect-ratio:9/16;
   height:100vh;
+  height:100dvh;
   max-width:100vw;
   margin:0 auto;
   background:#000; position:relative; overflow:hidden;
@@ -1415,7 +1421,9 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 .tv-nut-cham {
   position: absolute;
   left: 50%;
-  bottom: 1.6cqh;
+  /* Cộng thêm vùng an toàn: iPhone có thanh gạt về nhà chiếm mép dưới, Android
+     có thanh điều hướng. Nút nằm đè lên đó thì chạm vào là thoát app. */
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 4.5cqh);
   z-index: 6;
   display: flex;
   gap: 1.4cqw;
