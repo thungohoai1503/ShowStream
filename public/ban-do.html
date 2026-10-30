@@ -33,8 +33,16 @@
   #khung { position: absolute; inset: 0; }
 
   /* Khung vector nằm DƯỚI lớp ảnh ghép và lớp SVG, để lúc phải rơi về đường lui
-     thì hai lớp kia vẽ đè lên được. */
-  #vector { position: absolute; inset: 0; }
+     thì hai lớp kia vẽ đè lên được.
+
+     HIỆN DẦN, không hiện ngay: kiểu nền positron tự sơn một lớp TRẮNG trước khi
+     ô nền về, mà tuyến đường thì vẽ ngay sau 30 ms — nên nửa giây đầu TV là một
+     tờ giấy trắng có mỗi đường xanh, trông như hỏng. Giấu khung cho tới khi ô
+     nền đầu tiên về thì khách thấy nền tối của khung rồi bản đồ hiện ra nguyên
+     vẹn. Vì sao không chờ sẵn trong mã: chờ `load` của MapLibre là chờ cả khung
+     hình đầu tiên, tuyến 14 km tới sân bay quá 8 giây rồi rơi oan về ảnh ghép. */
+  #vector { position: absolute; inset: 0; opacity: 0; transition: opacity 0.35s ease; }
+  #vector.hien { opacity: 1; }
   /* Cỡ và bề dày viền do doDay() đặt lúc vẽ — xem phần script. */
   .cham { border-radius: 50%; border-style: solid; border-color: #fff;
           box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
@@ -61,6 +69,14 @@
      đã vẽ xong — thấy đúng lúc chụp màn chỉ đường tới Nhà thờ Đức Bà. */
   #bao[hidden] { display: none; }
 
+  /* Báo khi nền bản đồ không về. Tuyến và số km vẫn đúng (đo xong từ trước, nằm
+     sẵn trong máy), chỉ thiếu phố phường — nên đây là một dòng nhắc chứ không
+     phải màn báo lỗi che hết. Sales nhìn là biết tại mạng, khỏi đứng đoán. */
+  #canhBao { position: absolute; left: 50%; top: 11%; transform: translateX(-50%);
+             z-index: 2; padding: 0.9vh 2.2vw; border-radius: 999px;
+             background: rgba(120, 53, 15, 0.72); backdrop-filter: blur(10px);
+             font-size: 1.7vh; font-weight: 300; white-space: nowrap; }
+
   /* Thẻ số liệu: chỉ QUÃNG ĐƯỜNG. Không ghi thời gian — dữ liệu đường đi miễn
      phí không có kẹt xe, mà ở Sài Gòn thì chênh gấp đôi. */
   #so {
@@ -71,7 +87,6 @@
   }
   #so .km { font-size: 5vh; font-weight: 300; letter-spacing: -0.01em;
             font-variant-numeric: tabular-nums; }
-  #so .den { font-size: 2.2vh; font-weight: 300; opacity: 0.8; }
   #tieuDe {
     position: absolute; left: 50%; top: 4%; transform: translateX(-50%);
     padding: 1.3vh 2.6vw; border-radius: 999px;
@@ -277,6 +292,42 @@ function taiMapLibre() {
 let bando = null;              // thể hiện MapLibre, dựng một lần rồi dùng lại
 let diemDau = null, diemCuoi = null;
 
+/**
+ * Ô nền đã về được tấm nào chưa — tính từ lúc mở trang, không tính lại mỗi tuyến.
+ *
+ * Cái cần bắt là MẤT MẠNG tới máy chủ nền, chứ không phải tuyến này tải chậm hơn
+ * tuyến kia. Về được một tấm nghĩa là đường ra mạng thông.
+ */
+let daCoONen = false;
+/**
+ * Đã GỬI ĐI yêu cầu lấy ô nền nào chưa.
+ *
+ * Phân biệt hai cảnh trông giống hệt nhau trên màn trắng:
+ *   gửi đi mà không có cái nào về  → mất mạng, phải báo
+ *   chưa gửi cái nào               → trình duyệt đang không cấp khung hình cho
+ *                                    trang (nằm ẩn, thu nhỏ), MapLibre chưa đòi
+ *                                    ô nào. Báo lúc này là báo oan.
+ * Đo được đúng cảnh thứ hai khi thử trên khung ẩn: ô nền về đủ mà sự kiện vẽ
+ * không bao giờ bắn.
+ */
+let daXinONen = false;
+/** Hẹn giờ của hai việc: hiện khung, và báo khi nền không về. Huỷ khi vẽ tuyến mới. */
+let henHien = null, henBao = null;
+
+/** Khoảng chờ trước khi hiện khung dù chưa thấy ô nền nào — kẻo giấu luôn bản đồ. */
+const CHO_HIEN = 2500;
+/** Chờ bao lâu rồi mới kết luận là nền không về. Dài hơn CHO_HIEN cho khỏi báo oan. */
+const CHO_BAO_NEN = 4000;
+
+function hienVector() {
+  const hop = document.getElementById('vector');
+  if (!hop) return;
+  hop.classList.add('hien');
+  // Đặt thẳng vào thuộc tính nữa: hiệu ứng mờ dần cần khung hình mới nhích, mà
+  // trang nằm ẩn thì không có khung hình nào — lúc đó giá trị cuối phải là 1 sẵn.
+  hop.style.opacity = '1';
+}
+
 async function veVector(du) {
   await taiMapLibre();
   const khung = document.getElementById('khung');
@@ -292,6 +343,17 @@ async function veVector(du) {
       // thì bản đồ trôi đi và không ai biết đường kéo về.
       interactive: false,
       attributionControl: false,   // tự ghi nguồn ở #nguon, xem phần CSS
+    });
+    /**
+     * Ô nền đầu tiên về thì hiện khung ngay.
+     *
+     * Lọc `e.tile` để chỉ đếm Ô NỀN: sự kiện `data` còn bắn cho cả nguồn GeoJSON
+     * của chính tuyến đường, mà tuyến thì nằm sẵn trong máy — đếm cả nó thì lần
+     * nào cũng thấy "nền đã về" kể cả khi mất mạng.
+     */
+    bando.on('dataloading', e => { if (e.dataType === 'source' && e.tile) daXinONen = true; });
+    bando.on('data', e => {
+      if (e.dataType === 'source' && e.tile) { daCoONen = true; hienVector(); }
     });
     /**
      * Chờ `style.load`, KHÔNG chờ `load`.
@@ -364,7 +426,8 @@ function anVector(an) {
 async function veMotTuyen(du) {
   const khung = document.getElementById('khung');
   const bao = document.getElementById('bao');
-  document.querySelectorAll('#so,#tieuDe,#nguon').forEach(e => e.remove());
+  document.querySelectorAll('#so,#tieuDe,#nguon,#canhBao').forEach(e => e.remove());
+  clearTimeout(henHien); clearTimeout(henBao);
 
   if (!du || !du.diem || du.diem.length < 2) {
     bao.hidden = false;
@@ -396,9 +459,38 @@ async function veMotTuyen(du) {
   khung.insertAdjacentHTML('beforeend',
     `<div id="tieuDe">${du.nguoc ? `${du.ten.split(',')[0]} → ${du.tuDuAn || 'Dự án'}`
                                  : `${du.tuDuAn || 'Dự án'} → ${du.ten.split(',')[0]}`}</div>` +
-    `<div id="so"><span class="km">${String(du.km).replace('.', ',')} km</span>` +
-    `<span class="den">đường bộ</span></div>` +
+    `<div id="so"><span class="km">${String(du.km).replace('.', ',')} km</span></div>` +
     `<div id="nguon">${nguon}</div>`);
+
+  /**
+   * Hiện khung dù chưa thấy ô nền nào.
+   *
+   * Lưới ô nền có thể nằm sẵn trong bộ đệm trình duyệt, lúc đó sự kiện `data`
+   * không chắc bắn — không có chốt này thì bản đồ bị giấu luôn, hỏng còn nặng
+   * hơn cái đang sửa.
+   */
+  henHien = setTimeout(hienVector, CHO_HIEN);
+
+  /**
+   * Nền không về thì NÓI RA.
+   *
+   * Chỗ hở cũ: đường lui ảnh ghép chỉ bật khi KIỂU NỀN tải hỏng. Kiểu nền tải
+   * được mà ô nền thì không — đúng cảnh mạng showroom chặn nửa chừng — là không
+   * có gì cứu, TV trắng vĩnh viễn mà máy tưởng mọi thứ bình thường.
+   *
+   * Đếm cả ảnh của đường lui: nó kéo ảnh từ tile.openstreetmap.org, cũng là mạng
+   * ngoài, nên mất mạng hẳn thì cả hai lối đều chết.
+   */
+  henBao = setTimeout(() => {
+    const coAnh = [...document.querySelectorAll('#anhNen img')].some(a => a.naturalWidth > 0);
+    if (daCoONen || coAnh) return;
+    if (!daXinONen && !document.querySelector('#anhNen img')) return;   // chưa đòi gì thì chưa kết luận
+    hienVector();
+    khung.insertAdjacentHTML('beforeend',
+      '<div id="canhBao">Không tải được nền bản đồ — tuyến và số km vẫn đúng</div>');
+    console.warn('[Bản đồ] nền không về sau ' + CHO_BAO_NEN + ' ms — nhiều khả năng mất mạng ra tiles.openfreemap.org');
+  }, CHO_BAO_NEN);
+
   return true;
 }
 

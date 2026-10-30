@@ -442,3 +442,24 @@ không có chữ "bao xa" — trước đây "từ đây tới Aeon thì không 
 chữ nằm xoay dọc trên TV, cùng loại câu hỏi mà hai kiểu hiển thị.
 
 Thử: `npm run test:quang-duong` (8 ca, gồm cả hai ca canh diện tích).
+
+### Khi nền bản đồ không về
+
+Trang bản đồ vẽ tuyến ngay khi *kiểu nền* tải xong (~30 ms) chứ không chờ ô nền
+— chờ đủ ô thì tuyến 14 km tới sân bay quá 8 giây rồi rơi oan về ảnh ghép. Hệ
+quả cũ: nửa giây đầu TV là tờ giấy trắng có một đường xanh, vì kiểu nền
+`positron` tự sơn nền trắng trước.
+
+Nay khung bản đồ **hiện dần** khi ô nền đầu tiên về (chậm nhất 2,5 giây thì hiện
+dù chưa thấy ô nào, kẻo giấu luôn bản đồ). Khách thấy nền tối của khung rồi bản
+đồ hiện ra nguyên vẹn.
+
+Sau 4 giây mà **đã đòi ô nền nhưng không cái nào về** thì hiện dòng *"Không tải
+được nền bản đồ — tuyến và số km vẫn đúng"*. Phân biệt với cảnh trang nằm ẩn
+(trình duyệt không cấp khung hình nên MapLibre chưa đòi ô nào) — cảnh đó không
+báo, vì báo là báo oan.
+
+CHƯA CÓ: nền bản đồ chạy khi mất mạng hẳn. Cả hai lối đều ra mạng ngoài —
+`tiles.openfreemap.org` cho nền vector, `tile.openstreetmap.org` cho ảnh ghép.
+Muốn offline thật thì phải tải sẵn ô nền quanh Sài Gòn (50–150 MB cho bán kính
+15 km) và thêm một bước dựng.
