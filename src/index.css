@@ -1101,6 +1101,9 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   padding-top: 2.6cqh;
   border-top: 0.12cqh solid rgba(255, 255, 255, 0.16);
 }
+/* Nhãn được hai dòng, kẹp cứng ở hai: máy tự đặt tên nhãn nên một nhãn dài bất
+   thường có thể đẩy con số ra khỏi vùng ảnh. Chia dòng cân bằng cho khỏi cảnh
+   dòng trên đầy ắp còn dòng dưới trơ một chữ. */
 .tv-data-nhan {
   font-family: "Inter", system-ui, sans-serif;
   font-size: 2.3cqw;
@@ -1109,6 +1112,12 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   text-transform: uppercase;
   color: rgba(255, 255, 255, 0.58);
   text-align: center;
+  text-wrap: balance;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .tv-data-so {
   margin-top: 0.8cqh;

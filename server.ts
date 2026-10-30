@@ -25,7 +25,7 @@ import { docSlogan, sloganCuaChuDe, demChu, SO_CHU_TOI_DA, TEP_SLOGAN } from "./
 import { layAnhVua, moBoNhoAnh, nauTruoc, DUOI_ANH } from "./image-cache.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
 import { duongDiTu, TEN_DU_AN } from "./ban-do.ts";
-import { chotQuangDuong } from "./quang-duong.ts";
+import { chotQuangDuong, catTheoTu } from "./quang-duong.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
 
@@ -2036,7 +2036,15 @@ interface SmartAnswer { answer: string; topic: string | null; showImages: boolea
 
 /** Tối đa 4 dòng số liệu: màn TV dựng đứng, quá 4 dòng là chữ phải co nhỏ lại. */
 const SO_LIEU_TOI_DA = 4;
-const NHAN_TOI_DA_KY_TU = 22;
+/**
+ * Nhãn trên màn DATA được phép xuống DÒNG THỨ HAI.
+ *
+ * Trước đây chặn ở 22 ký tự, một dòng. Máy viết "Khoảng cách tới BV Chợ Rẫy"
+ * dài 25, thế là TV hiện "KHOẢNG CÁCH TỚI BV CHỢ" — khách đọc xong không biết
+ * bệnh viện chợ nào. Hai dòng thì nhãn đủ chữ, mà vẫn có trần để một nhãn dài
+ * bất thường không đẩy con số ra khỏi khung (CSS kẹp cứng ở 2 dòng).
+ */
+const NHAN_TOI_DA_KY_TU = 40;
 const GIA_TRI_TOI_DA_KY_TU = 24;
 
 /**
@@ -2118,7 +2126,7 @@ function locSoLieu(raw: any, cauTraLoi: string): SoLieu[] | undefined {
   let boVi: string[] = [];
   for (const r of raw) {
     if (!r || typeof r !== "object") continue;
-    const nhan = String(r.nhan ?? "").trim().slice(0, NHAN_TOI_DA_KY_TU);
+    const nhan = catTheoTu(String(r.nhan ?? "").trim(), NHAN_TOI_DA_KY_TU);
     const giaTri = String(r.giaTri ?? "").trim().slice(0, GIA_TRI_TOI_DA_KY_TU);
     if (!nhan || !giaTri) continue;
     const so = layConSo(giaTri);

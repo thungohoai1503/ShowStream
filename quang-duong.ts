@@ -55,16 +55,27 @@ export function kmRaChu(km: number): string {
  * Nên bỏ đuôi trước, rồi nếu vẫn dài thì cắt theo TỪ, không cắt giữa chữ.
  */
 const DAI_TOI_DA = 28;
-function tenGonNoiDen(ten: string): string {
-  const goc = ten.split(",")[0].replace(/\s*\([^)]*\)?\s*$/, "").trim();
-  if (goc.length <= DAI_TOI_DA) return goc;
-  const tu = goc.split(" ");
+
+/**
+ * Cắt chuỗi theo TỪ, không cắt giữa chữ.
+ *
+ * Cắt thẳng theo ký tự thì ra "ÆON MALL Bình Tân (trung tâm" — hở ngoặc giữa
+ * chừng — hoặc "Khoảng cách tới BV Chợ" cho nhãn "…tới BV Chợ Rẫy", mất đúng
+ * chữ nói rõ là bệnh viện nào. Thà ngắn hơn một từ còn hơn cụt một chữ.
+ */
+export function catTheoTu(s: string, dai: number): string {
+  if (s.length <= dai) return s;
+  const tu = s.split(" ");
   let ra = tu[0];
   for (const t of tu.slice(1)) {
-    if ((ra + " " + t).length > DAI_TOI_DA) break;
+    if ((ra + " " + t).length > dai) break;
     ra += " " + t;
   }
   return ra;
+}
+
+function tenGonNoiDen(ten: string): string {
+  return catTheoTu(ten.split(",")[0].replace(/\s*\([^)]*\)?\s*$/, "").trim(), DAI_TOI_DA);
 }
 
 /**
