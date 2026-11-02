@@ -3736,9 +3736,8 @@ async function startServer() {
              * THẺ SO SÁNH SỐ LIỆU HAI LÔ — "lô 42 với lô 50 khác gì nhau".
              *
              * Cũng là luật chữ như hai thẻ trên, và cũng vì một lẽ: số lô đếm
-             * được thì đừng để AI đoán. Khác ở chỗ thẻ này KHÔNG tự lên TV —
-             * nó toàn là tiền, mà luật của dự án là câu có số tiền thì sales
-             * đọc lại rồi mới cho lên màn.
+             * được thì đừng để AI đoán. Thẻ này TỰ LÊN TV: số lấy nguyên từ
+             * bảng giá của dự án, là giá công khai.
              */
             theSoLieuLo: theCapLo(questionText),
             // Máy định chiếu ảnh mà không ra được ảnh nào → nói lý do. Còn "chỉ trả

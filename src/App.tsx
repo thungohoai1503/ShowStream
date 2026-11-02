@@ -1017,11 +1017,14 @@ export default function App() {
   }, [latestAnalysis, khongLai]);
 
   /**
-   * THẺ SO SÁNH SỐ LIỆU HAI LÔ — dựng thẻ nhưng KHÔNG tự chiếu.
+   * THẺ SO SÁNH SỐ LIỆU HAI LÔ — tự lên TV ngay, như thẻ bản đồ và thẻ trang.
    *
-   * Cùng một lẽ với thẻ liên kết, khác cái cớ: thẻ này toàn là TIỀN. Luật của dự
-   * án đã chốt từ màn chữ — câu có số tiền thì sales đọc lại rồi mới cho lên màn
-   * (xem duyetTruoc), vì sai một chữ số tiền là mất khách. Bấm số của ô là lên.
+   * Có cân nhắc bắt duyệt như màn chữ, vì thẻ này toàn là tiền. Chủ dự án chốt:
+   * KHÔNG. Số ở đây lấy nguyên từ bảng giá của dự án — đó là giá công khai, ai
+   * hỏi cũng được trả lời, không phải con số máy tự ghép ra như một câu văn.
+   *
+   * Mà khách hỏi "hai lô khác gì nhau" là đang muốn NHÌN hai cột cạnh nhau;
+   * bắt bấm thêm một nhịp chỉ làm sales lúng túng giữa câu.
    */
   const soLoDaThemRef = useRef("");
   useEffect(() => {
@@ -1034,6 +1037,12 @@ export default function App() {
     const khoa = `${TIEN_TO_THE}so-lieu-lo:${sl.a.ma}|${sl.b.ma}`;
     setTheTrongLuoi(cu => ({ ...cu, [khoa]: sl }));
     setBang(cu => themNhom(cu, `Lô ${sl.a.ma} ⇄ lô ${sl.b.ma}`, [khoa]));
+
+    // TV chỉ có một màn: dọn mấy lớp phủ khác rồi mới đặt màn số liệu
+    setChuTv(null); setDataTv(null); setNhanSo(null);
+    setMan3D(null); setKq3D(null); setManBanDo(null); setManSoSanh(null);
+    setManTrang(null); setManLienKet(null);
+    setManSoLo(sl);
   }, [latestAnalysis, khongLai]);
 
   /**

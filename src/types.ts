@@ -106,8 +106,9 @@ export interface TheSoSanh {
  * Số đã sẵn thành chữ từ máy chủ: nguồn là bảng giá trong SSOT, và chỗ đổi đồng
  * ra "11,47 tỷ" chỉ nên có MỘT. Xem bang-gia.ts.
  *
- * KHÔNG tự lên TV. Thẻ này toàn là tiền, mà luật của dự án là câu có số tiền thì
- * sales phải đọc lại rồi mới cho lên màn — sai một chữ số là mất khách.
+ * TỰ LÊN TV ngay, như thẻ bản đồ. Đã cân nhắc bắt sales duyệt vì thẻ toàn là
+ * tiền, nhưng số lấy nguyên từ bảng giá của dự án — giá công khai, ai hỏi cũng
+ * được trả lời — chứ không phải con số máy tự ghép ra như một câu văn.
  */
 export interface TheSoLieuLo {
   loai: "so-lieu-lo";
