@@ -589,6 +589,11 @@ Trước khi dựng thẻ, máy làm hai việc:
    nhắc kèm địa chỉ, chứ không dựng khung rỗng: trang chặn nhúng **hỏng im lặng**,
    khung trắng trơn trước mặt khách và không ai biết tại sao.
 
+**Link không chiếu được thì TV hiện MÃ QR**, khách quét bằng điện thoại là mở
+được ngay và mang về nhà xem tiếp. Trước đây chỉ in địa chỉ ra chữ — mà link thật
+dài tới 300 ký tự (đo trên link OneDrive), không ai gõ nổi. Địa chỉ vẫn in cỡ nhỏ
+bên dưới để sales đối chiếu, và màn sale in đầy đủ để copy gửi khách.
+
 **YouTube phải hỏi riêng bằng oEmbed.** Trang `/embed/<id>` của video đã xoá vẫn
 trả 200 và vẫn cho nhúng — nhúng vào thì hiện *"Video unavailable"* trên nền đen.
 Kiểm header thấy ngon lành mà bấm lên TV lại ra màn báo lỗi. Bắt được thật ngay

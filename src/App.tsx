@@ -1939,9 +1939,25 @@ export default function App() {
             allow="autoplay; fullscreen; encrypted-media"
           />
         ) : (
+          /**
+           * KHÔNG nhúng được → đưa MÃ QR, không bắt khách gõ địa chỉ.
+           *
+           * Bản trước in địa chỉ ra chữ. Nhưng link thật dài 300 ký tự — đo trên
+           * link OneDrive — nên "để khách tự gõ" nghe thì hợp lý mà làm thì không
+           * ai làm nổi. Khách ngồi trong showroom thì luôn cầm điện thoại: quét
+           * một cái là trang mở ngay trên máy họ, mang về nhà xem tiếp được.
+           *
+           * Địa chỉ vẫn in bên dưới, cỡ nhỏ: để sales đọc và đối chiếu, và phòng
+           * khi máy khách không quét được.
+           */
           <div className="tv-lien-ket-chan">
             <div className="tv-lk-ten">{manLienKet.ten}</div>
-            <div className="tv-lk-nhac">Trang này không cho chiếu lên màn hình</div>
+            <img
+              className="tv-lk-qr"
+              src={`/api/qr?url=${encodeURIComponent(manLienKet.goc)}`}
+              alt={`Mã QR mở ${manLienKet.ten}`}
+            />
+            <div className="tv-lk-nhac">Quét mã để mở trên điện thoại</div>
             <div className="tv-lk-dia-chi">{manLienKet.goc}</div>
           </div>
         ))}

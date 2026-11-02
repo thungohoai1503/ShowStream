@@ -1480,6 +1480,17 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   backdrop-filter: blur(14px);
   text-align: center;
 }
+/* Mã QR: nền trắng và có lề trắng quanh mã — máy quét cần tương phản, đặt mã
+   trắng-đen lên nền tối mờ là nhiều máy chịu. Cỡ 34% bề ngang màn để đứng cách
+   TV ba mét vẫn quét được. */
+.tv-lk-qr {
+  width: 34cqw;
+  height: 34cqw;
+  padding: 1.6cqw;
+  border-radius: 1.4cqw;
+  background: #fff;
+  image-rendering: pixelated;
+}
 .tv-lk-ten {
   font-family: "Inter", system-ui, sans-serif;
   font-size: 5cqw;
