@@ -13,7 +13,7 @@
  *
  * CHIA HAI TẦNG để khỏi tải cả thành phố ở mức phóng to:
  *   z9-z12  bán kính rộng  — nhìn cả tuyến đi xa (Vinhomes Grand Park 33 km)
- *   z13-z15 bán kính hẹp   — nhìn kỹ quanh dự án, nơi khách hỏi nhiều nhất
+ *   z13-z14 bán kính hẹp   — nhìn kỹ quanh dự án, nơi khách hỏi nhiều nhất
  *
  * Thư mục public/nen/ nằm trong .gitignore: nó là bản sao tải về, dựng lại được
  * bất cứ lúc nào, đưa vào git chỉ tổ phình kho.
@@ -34,7 +34,7 @@ const TANG = [
   // rộng hơn chính tuyến đó, thiếu ô ở rìa là bốn góc màn trắng bệch.
   { tu: 9, den: 11, km: 60 },
   { tu: 12, den: 12, km: 36 },
-  { tu: 13, den: 15, km: 8 },
+  { tu: 13, den: 14, km: 8 },
 ];
 
 const TAI_THAT = process.argv.includes("tai");
@@ -74,6 +74,10 @@ async function tai(url: string, tep: string): Promise<number> {
   const r = await fetch(url, { headers: { "User-Agent": "ShowStream/1.0 (showroom kiosk)" } });
   if (!r.ok) return -1;
   const b = Buffer.from(await r.arrayBuffer());
+  // Thân RỖNG mà mã vẫn 200: máy chủ nói "có" nhưng không có gì. Ghi ra đĩa thì
+  // được một tệp 0 byte, mà chính máy chủ của mình sau này cũng phục vụ nó với
+  // mã 200 — MapLibre nhận ô rỗng, vẽ ra khoảng trắng, không ai biết vì sao.
+  if (b.length === 0) return -1;
   fs.mkdirSync(path.dirname(tep), { recursive: true });
   fs.writeFileSync(tep, b);
   return b.length;
@@ -87,6 +91,28 @@ async function chayDan<T>(ds: T[], lam: (x: T) => Promise<void>) {
   }));
 }
 
+/**
+ * HỎI MÁY CHỦ XEM NÓ CÓ TỚI MỨC PHÓNG NÀO — rồi cắt TANG cho vừa.
+ *
+ * Phải hỏi, không được đoán. OpenFreeMap chỉ dựng tới z14; xin z15 thì nó vẫn
+ * trả 200 nhưng THÂN RỖNG. Tải về là 210 tệp 0 byte nằm im trong public/nen/,
+ * máy chủ phục vụ chúng cũng với mã 200, MapLibre nhận ô rỗng và vẽ ra... không
+ * gì cả. Tức là bản đồ trắng bệch ở mọi mức phóng từ 15 trở lên, mà không một
+ * lời báo lỗi nào — đúng kiểu hỏng im lặng.
+ *
+ * Bắt được thật: tuyến ngắn trên khung TV 1080×1920 ra mức phóng 15,6 nên nền
+ * trắng; cũng tuyến đó trên cửa sổ hẹp hơn ra 13,7 nên nền hiện bình thường.
+ * Cắt ở đây rồi thì mức cao hơn tự lấy ô z14 phóng to ra, vẫn đọc được.
+ */
+const kieu = await (await fetch(KIEU)).json() as any;
+const planet = await (await fetch(kieu.sources.openmaptiles.url)).json() as any;
+const mauO: string = planet.tiles[0];
+const MAX_THAT: number = Number(planet.maxzoom);
+for (const t of TANG) {
+  if (t.den <= MAX_THAT) continue;
+  console.log(`⚠️  Máy chủ chỉ có tới z${MAX_THAT} — cắt tầng z${t.tu}-z${t.den} xuống z${t.tu}-z${MAX_THAT}`);
+  t.den = MAX_THAT;
+}
 // ── Đếm trước ──
 const oNen = danhSachO();
 const demTheoZ: Record<number, number> = {};
@@ -100,10 +126,6 @@ if (!TAI_THAT) {
   process.exit(0);
 }
 
-// ── Kiểu nền, để lấy đường dẫn ô nền thật (có mã bản dựng trong đó) ──
-const kieu = await (await fetch(KIEU)).json() as any;
-const planet = await (await fetch(kieu.sources.openmaptiles.url)).json() as any;
-const mauO: string = planet.tiles[0];
 console.log(`\nĐường ô nền: ${mauO}`);
 
 // ── Ô nền ──

@@ -2927,6 +2927,8 @@ async function startServer() {
     "/thu-so-sanh.html",
     // Bản xem thử thẻ tính tiền, mở bằng tay để duyệt
     "/thu-tinh-tien.html",
+    // Trang bày mẫu đủ sáu loại thẻ (public/mau-the.html) — mở bằng tay để xem
+    "/mau-the.html",
   ];
   /**
    * Ba module nằm ở thư mục GỐC nhưng giao diện có nhập thật (`from "../..."`),

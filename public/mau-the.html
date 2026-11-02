@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mẫu các loại thẻ — ShowStream</title>
+<!--
+  Mở: http://localhost:3000/mau-the.html
+
+  VIỆC CỦA TRANG NÀY: bày đủ SÁU loại ô có thể nằm trong lưới 9 ô của màn sale,
+  kèm thứ mỗi loại đưa lên TV. Để trả lời đúng một câu: "thẻ loại này trông như
+  thế nào?"
+
+  KHÔNG CHÉP CSS. Trang tự đi lấy tệp kiểu của chính ứng dụng (đọc trang gốc rồi
+  nhúng link /assets/*.css vào đây), nên sửa src/index.css là trang này đổi theo.
+  Chép CSS sang đây thì ba tháng sau nó tả một bản ShowStream không còn tồn tại —
+  mà lại tả rất tự tin.
+
+  SỐ LIỆU LÀ SỐ THẬT: lô 50 lấy từ RH v12.xlsx trong SSOT, tuyến AEON lấy từ
+  tuyen-san.json, các liên kết lấy từ tài liệu bán hàng qua /api/lien-ket. Không
+  bịa một con số nào — trang mẫu bịa số thì người đọc mang số đó đi dùng thật.
+
+  KHUNG THẬT, CHỈ THU NHỎ LẠI: màn sale dựng ở 1600x900, TV ở 1080x1920, rồi
+  scale xuống cho vừa trang. Nhờ vậy mọi cỡ chữ tính theo cqw/cqh ra đúng tỷ lệ
+  như trên máy thật, thay vì na ná.
+-->
+<style>
+  /* Kiểu riêng của trang này. Đặt SAU tệp kiểu của app (app được nhúng vào đầu
+     thẻ head) để thắng khi có luật trùng. */
+  :root { --nen:#09090b; --tam:#121219; --vien:rgba(255,255,255,.09);
+          --chu:#e8edf5; --mo:#8b96a8; --nhan:#38bdf8; }
+  html, body { height:auto; min-height:100%; overflow:visible;
+               background:var(--nen); color:var(--chu);
+               font-family:Inter,system-ui,sans-serif; }
+  body { margin:0; padding:30px 24px 80px; }
+  main { max-width:1180px; margin:0 auto; }
+
+  h1 { margin:0 0 7px; font-size:21px; font-weight:600; letter-spacing:-.01em; }
+  p.dan { margin:0; font-size:13.5px; color:var(--mo); line-height:1.65; max-width:70ch; }
+
+  h2 { margin:42px 0 4px; font-size:15px; font-weight:600; }
+  h2 .dem { color:var(--mo); font-weight:400; }
+  p.phu { margin:0 0 18px; font-size:13px; color:var(--mo); line-height:1.65; max-width:70ch; }
+
+  /* Khung thu nhỏ: con bên trong dựng ở cỡ thật rồi scale cả khối. */
+  .thu { overflow:hidden; }
+  .thu > * { transform-origin:top left; }
+
+  .hai-cot { display:grid; gap:26px; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); }
+  figure { margin:0; }
+  figcaption { margin-top:9px; font-size:12.5px; line-height:1.55; color:var(--mo); }
+  figcaption b { color:var(--chu); font-weight:600; display:block; font-size:13px; margin-bottom:2px; }
+
+  table.bang { border-collapse:collapse; font-size:12.5px; margin-top:16px; }
+  table.bang th, table.bang td { text-align:left; padding:5px 16px 5px 0;
+                                 border-bottom:1px solid var(--vien); vertical-align:top; line-height:1.5; }
+  table.bang th { color:var(--mo); font-weight:500; }
+  table.bang td.o { color:var(--nhan); font-variant-numeric:tabular-nums; white-space:nowrap; }
+
+  .ghi { margin-top:40px; padding:16px 18px; border:1px solid var(--vien); border-radius:10px;
+         background:var(--tam); font-size:13px; line-height:1.75; color:var(--mo); }
+  .ghi h3 { margin:0 0 8px; font-size:13px; color:var(--chu); font-weight:600; }
+  .ghi ul { margin:0; padding-left:18px; }
+  .ghi li { margin-bottom:8px; }
+  .ghi b { color:var(--chu); font-weight:600; }
+  code { color:#7dd3fc; font-size:.94em; overflow-wrap:anywhere; }
+
+  .loi { margin:18px 0; padding:14px 16px; border-radius:10px;
+         border:1px solid rgba(251,191,36,.4); background:rgba(251,191,36,.08);
+         color:#fbbf24; font-size:13px; line-height:1.7; }
+</style>
+
+<main>
+  <h1>Mẫu các loại thẻ</h1>
+  <p class="dan">
+    Sáu loại ô có thể xuất hiện trong lưới 9 ô của màn sale, và thứ mỗi loại đưa
+    lên TV khi bấm. Khung dựng ở cỡ thật rồi thu nhỏ, nên tỷ lệ chữ đúng y như
+    trên máy. Số liệu lấy từ SSOT đang chạy, không phải số dựng.
+  </p>
+
+  <div id="bao"></div>
+
+  <h2>Trên màn sale <span class="dem">— lưới 9 ô</span></h2>
+  <p class="phu">
+    Mỗi hàng là một chủ đề. Ô có ảnh thì hiện ảnh; ô là thẻ thì hiện biểu tượng,
+    con số và một dòng nhắc — sales liếc ngang là biết bấm số nào ra cái gì.
+  </p>
+  <div class="thu" id="khungSale"></div>
+  <table class="bang" id="chuGiai"></table>
+
+  <h2>Trên TV <span class="dem">— thứ khách nhìn thấy</span></h2>
+  <p class="phu">Khung dựng đứng 9:16. Mỗi tấm dưới đây là một loại thẻ sau khi bấm.</p>
+  <div class="hai-cot" id="dayTv"></div>
+
+  <div class="ghi">
+    <h3>Mấy điều nhìn ảnh không ra</h3>
+    <ul>
+      <li><b>Thẻ liên kết không tự lên TV.</b> Mọi loại khác tự hiện ngay sau khi
+          khách hỏi; link thì phải bấm. Link hay là video — tự chạy giữa lúc đang
+          nói là cướp mất buổi tư vấn.</li>
+      <li><b>Thẻ chữ không có số thì TV bỏ qua.</b> Câu trả lời bằng chữ chỉ hiện
+          ở màn sale để sales đọc rồi tự nói; có số liệu mới dựng màn như hình
+          trên. Ngoại lệ duy nhất là chế độ một màn trên điện thoại
+          (<code>?mot=1</code>) — ở đó không có màn sale nào để nhường.</li>
+      <li><b>Trang chặn nhúng hỏng im lặng.</b> Nên máy hỏi trước rồi mới dựng
+          thẻ: không nhúng được thì TV hiện địa chỉ cho khách tự mở, chứ không
+          dựng khung trắng. Link mới thì thử ở <code>/thu-link.html</code> trước
+          khi viết vào tài liệu.</li>
+      <li><b>Thẻ bản đồ không ghi phút.</b> Nguồn đường đi miễn phí không biết kẹt
+          xe — đo thử Phú Định đến Chợ Rẫy ra 10 phút trong khi thực tế 22 phút.
+          Chỉ ghi km.</li>
+    </ul>
+  </div>
+</main>
+
+<script>
+/* ── Lấy tệp kiểu THẬT của ứng dụng ───────────────────────────────────────────
+   Đọc trang gốc, tìm thẻ link trỏ vào /assets/*.css rồi nhúng. Tên tệp có mã
+   băm đổi mỗi lần build nên không ghi cứng được. */
+async function napKieuApp() {
+  const r = await fetch('/', { cache: 'no-cache' });
+  const html = await r.text();
+  const m = html.match(/href="(\/assets\/[^"]+\.css)"/);
+  if (!m) return false;
+  await new Promise((xong, hong) => {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = m[1];
+    l.onload = xong;
+    l.onerror = hong;
+    document.head.insertBefore(l, document.head.firstChild);
+  });
+  return true;
+}
+
+const anh = (p) => '/images/' + encodeURI(p);
+
+/* ── Dữ liệu mẫu — tất cả đang nằm thật trong hệ thống ── */
+const G1 = 'Mẫu nhà Cosmo thế hệ thứ nhất/_msg_ Ảnh Cosmo ngoài trong/interior/';
+const G2 = 'Mẫu nhà Cosmo Gen 2 chi tiết/_msg_ Ảnh trong ngoài mẫu Cosmo Gen 2/';
+
+const ANH_MAT_TIEN = G2 + 'exterior/Cosmo gen 2 Standard.jpg';
+const ANH_LE = G1 + 'Tầng 5 = sân thượng/terrace/1.jpg';
+
+const THE_SO_LIEU = {
+  nhanSo: 'Lô 50 · Cosmo Gen 2',
+  soLieu: [
+    { nhan: 'Diện tích đất', giaTri: '57 m²', phu: 'theo giấy chứng nhận' },
+    { nhan: 'Diện tích sàn', giaTri: '249,32 m²', phu: 'theo giấy phép xây dựng' },
+    { nhan: 'Mẫu nhà', giaTri: 'Cosmo Gen 2' },
+  ],
+};
+
+const CAP = [
+  { phong: 'Phòng khách', mauA: 'Cosmo Gen 1', mauB: 'Cosmo Gen 2',
+    anhA: G1 + 'Tầng 1/phòng khách/phong-khach_1.jpg',
+    anhB: G2 + 'interior/Tầng 1/phòng khách/2. phong-khach_2.jpg' },
+  { phong: 'Garage', mauA: 'Cosmo Gen 1', mauB: 'Cosmo Gen 2',
+    anhA: G1 + 'Tầng 1/garage/gara_1.jpg',
+    anhB: G2 + 'interior/Tầng 1/garage/1. gara_1.jpg' },
+];
+
+const THE_TRANG = { ten: 'Bảng tính trả góp', duong: '/thu-tinh-tien.html' };
+
+let lienKet = [];   // /api/lien-ket
+let tuyen = null;   // /api/duong-di
+
+/* ── Ô lưới: dựng ĐÚNG cấu trúc thẻ trong App.tsx ── */
+function oAnh(so, duongAnh, khoi) {
+  return '<button class="bc3-o khoi-' + khoi + '">'
+    + '<img src="' + anh(duongAnh) + '" alt="" loading="lazy">'
+    + '<span class="bc3-so">' + so + '</span></button>';
+}
+function oThe(so, khoi, trong) {
+  return '<button class="bc3-o khoi-' + khoi + '">' + trong
+    + '<span class="bc3-so">' + so + '</span></button>';
+}
+function theSoLieu() {
+  const d = THE_SO_LIEU.soLieu[0];
+  return '<span class="bc3-the the-chu"><span class="bc3-the-icon">📊</span>'
+    + '<span class="bc3-the-km">' + d.giaTri + '</span>'
+    + '<span class="bc3-the-den">' + d.nhan + '</span>'
+    + '<span class="bc3-the-nhac">bấm để đưa lên TV</span></span>';
+}
+function theBanDo(t) {
+  return '<span class="bc3-the"><span class="bc3-the-icon">🗺</span>'
+    + '<span class="bc3-the-km">' + String(t.km).replace('.', ',') + ' km</span>'
+    + '<span class="bc3-the-den">' + t.ten.split(',')[0] + '</span>'
+    + '<span class="bc3-the-nhac">bấm để mở bản đồ</span></span>';
+}
+function theCap(c) {
+  return '<span class="bc3-cap">'
+    + '<img src="' + anh(c.anhA) + '" alt="" loading="lazy">'
+    + '<img src="' + anh(c.anhB) + '" alt="" loading="lazy">'
+    + '<span class="bc3-cap-phong">' + c.phong + '</span></span>';
+}
+function theTrang(t) {
+  return '<span class="bc3-the"><span class="bc3-the-icon">📄</span>'
+    + '<span class="bc3-the-den">' + t.ten + '</span>'
+    + '<span class="bc3-the-nhac">bấm để mở trang</span></span>';
+}
+function theLienKet(l) {
+  return '<span class="bc3-the"><span class="bc3-the-icon">' + (l.nhung ? '🔗' : '⚠') + '</span>'
+    + '<span class="bc3-the-den">' + l.ten + '</span>'
+    + '<span class="bc3-the-nhac">'
+    + (l.nhung ? 'bấm để chiếu lên TV' : 'không chiếu được — mở bằng điện thoại')
+    + '</span></span>';
+}
+
+function veLuoi() {
+  const duoc = lienKet.find(l => l.nhung);
+  const chan = lienKet.find(l => !l.nhung);
+  const hang = [
+    { ten: 'Cosmo Gen 2',
+      o: [oAnh(1, ANH_MAT_TIEN, 0), oThe(2, 0, theSoLieu()), oThe(3, 0, tuyen ? theBanDo(tuyen) : '')] },
+    { ten: 'So sánh Cosmo Gen 1  ↔  Cosmo Gen 2',
+      o: [oThe(4, 1, theCap(CAP[0])), oThe(5, 1, theCap(CAP[1])), oAnh(6, ANH_LE, 1)] },
+    { ten: 'Trang và liên kết',
+      o: [oThe(7, 2, theTrang(THE_TRANG)),
+          oThe(8, 2, duoc ? theLienKet(duoc) : ''),
+          oThe(9, 2, chan ? theLienKet(chan) : '')] },
+  ];
+  const trong = hang.map(h =>
+    '<div class="bc3-hang"><div class="bc3-hang-anh">' + h.o.join('') + '</div>'
+    + '<div class="bc3-hang-ten">' + h.ten + '</div></div>').join('');
+
+  const k = document.getElementById('khungSale');
+  k.innerHTML = '<div class="dashboard bc3" style="width:1600px;height:900px">'
+    + '<div class="bc3-grid"><section class="bc3-luoi">' + trong + '</section></div></div>';
+  // Lưới vuông nên chỉ ~900px bên trái là có nội dung; lấy đó làm bề ngang cần thấy.
+  thuNho(k, 1600, 900, 900);
+
+  const dong = [
+    ['1', 'Ảnh', 'ảnh của chủ đề, chạy theo nhịp slide'],
+    ['2', 'Số liệu', 'con số đầu tiên + tên số liệu'],
+    ['3', 'Bản đồ', 'số km + tên nơi đến'],
+    ['4, 5', 'So sánh', 'đúng hai ảnh đang lên TV, chia đôi trên dưới'],
+    ['6', 'Ảnh (phòng lẻ)', 'phòng chỉ một mẫu có thì về lại ô ảnh thường'],
+    ['7', 'Trang', 'tên trang HTML của mình'],
+    ['8', 'Liên kết — chiếu được', 'tên thẻ, dấu 🔗'],
+    ['9', 'Liên kết — bị chặn', 'tên thẻ, dấu ⚠ và lời nhắc mở bằng điện thoại'],
+  ];
+  document.getElementById('chuGiai').innerHTML =
+    '<tr><th>Ô</th><th>Loại thẻ</th><th>Hiện gì trong ô</th></tr>'
+    + dong.map(r => '<tr><td class="o">' + r[0] + '</td><td><b>' + r[1] + '</b></td><td>'
+        + r[2] + '</td></tr>').join('');
+}
+
+/* ── Thu nhỏ một khung dựng ở cỡ thật ──
+   Giữ nguyên cỡ dựng (nên cqw/cqh tính đúng), chỉ scale hình ảnh cuối. */
+function thuNho(bao, rongDung, caoDung, rongThay) {
+  const con = bao.firstElementChild;
+  if (!con) return;
+  const s = Math.min(1, bao.clientWidth / (rongThay || rongDung));
+  con.style.transform = 'scale(' + s + ')';
+  bao.style.height = (caoDung * s) + 'px';
+}
+
+/* ── Màn TV ── */
+function khungTv(trong, bien) {
+  return '<div class="tv-root" style="' + (bien || '')
+    + ';width:1080px;height:1920px;max-width:none;aspect-ratio:auto">' + trong + '</div>';
+}
+
+/**
+ * Chia khoảng trống đứng của màn ảnh — CHÉP ĐÚNG luật trong App.tsx
+ * (computeTvLayout), để tấm mẫu không bày một bố cục mà máy thật không dùng.
+ */
+function boCucAnh(rongAnh, caoAnh) {
+  const H = 1920, B = 1080;
+  const maxImgH = H - H / 5;
+  const s = Math.min(B / rongAnh, maxImgH / caoAnh);
+  const h2 = caoAnh * s;
+  const gap = H - h2;
+  const du = gap - H / 5;
+  const top = du <= H / 15 ? 0 : (du <= 4 * H / 15 ? H / 15 : du / 4);
+  return { top: top, imgH: H - gap, bottom: gap - top };
+}
+
+async function tamAnh() {
+  const im = new Image();
+  im.src = anh(ANH_MAT_TIEN);
+  /**
+   * CHỜ CÓ HẠN. Trình duyệt hoãn giải mã ảnh khi thẻ đang nằm ở nền, nên
+   * `decode()` có thể treo vô hạn chứ không phải chỉ chậm — bắt được thật: mở
+   * trang trong khung xem ngầm thì nửa dưới trang không bao giờ vẽ. Quá hạn thì
+   * dùng tỷ lệ mặc định, thà bố cục xê xích còn hơn trang trắng.
+   */
+  await Promise.race([
+    im.decode().catch(() => {}),
+    new Promise(r => setTimeout(r, 2000)),
+  ]);
+  const b = boCucAnh(im.naturalWidth || 1600, im.naturalHeight || 900);
+  const bien = '--tv-top:' + b.top + 'px;--tv-img-h:' + b.imgH + 'px;--tv-bottom:' + b.bottom + 'px';
+  return khungTv(
+    '<div class="tv-bg" style="background-image:url(' + anh(ANH_MAT_TIEN) + '?nen=1)"></div>'
+    + '<img class="tv-img" src="' + anh(ANH_MAT_TIEN) + '" alt="">'
+    + '<div class="tv-title-area"><span class="tv-title-text">Cosmo Gen 2</span></div>'
+    + '<div class="tv-answer-area"><p class="tv-answer-text">'
+    + 'Sáu tầng, bốn phòng ngủ, mặt tiền 5 mét</p></div>', bien);
+}
+
+function tamSoLieu() {
+  const dong = THE_SO_LIEU.soLieu.map(d =>
+    '<div class="tv-data-dong"><div class="tv-data-nhan">' + d.nhan + '</div>'
+    + '<div class="tv-data-so">' + d.giaTri + '</div>'
+    + (d.phu ? '<div class="tv-data-phu">' + d.phu + '</div>' : '') + '</div>').join('');
+  return khungTv(
+    '<div class="tv-bg" style="background-image:url(' + anh(ANH_MAT_TIEN) + '?nen=1)"></div>'
+    + '<div class="tv-chu" role="status">'
+    + '<div class="tv-data-chu-de">' + THE_SO_LIEU.nhanSo + '</div>'
+    + '<span class="tv-chu-gach"></span>'
+    + '<div class="tv-data">' + dong + '</div>'
+    + '<span class="tv-chu-gach"></span></div>');
+}
+
+function tamSoSanh(c) {
+  return khungTv('<div class="tv-so-sanh">'
+    + '<div class="tv-ss-nua"><div class="tv-ss-mau">' + c.mauA + '</div>'
+    + '<img src="' + anh(c.anhA) + '" alt=""></div>'
+    + '<div class="tv-ss-nua"><div class="tv-ss-mau">' + c.mauB + '</div>'
+    + '<img src="' + anh(c.anhB) + '" alt=""></div>'
+    + '<div class="tv-ss-vach"></div>'
+    + '<div class="tv-ss-phong">' + c.phong + '</div></div>');
+}
+
+const tamBanDo = () => khungTv(
+  '<iframe class="tv-ban-do" src="/ban-do.html" title="Bản đồ đường đi" data-tuyen="1"></iframe>');
+
+const tamTrang = () => khungTv(
+  '<iframe class="tv-trang" src="' + THE_TRANG.duong + '" title="' + THE_TRANG.ten
+  + '" sandbox="allow-scripts allow-same-origin allow-forms"></iframe>');
+
+function tamLienKetChan(l) {
+  return khungTv('<div class="tv-lien-ket-chan">'
+    + '<div class="tv-lk-ten">' + l.ten + '</div>'
+    + '<div class="tv-lk-nhac">Trang này không cho chiếu lên màn hình</div>'
+    + '<div class="tv-lk-dia-chi">' + l.goc + '</div></div>');
+}
+
+const tamLienKetDuoc = (l) => khungTv(
+  '<iframe class="tv-trang" src="' + l.duong + '" title="' + l.ten + '"'
+  + ' sandbox="allow-scripts allow-same-origin allow-presentation"'
+  + ' allow="autoplay; fullscreen; encrypted-media"></iframe>');
+
+async function veTv() {
+  const duoc = lienKet.find(l => l.nhung);
+  const chan = lienKet.find(l => !l.nhung && /youtube/i.test(l.goc))
+    || lienKet.find(l => !l.nhung);
+  const tams = [
+    ['Ảnh',
+     'Chạy theo nhịp slide. Tên chủ đề góc trên, slogan người viết ở đáy — không phải chữ máy.',
+     await tamAnh()],
+    ['Số liệu',
+     'Nhãn chủ đề in mờ trên đầu để khách biết số này của lô nào. Chỉ số, không có câu văn.',
+     tamSoLieu()],
+    ['Bản đồ',
+     'Tự vẽ từ tuyến đã lưu sẵn; nền bản đồ nằm trong máy nên mất mạng vẫn chạy.',
+     tamBanDo()],
+    ['So sánh — phòng khách',
+     'Hai mẫu cùng một phòng, chia đôi TRÊN DƯỚI. Nhãn mẫu bắt buộc ở cả hai nửa.',
+     tamSoSanh(CAP[0])],
+    ['So sánh — garage',
+     'Một phép so sánh chiếm một hàng ba ô, nên mỗi ô là một phòng.',
+     tamSoSanh(CAP[1])],
+    ['Trang',
+     'Trang HTML của mình, chiếm nguyên khung. Đây là trang tính trả góp trong dự án.',
+     tamTrang()],
+    ['Liên kết — chiếu được',
+     'Nhúng thẳng vào khung TV. Máy đã hỏi trước nên biết trang này cho nhúng.',
+     duoc ? tamLienKetDuoc(duoc) : ''],
+    ['Liên kết — bị chặn',
+     chan ? 'Lý do: ' + chan.lyDo
+          + '. TV hiện địa chỉ cho khách tự mở, tuyệt đối không dựng khung trắng.' : '',
+     chan ? tamLienKetChan(chan) : ''],
+  ].filter(t => t[2]);
+
+  document.getElementById('dayTv').innerHTML = tams.map(t =>
+    '<figure><div class="thu">' + t[2] + '</div>'
+    + '<figcaption><b>' + t[0] + '</b>' + t[1] + '</figcaption></figure>').join('');
+
+  for (const el of document.querySelectorAll('#dayTv .thu')) thuNho(el, 1080, 1920);
+
+  // Bản đồ: iframe nạp xong mới gọi được hàm vẽ nằm bên trong nó.
+  const kh = document.querySelector('iframe[data-tuyen]');
+  if (kh && tuyen) {
+    const ve = () => { try { kh.contentWindow.veBanDo(tuyen); } catch (e) { /* chưa nạp */ } };
+    kh.addEventListener('load', ve);
+    ve();
+  }
+}
+
+/* ── Chạy ── */
+(async () => {
+  let coKieu = false;
+  try { coKieu = await napKieuApp(); } catch (e) { /* báo ngay dưới */ }
+  if (!coKieu) {
+    document.getElementById('bao').innerHTML = '<div class="loi">'
+      + 'Không lấy được tệp kiểu của ứng dụng, nên các khung dưới đây hiện trơ,'
+      + ' không có định dạng. Trang này đọc trang gốc để tìm'
+      + ' <code>/assets/*.css</code> — có khi máy chủ đang chạy ở chế độ phát triển.'
+      + ' Chạy <code>npm run build</code> rồi mở lại.</div>';
+  }
+
+  try {
+    const d = await (await fetch('/api/lien-ket')).json();
+    lienKet = (d.ds || []).map(l => ({
+      ten: l.ten, goc: l.goc, duong: l.nhungDuoc, nhung: l.nhung, lyDo: l.lyDo,
+    }));
+  } catch (e) { /* không có link thì hai ô đó để trống */ }
+
+  try {
+    const d = await (await fetch('/api/duong-di?den=' + encodeURIComponent('aeon mall bình tân'))).json();
+    if (d && d.km) tuyen = d;
+  } catch (e) { /* không có tuyến thì ô bản đồ để trống */ }
+
+  veLuoi();
+  await veTv();
+
+  addEventListener('resize', () => {
+    thuNho(document.getElementById('khungSale'), 1600, 900, 900);
+    for (const el of document.querySelectorAll('#dayTv .thu')) thuNho(el, 1080, 1920);
+  });
+})();
+</script>
