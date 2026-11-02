@@ -340,14 +340,18 @@ function tamSoSanh(c) {
  * Màn SỐ LIỆU HAI LÔ — chia TRÁI PHẢI, ngược với màn so sánh ảnh ở trên. Dựng
  * đúng cấu trúc trong App.tsx để tấm mẫu không bày một bố cục máy thật không có.
  */
+function soVaDonVi(gt) {
+  const m = String(gt).match(/^([\d.,]+)\s*(.+)$/);
+  return m ? m[1] + '<span class="tv-slo-dv"> ' + m[2] + '</span>' : gt;
+}
 function tamSoLieuLo(t) {
   const ben = (l) => '<div><div class="tv-slo-ma">Lô ' + l.ma + '</div>'
     + '<div class="tv-slo-mau">' + l.mau + '</div>'
     + (l.conTrong ? '' : '<div class="tv-slo-ban">đã bán / giữ chỗ</div>') + '</div>';
   const hang = t.dong.map(d =>
     '<div class="tv-slo-hang"><div class="tv-slo-nhan">' + d.nhan + '</div>'
-    + '<div class="tv-slo-gt' + (d.hon === 'a' ? ' hon' : '') + '">' + d.a + '</div>'
-    + '<div class="tv-slo-gt' + (d.hon === 'b' ? ' hon' : '') + '">' + d.b + '</div></div>').join('');
+    + '<div class="tv-slo-gt' + (d.hon === 'a' ? ' hon' : '') + '">' + soVaDonVi(d.a) + '</div>'
+    + '<div class="tv-slo-gt' + (d.hon === 'b' ? ' hon' : '') + '">' + soVaDonVi(d.b) + '</div></div>').join('');
   return khungTv('<div class="tv-so-lo">'
     + '<div class="tv-slo-dau">' + ben(t.a) + ben(t.b) + '</div>'
     + '<div class="tv-slo-vach"></div>'

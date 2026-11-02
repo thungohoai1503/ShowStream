@@ -1502,6 +1502,15 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   line-height: 1.1;
   color: #fff;
 }
+/* ĐƠN VỊ đi sau con số ("m²", "tỷ") — nét mảnh, hơi mờ. Đậm cả cụm thì đơn vị
+   đè ngang con số, mà nó là thứ ai cũng đoán được; khách nhìn từ xa cần bắt lấy
+   con số trước đã. Cỡ chữ giữ nguyên để đường chân chữ không gãy. */
+.tv-slo-dv {
+  font-weight: 300;
+  letter-spacing: 0;
+  color: rgba(255, 255, 255, 0.82);
+}
+.tv-slo-gt.hon .tv-slo-dv { color: inherit; opacity: 0.82; }
 /* Bên nhiều hơn thì tô sáng. Chỉ diện tích mới có bên "hơn" — xem dungThe()
    trong bang-gia.ts, giá thì không tô bên nào. */
 .tv-slo-gt.hon { color: #7dd3fc; }

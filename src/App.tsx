@@ -125,6 +125,19 @@ const NHIP_DO_IM_LANG = 250;
  * có cách nào một tấm ảnh thật bị nhận nhầm thành thẻ.
  */
 const TIEN_TO_THE = "the:";
+
+/**
+ * Tách "43,75 m²" thành CON SỐ và ĐƠN VỊ, để chỉ con số in đậm.
+ *
+ * Đậm cả cụm thì "m²" và "tỷ" đè ngang con số, mà chúng là thứ ai cũng đoán
+ * được — khách nhìn từ xa chỉ cần bắt lấy con số trước đã. Không khớp (dấu gạch
+ * khi tài liệu để trống chẳng hạn) thì trả nguyên, đừng cố tách.
+ */
+function soVaDonVi(gt: string) {
+  const m = gt.match(/^([\d.,]+)\s*(.+)$/);
+  if (!m) return gt;
+  return <>{m[1]}<span className="tv-slo-dv"> {m[2]}</span></>;
+}
 const laThe = (s: string) => s.startsWith(TIEN_TO_THE);
 
 /** Tối đa ba gạch đầu dòng trên màn chữ — quá ba là khách không đọc hết. */
@@ -2040,8 +2053,8 @@ export default function App() {
                       bằng nhau về sắc độ thì họ vẫn phải tự trừ nhẩm. Giá thì
                       không tô bên nào — rẻ hơn hay đắt hơn là tốt còn tuỳ khách
                       đang cần gì, máy đừng phán hộ. */}
-                  <div className={`tv-slo-gt${d.hon === "a" ? " hon" : ""}`}>{d.a}</div>
-                  <div className={`tv-slo-gt${d.hon === "b" ? " hon" : ""}`}>{d.b}</div>
+                  <div className={`tv-slo-gt${d.hon === "a" ? " hon" : ""}`}>{soVaDonVi(d.a)}</div>
+                  <div className={`tv-slo-gt${d.hon === "b" ? " hon" : ""}`}>{soVaDonVi(d.b)}</div>
                 </div>
               ))}
             </div>
