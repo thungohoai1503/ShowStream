@@ -29,8 +29,7 @@ import { duongDiTu, TEN_DU_AN } from "./ban-do.ts";
 import { chotQuangDuong, catTheoTu } from "./quang-duong.ts";
 import { ghepCapPhong } from "./so-sanh.ts";
 import { quetTrang, timTrang, type TrangHtml } from "./trang.ts";
-import { rutLienKet, kiemNhung, nanLink, type LienKet } from "./lien-ket.ts";
-import qrcode from "qrcode";
+import { rutLienKet, kiemNhung, nanLink, type LienKet } from "./lien-ket.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
 
@@ -3752,34 +3751,6 @@ async function startServer() {
     // Trang sửa xong là phải thấy ngay — đừng để trình duyệt giữ bản cũ
     res.setHeader("Cache-Control", "no-cache");
     res.sendFile(t.tep);
-  });
-
-  /**
-   * MÃ QR cho link không chiếu lên TV được.
-   *
-   * Vì sao cần: trang bị chặn nhúng thì trước đây TV in địa chỉ ra chữ cho khách
-   * tự gõ — mà link thật dài 300 ký tự (đo trên link OneDrive), không ai gõ nổi.
-   * Khách showroom thì luôn cầm điện thoại: quét một cái là xong.
-   *
-   * Vẽ ở máy chủ rồi gửi SVG: nét sắc ở mọi cỡ màn, và không phải nhét thêm thư
-   * viện vào phần giao diện.
-   */
-  app.get("/api/qr", async (req, res) => {
-    const url = String(req.query.url || "").trim();
-    if (!url || url.length > 2000) return res.sendStatus(400);
-    try {
-      const svg = await qrcode.toString(url, {
-        type: "svg",
-        margin: 1,
-        errorCorrectionLevel: "M",
-        color: { dark: "#000000", light: "#ffffff" },
-      });
-      res.type("image/svg+xml");
-      res.setHeader("Cache-Control", "public, max-age=86400");
-      res.send(svg);
-    } catch {
-      res.sendStatus(500);
-    }
   });
 
   /**
