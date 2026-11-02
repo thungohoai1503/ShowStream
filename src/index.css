@@ -1493,8 +1493,12 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   text-align: center;
   font-family: "Inter", system-ui, sans-serif;
   font-size: 5.2cqw;
-  font-weight: 300;
+  /* ĐẬM THẬT (Inter 700 nhúng ở đầu file), không phải 500 cho có: con số là thứ
+     khách nhìn đầu tiên và nhìn từ xa, mà mọi chữ quanh nó đều mảnh — nét 300
+     ở cỡ này đứng cạnh nhãn in hoa mờ thì trông nhạt hơn cả nhãn. */
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
   line-height: 1.1;
   color: #fff;
 }
