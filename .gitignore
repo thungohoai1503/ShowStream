@@ -44,3 +44,5 @@ ban-do-cache.json
 public/lib/
 # Chứng chỉ tự ký cho HTTPS trong mạng showroom — mỗi máy tự tạo, đừng đưa vào git
 .cert/
+# Nền bản đồ tải sẵn — 18 MB bản sao tải về, dựng lại bằng npm run tai:nen -- tai
+public/nen/

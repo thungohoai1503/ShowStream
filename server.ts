@@ -2913,6 +2913,8 @@ async function startServer() {
     "/3d/",
     // Trang bản đồ tự vẽ (public/ban-do.html)
     "/ban-do.html",
+    // Nền bản đồ tải sẵn để chạy khi mất mạng (public/nen/, xem scripts/tai-nen-ban-do.mts)
+    "/nen/",
     // Thư viện bản đồ tự phục vụ (public/lib/, chép từ node_modules)
     "/lib/",
     // Bản xem thử bố cục, mở bằng tay để duyệt — không phần nào của app dùng tới

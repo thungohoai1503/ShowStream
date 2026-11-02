@@ -238,6 +238,46 @@ function veRaster(du) {
    ────────────────────────────────────────────────────────────────────────── */
 const KIEU_NEN = 'https://tiles.openfreemap.org/styles/positron';
 /**
+ * Nền TRONG MÁY, tải sẵn bằng `npm run tai:nen -- tai`.
+ *
+ * Có thì dùng, không có thì ra mạng như cũ. Hỏi một lần rồi nhớ: mỗi lần vẽ lại
+ * hỏi một lượt là thêm một chỗ chờ, mà câu trả lời thì không đổi giữa buổi.
+ *
+ * Vì sao đáng làm: tuyến đường và 200 tiện ích đã nằm sẵn trong máy, nhưng nền
+ * — đường phố, tên khu — vẫn kéo từ máy chủ ngoài mỗi lần vẽ. Mạng showroom
+ * chập một cái là khách thấy tuyến xanh trôi trên nền trắng.
+ */
+const NEN_TRONG_MAY = '/nen/style.json';
+let kieuDaChon = null;
+async function chonKieuNen() {
+  if (kieuDaChon) return kieuDaChon;
+  try {
+    const r = await fetch(NEN_TRONG_MAY);
+    if (r.ok) {
+      const kieu = await r.json();
+      /**
+       * Đường dẫn ô nền phải TUYỆT ĐỐI.
+       *
+       * MapLibre tải ô nền trong một luồng phụ, mà luồng phụ không có trang nào
+       * làm gốc để hiểu "/nen/..." là ở đâu. Để tương đối thì nó báo
+       * "Failed to parse URL from /nen/planet/12/3261/1925.pbf" — và báo ở chỗ
+       * không ai thấy: bản đồ vẫn vẽ được tuyến, chỉ mỗi nền trắng trơn.
+       *
+       * Ghép ở đây chứ không ghi sẵn vào tệp kiểu nền: cùng một máy chủ chạy ở
+       * localhost, ở IP mạng nội bộ và ở cổng https — ghi cứng một cái là hai
+       * cái kia hỏng.
+       */
+      const g = location.origin;
+      kieu.sources.openmaptiles.tiles = kieu.sources.openmaptiles.tiles.map(u => g + u);
+      if (typeof kieu.sprite === 'string') kieu.sprite = g + kieu.sprite;
+      if (typeof kieu.glyphs === 'string') kieu.glyphs = g + kieu.glyphs;
+      console.log('[Bản đồ] dùng nền trong máy');
+      return (kieuDaChon = kieu);
+    }
+  } catch { /* không có thì thôi */ }
+  return (kieuDaChon = KIEU_NEN);
+}
+/**
  * Thư viện lấy từ MÁY TRƯỚC, CDN chỉ là lối dự phòng.
  *
  * public/lib/ do `npm run chep:maplibre` chép ra từ node_modules — chạy sẵn sau
@@ -338,7 +378,7 @@ async function veVector(du) {
     khung.insertBefore(hop, khung.firstChild);
     bando = new maplibregl.Map({
       container: hop,
-      style: KIEU_NEN,
+      style: await chonKieuNen(),
       // Không cho chạm: đây là màn chiếu, không ai bấm vào nó, mà lỡ chạm trúng
       // thì bản đồ trôi đi và không ai biết đường kéo về.
       interactive: false,

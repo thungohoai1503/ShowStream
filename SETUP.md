@@ -622,3 +622,39 @@ Trang cũng in **link đã nắn** khi nó khác link dán vào: YouTube dạng 
 đổi sang dạng `embed`, không nói ra thì tưởng máy mở nhầm.
 
 Đường API phía sau: `GET /api/thu-link?url=…`
+
+### Nền bản đồ chạy khi mất mạng
+
+```bash
+npm run tai:nen            # đếm thử, không tải
+npm run tai:nen -- tai     # tải thật, khoảng 21 MB
+```
+
+Tải ô nền dạng vector, kiểu nền, bộ biểu tượng và bộ chữ của OpenFreeMap về
+`public/nen/`. Trang bản đồ tự thấy và dùng; không có thì ra mạng như cũ.
+
+Trước đó tuyến đường và 200 tiện ích đã nằm sẵn trong máy, nhưng **nền** — đường
+phố, tên khu — vẫn kéo từ máy chủ ngoài mỗi lần vẽ. Mạng showroom chập một cái là
+khách thấy tuyến xanh trôi trên nền trắng.
+
+Chia ba tầng để khỏi tải cả thành phố ở mức phóng to:
+
+| Mức phóng | Bán kính | Số ô |
+|---|---|---|
+| z9–z11 | 60 km | 74 |
+| z12 | 36 km | 72 |
+| z13–z15 | 8 km | 286 |
+
+Lùi xa để nhìn cả tuyến 33 km thì khung nhìn còn rộng hơn chính tuyến đó, nên mức
+thấp phải phủ rộng hơn hẳn — thiếu ô ở rìa là bốn góc màn trắng bệch.
+
+Chạy lại khi nào: đổi toạ độ dự án, hoặc muốn phủ xa hơn (sửa `TANG` trong
+`scripts/tai-nen-ban-do.mts`). Tải lại chỉ lấy ô còn thiếu, ô đã có thì bỏ qua.
+
+**Đường dẫn ô nền phải tuyệt đối** — MapLibre tải ô trong một luồng phụ, mà luồng
+phụ không có trang nào làm gốc để hiểu `/nen/...` là ở đâu. Trang tự ghép
+`location.origin` lúc nạp, nên cùng một bản chạy được ở localhost, ở IP mạng nội
+bộ và ở cổng https. Để tương đối thì nó báo lỗi ở chỗ không ai thấy: bản đồ vẫn
+vẽ được tuyến, chỉ mỗi nền trắng trơn.
+
+`public/nen/` nằm trong `.gitignore` — 21 MB bản sao tải về, dựng lại được.
