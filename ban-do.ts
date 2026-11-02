@@ -91,6 +91,17 @@ const khongDau = (s: string) => CHU_GHEP.reduce((t, [r, v]) => t.replace(r, v), 
 const TU_CHUNG_NOI = /^(cho|benh|vien|benhvien|truong|hoc|dai|san|bay|cong|vien2|quan|phuong|duong|khu|trung|tam|thuong|mai|sieu|thi|nha|ga|tram|cau|ben|xe|tp|thanh|pho|ho|chi|minh|sai|gon|viet|nam|the|o|tai|cua|chung|cu|toa|cao|oc|can|do|thi|kdt|lo)$/;
 
 /**
+ * Tên thành phố và nước — người nói thêm vào cho rõ, bản đồ thì không ghi.
+ *
+ * "tp", "thanh", "pho", "ho", "chi", "minh", "sai", "gon" đã có trong
+ * TU_CHUNG_NOI nhưng chỗ đó chỉ cắt ở ĐẦU câu; mấy chữ này thường nằm ở CUỐI.
+ */
+const TEN_THANH_PHO = new Set([
+  "hcm", "tphcm", "hcmc", "sg", "saigon", "vn",
+  "tp", "thanh", "pho", "ho", "chi", "minh", "sai", "gon", "viet", "nam",
+]);
+
+/**
  * Kết quả tra được có đúng là nơi khách hỏi không.
  *
  * Luật: các từ đặc trưng của câu hỏi phải nằm trong tên kết quả ĐÚNG THỨ TỰ VÀ
@@ -134,7 +145,22 @@ const DUOI_GAN_NHAT = /\s*(gần (nhất|đây nhất)|quanh đây|ở đâu)\s*
 
 function tuDangTin(cau: string): string[] {
   const het = khongDau(cau.replace(DUOI_GAN_NHAT, "")).split(/[^a-z0-9]+/)
-    .filter(t => t.length >= 2 || /[0-9]/.test(t));
+    .filter(t => t.length >= 2 || /[0-9]/.test(t))
+    /**
+     * Bỏ TÊN THÀNH PHỐ ở bất kỳ đâu trong câu.
+     *
+     * Người nói hay thêm cho rõ: "đại học Bách Khoa HCM", "chợ Bến Thành Sài
+     * Gòn". Nhưng bản đồ trả về "Đại học Bách Khoa, Lý Thường Kiệt, Khu phố 4"
+     * — không có chữ HCM nào. Luật khớp tên đòi ĐỦ CHỮ, nên dư một chữ thành
+     * phố là trượt sạch, và máy trả lời "chưa đo được quãng đường".
+     *
+     * Đo được đúng vậy: "đại học bách khoa" ra 8,9 km, thêm chữ "hcm" vào thì
+     * không ra gì.
+     *
+     * Chỉ bỏ ở bước SO TÊN. Câu gửi đi tra vẫn giữ nguyên chữ thành phố, vì nó
+     * giúp Nominatim tìm đúng vùng.
+     */
+    .filter(t => !TEN_THANH_PHO.has(t));
   let i = 0;
   while (i < het.length && TU_CHUNG_NOI.test(het[i])) i++;
   // Toàn chữ chung ("cái chợ", "trường học") thì không còn gì để so — trả rỗng,
@@ -429,7 +455,28 @@ async function timDiaDiem(ten: string): Promise<DiaDiem | null> {
      * City". Khách thì gọi theo cách họ quen, không theo cách bản đồ ghi.
      */
     const rutGon = ten.split(/\s+/).filter(t => !TU_CHUNG_NOI.test(khongDau(t))).join(" ");
-    const cauTra = [ten, ...(rutGon && rutGon !== ten ? [rutGon] : []), `${ten} TPHCM`];
+    /**
+     * BỎ TÊN THÀNH PHỐ và hỏi cái đó TRƯỚC.
+     *
+     * Chữ thành phố không giúp gì — cuộc tra đã khoanh sẵn trong viewbox TPHCM
+     * rồi — mà lại lái Nominatim đi chỗ khác. Đo thật: "đại học bách khoa" ra
+     * cơ sở Lý Thường Kiệt cách 8,9 km; thêm "hcm" vào thì ra cơ sở Dĩ An cách
+     * 31,6 km, vì tên cơ sở đó chứa nguyên cụm "Đại học Quốc gia Thành phố Hồ
+     * Chí Minh" nên khớp chữ tốt hơn.
+     *
+     * Hỏi 31,6 km cho một nơi cách 8,9 km là kiểu sai nguy nhất: con số trông
+     * rất hợp lý, khách không có cách nào biết là nhầm cơ sở.
+     */
+    // Gỡ dấu chấm trước khi so: người ta viết "TP.HCM" liền một cục, mà danh
+    // sách thành phố thì ghi từng chữ rời. Không gỡ thì chữ đó lọt qua.
+    const laTenTP = (t: string) => TEN_THANH_PHO.has(khongDau(t).replace(/[^a-z0-9]/g, ""));
+    const khongTP = ten.split(/\s+/).filter(t => !laTenTP(t)).join(" ").trim();
+    const cauTra = [
+      ...(khongTP && khongTP !== ten ? [khongTP] : []),
+      ten,
+      ...(rutGon && rutGon !== ten && rutGon !== khongTP ? [rutGon] : []),
+      `${ten} TPHCM`,
+    ];
     let hop: any = null;
     for (const ct of cauTra) {
       const u = `https://nominatim.openstreetmap.org/search?format=json&limit=5&dedupe=1`

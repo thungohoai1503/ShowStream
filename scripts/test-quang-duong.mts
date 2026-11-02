@@ -53,6 +53,13 @@ const CA: Ca[] = [
     mongDoi: { cau: "Trường tiểu học Phú Định nằm ngay trong phường.", nhac: true },
   },
   {
+    ten: "Khoảng ước chừng thì thay CẢ CỤM, không để lại đầu khoảng",
+    cau: "Dự án cách Đại học Bách Khoa khoảng 3–5 km, đi Võ Văn Kiệt.",
+    hoi: "dự án cách đại học bách khoa bao xa",
+    the: { ten: "Đại học Bách Khoa, Lý Thường Kiệt", km: 8.9 },
+    mongDoi: { cau: "Dự án cách Đại học Bách Khoa khoảng 8,9 km, đi Võ Văn Kiệt.", so: "8,9 km" },
+  },
+  {
     ten: "DIỆN TÍCH không được đụng vào — 250 m² là số đúng",
     cau: "Lô 50 mẫu Cosmo Gen 2: 42,92 m² đất, 250 m² sàn 6 tầng, giá 11,47 tỷ chưa nội thất.",
     hoi: "cho em xin thông tin lô 50",

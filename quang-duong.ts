@@ -30,7 +30,12 @@ export const HOI_KHOANG_CACH = /bao xa|bao nhiêu km|mấy km|cách (?:đây|d�
  * Chặn đuôi bằng (?![²\w]) để KHÔNG ăn nhầm diện tích và kích thước nhà — "250
  * m²" và "mặt tiền 5 m" là số đúng, không phải chuyện đường đi.
  */
-const SO_QUANG_DUONG = /\d+(?:[.,]\d+)?\s*(?:km|ki-?lô-?mét|kilômét|mét|m)(?![²\w])/gi;
+/**
+ * Nuốt luôn ĐẦU KHOẢNG nếu có: "3–5 km" phải thay cả cụm, không chỉ "5 km".
+ * Thay mỗi vế sau thì ra "3–8,9 km" — một khoảng vô nghĩa mà sales vẫn đọc.
+ * Bắt được khi thử câu "dự án cách đại học Bách Khoa bao xa".
+ */
+const SO_QUANG_DUONG = /(?:\d+(?:[.,]\d+)?\s*[–—-]\s*)?\d+(?:[.,]\d+)?\s*(?:km|ki-?lô-?mét|kilômét|mét|m)(?![²\w])/gi;
 
 /** Mệnh đề thời gian đi đường, cắt cả chữ dẫn: ", mất 8 phút", " đi bộ chừng 10 phút". */
 /** Câu trả lời ĐANG KHAI một con số đường đi: "cách dự án khoảng 3 km". */

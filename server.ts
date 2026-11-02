@@ -3592,10 +3592,23 @@ async function startServer() {
            * nào gần nhất. Sửa lệnh thôi chưa đủ: đáp án cũ nằm trong bộ nhớ đệm
            * vẫn trả về tên nó đã đoán.
            */
+          /**
+           * TÊN nơi chốn lấy của AI, CHIỀU ĐI lấy từ câu chữ.
+           *
+           * Hai thứ này không cùng một nguồn, và trộn sai thì tiêu đề bản đồ chỉ
+           * ngược: khách hỏi "TỪ Bách Khoa ĐẾN dự án" mà TV ghi "Ny'ah Phú Định
+           * → Đại học Bách Khoa".
+           *
+           * AI chỉ trả về một chuỗi tên, không nói gì về chiều — nên trước đây
+           * hễ AI có điền tên là mất luôn chiều ngược. Mà chiều đi nằm ở cấu
+           * trúc câu ("từ X đến đây"), là việc của luật chữ, không phải của AI.
+           */
+          const noiTuCau = diaDiemTuCau(questionText);
+          const tenNoi = /gần (?:nhất|đây)/i.test(questionText)
+            ? (noiTuCau?.ten || smart.diaDiemNgoai)
+            : (smart.diaDiemNgoai || noiTuCau?.ten);
           const theDuong = await theBanDo(
-            /gần (?:nhất|đây)/i.test(questionText)
-              ? (diaDiemTuCau(questionText) || smart.diaDiemNgoai)
-              : (smart.diaDiemNgoai || diaDiemTuCau(questionText))
+            tenNoi ? { ten: tenNoi, nguoc: noiTuCau?.nguoc ?? false } : undefined
           );
           const duong = chotQuangDuong(smart.answer, theDuong, questionText);
 
