@@ -34,7 +34,8 @@
     "tao:tien-ich": "tsx scripts/tao-tien-ich.mts",
     "test:dong-tv": "tsx scripts/test-dong-tv.mts",
     "test:linh-vuc": "tsx scripts/test-linh-vuc.mts",
-    "test:so-lieu": "tsx scripts/test-so-lieu.mts"
+    "test:so-lieu": "tsx scripts/test-so-lieu.mts",
+    "test:bang-gia": "tsx scripts/test-bang-gia.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.52.0",

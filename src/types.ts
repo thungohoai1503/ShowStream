@@ -96,6 +96,30 @@ export interface TheSoSanh {
 }
 
 /**
+ * Thẻ SO SÁNH SỐ LIỆU HAI LÔ — "lô 42 với lô 50 khác gì nhau".
+ *
+ * Màn hình chia TRÁI PHẢI, không trên dưới: con số đọc theo cột, mắt chạy dọc
+ * một cột là nắm hết một lô rồi liếc ngang là thấy chênh ở đâu. Xếp trên dưới
+ * thì hai con số cùng một chỉ tiêu nằm xa nhau, phải nhớ mới so được. (Ảnh thì
+ * ngược lại — xem TheSoSanh.)
+ *
+ * Số đã sẵn thành chữ từ máy chủ: nguồn là bảng giá trong SSOT, và chỗ đổi đồng
+ * ra "11,47 tỷ" chỉ nên có MỘT. Xem bang-gia.ts.
+ *
+ * KHÔNG tự lên TV. Thẻ này toàn là tiền, mà luật của dự án là câu có số tiền thì
+ * sales phải đọc lại rồi mới cho lên màn — sai một chữ số là mất khách.
+ */
+export interface TheSoLieuLo {
+  loai: "so-lieu-lo";
+  a: { ma: number; mau: string; conTrong: boolean };
+  b: { ma: number; mau: string; conTrong: boolean };
+  /** Mỗi dòng một chỉ tiêu, hai con số hai bên. `hon` = bên nhiều hơn, chỉ cho diện tích */
+  dong: { nhan: string; a: string; b: string; hon?: "a" | "b" }[];
+  /** "Chênh 2,49 tỷ" — chỉ có khi cả hai lô đều ghi giá */
+  chenh?: string;
+}
+
+/**
  * Thẻ TRANG — một trang HTML tự dựng, chiếu nguyên trang lên TV.
  *
  * Chỉ nhận trang CỦA MÌNH (trong SSOT hoặc trong dự án), không nhận URL bất kỳ:
@@ -131,7 +155,7 @@ export interface TheLienKet {
   lyDo?: string;
 }
 
-export type TheLuoi = TheBanDo | TheChu | TheSoSanh | TheTrang | TheLienKet;
+export type TheLuoi = TheBanDo | TheChu | TheSoSanh | TheSoLieuLo | TheTrang | TheLienKet;
 
 export interface Analysis {
   topic: string;
@@ -165,6 +189,8 @@ export interface Analysis {
   nhanSo?: string;
   /** Thẻ bản đồ đường đi tới một nơi ngoài dự án */
   the?: TheBanDo;
+  /** Thẻ so sánh số liệu hai lô — câu hỏi đem hai số lô ra đối chiếu */
+  theSoLieuLo?: TheSoLieuLo;
   /** Thẻ trang HTML — câu hỏi gọi tên một trang trong kho */
   theTrang?: { ten: string; nguon: "ssot" | "du-an"; duong: string };
   /** Thẻ liên kết — câu hỏi gọi tên một link trong tài liệu bán hàng */

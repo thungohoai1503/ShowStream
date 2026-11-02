@@ -1414,6 +1414,115 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   text-overflow: ellipsis;
 }
 
+/* ── MÀN SỐ LIỆU HAI LÔ: hai cột, mỗi cột một lô ──
+   Chia TRÁI PHẢI, ngược hẳn với màn so sánh ảnh ở trên. Con số đọc theo CỘT:
+   mắt chạy dọc một cột là nắm hết một lô, rồi liếc ngang là thấy chênh ở đâu.
+   Xếp trên dưới thì hai con số cùng một chỉ tiêu nằm xa nhau, phải nhớ mới so
+   được — mà khách đọc từ chỗ ngồi, không ai nhớ hộ. */
+.tv-so-lo {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #0b1220;
+}
+.tv-slo-dau {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 4cqw;
+  padding: 0 4cqw 4.5cqh;
+}
+.tv-slo-dau > div { text-align: center; }
+.tv-slo-ma {
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 5.6cqw;
+  font-weight: 300;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.tv-slo-mau {
+  margin-top: 0.6cqh;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 2.2cqw;
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.55);
+}
+/* Lô đã bán: chữ nhỏ màu hổ phách, không phải màu đỏ báo lỗi — đây là một sự
+   thật về rổ hàng, không phải một cái hỏng. */
+.tv-slo-ban {
+  margin-top: 0.7cqh;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 1.7cqw;
+  font-weight: 300;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(251, 191, 36, 0.85);
+}
+.tv-slo-than {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4.5cqh;
+  padding: 0 4cqw;
+}
+.tv-slo-hang {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 4cqw;
+  padding-top: 4.5cqh;
+  border-top: 0.12cqh solid rgba(255, 255, 255, 0.14);
+}
+.tv-slo-hang:first-child { border-top: 0; padding-top: 0; }
+/* Nhãn chỉ tiêu ghi MỘT lần, chạy hết bề ngang hai cột: hai bên cùng một chỉ
+   tiêu, ghi hai lần là thừa chữ trên màn khách phải đọc từ xa. */
+.tv-slo-nhan {
+  grid-column: 1 / -1;
+  margin-bottom: 1cqh;
+  text-align: center;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 2.1cqw;
+  font-weight: 300;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.58);
+}
+.tv-slo-gt {
+  text-align: center;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 5.2cqw;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  color: #fff;
+}
+/* Bên nhiều hơn thì tô sáng. Chỉ diện tích mới có bên "hơn" — xem dungThe()
+   trong bang-gia.ts, giá thì không tô bên nào. */
+.tv-slo-gt.hon { color: #7dd3fc; }
+/* Vạch dọc giữa hai cột, hở hai đầu: đủ để mắt biết đây là hai lô khác nhau mà
+   không dựng thành khung bảng. */
+.tv-slo-vach {
+  position: absolute;
+  top: 13cqh;
+  bottom: 13cqh;
+  left: 50%;
+  width: 0.25cqw;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.14);
+}
+.tv-slo-chenh {
+  margin: 0 4cqw;
+  padding-top: 4.5cqh;
+  border-top: 0.12cqh solid rgba(255, 255, 255, 0.14);
+  text-align: center;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 2.4cqw;
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.6);
+}
+
 /* ── DẢI NÚT CHẠM của chế độ một màn (?mot=1) ──
    Mờ và nhỏ, nằm sát mép dưới: người cầm máy chạm trúng, còn khách ngồi đối diện
    nhìn vào thì chỉ thấy ảnh. Vùng chạm vẫn đủ 44px theo chiều cao ngón tay — nút

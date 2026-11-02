@@ -6,7 +6,7 @@
 <!--
   Mở: http://localhost:3000/mau-the.html
 
-  VIỆC CỦA TRANG NÀY: bày đủ SÁU loại ô có thể nằm trong lưới 9 ô của màn sale,
+  VIỆC CỦA TRANG NÀY: bày đủ BẢY loại ô có thể nằm trong lưới 9 ô của màn sale,
   kèm thứ mỗi loại đưa lên TV. Để trả lời đúng một câu: "thẻ loại này trông như
   thế nào?"
 
@@ -72,7 +72,7 @@
 <main>
   <h1>Mẫu các loại thẻ</h1>
   <p class="dan">
-    Sáu loại ô có thể xuất hiện trong lưới 9 ô của màn sale, và thứ mỗi loại đưa
+    Bảy loại ô có thể xuất hiện trong lưới 9 ô của màn sale, và thứ mỗi loại đưa
     lên TV khi bấm. Khung dựng ở cỡ thật rồi thu nhỏ, nên tỷ lệ chữ đúng y như
     trên máy. Số liệu lấy từ SSOT đang chạy, không phải số dựng.
   </p>
@@ -97,6 +97,12 @@
       <li><b>Thẻ liên kết không tự lên TV.</b> Mọi loại khác tự hiện ngay sau khi
           khách hỏi; link thì phải bấm. Link hay là video — tự chạy giữa lúc đang
           nói là cướp mất buổi tư vấn.</li>
+      <li><b>Thẻ so sánh số liệu hai lô cũng không tự lên TV.</b> Cùng một lẽ,
+          khác cái cớ: thẻ này toàn là tiền. Luật của dự án là câu có số tiền thì
+          sales đọc lại rồi mới cho lên màn — sai một chữ số tiền là mất khách.
+          Số lấy từ bảng giá chi tiết trong SSOT, mà chỉ 9 trong 50 lô có bảng
+          giá; hỏi so một lô ngoài 9 lô đó thì máy nói ra chứ không dựng cột
+          trống.</li>
       <li><b>Thẻ chữ không có số thì TV bỏ qua.</b> Câu trả lời bằng chữ chỉ hiện
           ở màn sale để sales đọc rồi tự nói; có số liệu mới dựng màn như hình
           trên. Ngoại lệ duy nhất là chế độ một màn trên điện thoại
@@ -139,7 +145,6 @@ const G1 = 'Mẫu nhà Cosmo thế hệ thứ nhất/_msg_ Ảnh Cosmo ngoài tr
 const G2 = 'Mẫu nhà Cosmo Gen 2 chi tiết/_msg_ Ảnh trong ngoài mẫu Cosmo Gen 2/';
 
 const ANH_MAT_TIEN = G2 + 'exterior/Cosmo gen 2 Standard.jpg';
-const ANH_LE = G1 + 'Tầng 5 = sân thượng/terrace/1.jpg';
 
 const THE_SO_LIEU = {
   nhanSo: 'Lô 50 · Cosmo Gen 2',
@@ -163,6 +168,7 @@ const THE_TRANG = { ten: 'Bảng tính trả góp', duong: '/thu-tinh-tien.html'
 
 let lienKet = [];   // /api/lien-ket
 let tuyen = null;   // /api/duong-di
+let capLo = null;   // /api/so-lieu-lo — thẻ so sánh số liệu hai lô, số từ bảng giá SSOT
 
 /* ── Ô lưới: dựng ĐÚNG cấu trúc thẻ trong App.tsx ── */
 function oAnh(so, duongAnh, khoi) {
@@ -193,6 +199,12 @@ function theCap(c) {
     + '<img src="' + anh(c.anhB) + '" alt="" loading="lazy">'
     + '<span class="bc3-cap-phong">' + c.phong + '</span></span>';
 }
+function theSoLieuLo(t) {
+  return '<span class="bc3-the the-chu"><span class="bc3-the-icon">📊</span>'
+    + '<span class="bc3-the-km">' + t.a.ma + ' ⇄ ' + t.b.ma + '</span>'
+    + '<span class="bc3-the-den">' + (t.chenh || 'số liệu hai lô') + '</span>'
+    + '<span class="bc3-the-nhac">bấm để đưa lên TV</span></span>';
+}
 function theTrang(t) {
   return '<span class="bc3-the"><span class="bc3-the-icon">📄</span>'
     + '<span class="bc3-the-den">' + t.ten + '</span>'
@@ -212,8 +224,9 @@ function veLuoi() {
   const hang = [
     { ten: 'Cosmo Gen 2',
       o: [oAnh(1, ANH_MAT_TIEN, 0), oThe(2, 0, theSoLieu()), oThe(3, 0, tuyen ? theBanDo(tuyen) : '')] },
-    { ten: 'So sánh Cosmo Gen 1  ↔  Cosmo Gen 2',
-      o: [oThe(4, 1, theCap(CAP[0])), oThe(5, 1, theCap(CAP[1])), oAnh(6, ANH_LE, 1)] },
+    { ten: 'So sánh — hai mẫu nhà và hai lô đất',
+      o: [oThe(4, 1, theCap(CAP[0])), oThe(5, 1, theCap(CAP[1])),
+          oThe(6, 1, capLo ? theSoLieuLo(capLo) : '')] },
     { ten: 'Trang và liên kết',
       o: [oThe(7, 2, theTrang(THE_TRANG)),
           oThe(8, 2, duoc ? theLienKet(duoc) : ''),
@@ -234,7 +247,7 @@ function veLuoi() {
     ['2', 'Số liệu', 'con số đầu tiên + tên số liệu'],
     ['3', 'Bản đồ', 'số km + tên nơi đến'],
     ['4, 5', 'So sánh', 'đúng hai ảnh đang lên TV, chia đôi trên dưới'],
-    ['6', 'Ảnh (phòng lẻ)', 'phòng chỉ một mẫu có thì về lại ô ảnh thường'],
+    ['6', 'So sánh số liệu hai lô', 'cặp số lô cỡ lớn + mức chênh giá'],
     ['7', 'Trang', 'tên trang HTML của mình'],
     ['8', 'Liên kết — chiếu được', 'tên thẻ, dấu 🔗'],
     ['9', 'Liên kết — bị chặn', 'tên thẻ, dấu ⚠ và lời nhắc mở bằng điện thoại'],
@@ -323,6 +336,25 @@ function tamSoSanh(c) {
     + '<div class="tv-ss-phong">' + c.phong + '</div></div>');
 }
 
+/**
+ * Màn SỐ LIỆU HAI LÔ — chia TRÁI PHẢI, ngược với màn so sánh ảnh ở trên. Dựng
+ * đúng cấu trúc trong App.tsx để tấm mẫu không bày một bố cục máy thật không có.
+ */
+function tamSoLieuLo(t) {
+  const ben = (l) => '<div><div class="tv-slo-ma">Lô ' + l.ma + '</div>'
+    + '<div class="tv-slo-mau">' + l.mau + '</div>'
+    + (l.conTrong ? '' : '<div class="tv-slo-ban">đã bán / giữ chỗ</div>') + '</div>';
+  const hang = t.dong.map(d =>
+    '<div class="tv-slo-hang"><div class="tv-slo-nhan">' + d.nhan + '</div>'
+    + '<div class="tv-slo-gt' + (d.hon === 'a' ? ' hon' : '') + '">' + d.a + '</div>'
+    + '<div class="tv-slo-gt' + (d.hon === 'b' ? ' hon' : '') + '">' + d.b + '</div></div>').join('');
+  return khungTv('<div class="tv-so-lo">'
+    + '<div class="tv-slo-dau">' + ben(t.a) + ben(t.b) + '</div>'
+    + '<div class="tv-slo-vach"></div>'
+    + '<div class="tv-slo-than">' + hang + '</div>'
+    + (t.chenh ? '<div class="tv-slo-chenh">' + t.chenh + '</div>' : '') + '</div>');
+}
+
 const tamBanDo = () => khungTv(
   '<iframe class="tv-ban-do" src="/ban-do.html" title="Bản đồ đường đi" data-tuyen="1"></iframe>');
 
@@ -362,6 +394,11 @@ async function veTv() {
     ['So sánh — garage',
      'Một phép so sánh chiếm một hàng ba ô, nên mỗi ô là một phòng.',
      tamSoSanh(CAP[1])],
+    ['So sánh số liệu hai lô',
+     'Chia TRÁI PHẢI, ngược với màn ảnh: con số đọc theo cột. Nhãn chỉ tiêu ghi một '
+     + 'lần ở giữa. Diện tích thì tô bên hơn, giá thì không — rẻ hay đắt là tốt còn '
+     + 'tuỳ khách.',
+     capLo ? tamSoLieuLo(capLo) : ''],
     ['Trang',
      'Trang HTML của mình, chiếm nguyên khung. Đây là trang tính trả góp trong dự án.',
      tamTrang()],
@@ -412,6 +449,13 @@ async function veTv() {
     const d = await (await fetch('/api/duong-di?den=' + encodeURIComponent('aeon mall bình tân'))).json();
     if (d && d.km) tuyen = d;
   } catch (e) { /* không có tuyến thì ô bản đồ để trống */ }
+
+  // Lô 42 ⇄ lô 50: cặp nằm sẵn trong kịch bản bán hàng — cùng mẫu Cosmo Gen 2,
+  // cùng 250 m² sàn, mà chênh gần 2,5 tỷ. Đúng câu khách hay hỏi nhất.
+  try {
+    const d = await (await fetch('/api/so-lieu-lo?cau=' + encodeURIComponent('lô 42 với lô 50 khác gì nhau'))).json();
+    if (d && d.co) capLo = d.the;
+  } catch (e) { /* không đọc được bảng giá thì hai ô đó để trống */ }
 
   veLuoi();
   await veTv();

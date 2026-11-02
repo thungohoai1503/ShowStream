@@ -30,6 +30,7 @@ import { chotQuangDuong, catTheoTu } from "./quang-duong.ts";
 import { ghepCapPhong } from "./so-sanh.ts";
 import { quetTrang, timTrang, type TrangHtml } from "./trang.ts";
 import { rutLienKet, kiemNhung, nanLink, type LienKet } from "./lien-ket.ts";
+import { docBangGia, timCapLo, type LoGia } from "./bang-gia.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
 
@@ -1682,6 +1683,43 @@ async function napLienKet(): Promise<void> {
   }
 }
 
+/**
+ * BẢNG GIÁ CHI TIẾT 9 lô — nguồn của thẻ SO SÁNH SỐ LIỆU HAI LÔ. Xem bang-gia.ts.
+ *
+ * Nạp lại mỗi lần đọc lại tài liệu: bảng nằm trong 05_ThongTinCacLo.md ở SSOT,
+ * người sửa giá trong Drive xong bấm "Quét lại" là thẻ mới theo, không phải khởi
+ * động lại máy chủ giữa buổi tiếp khách.
+ */
+let bangGia: LoGia[] = [];
+function napBangGia(): void {
+  bangGia = docBangGia(taiLieuBanHang.map(t => ({ ten: t.ten, chu: t.chu })));
+  if (bangGia.length) {
+    const trong = bangGia.filter(l => l.conTrong).length;
+    console.log(`💵  Bảng giá: ${bangGia.length} lô (${trong} còn trống) — ${bangGia.map(l => "#" + l.ma).join(", ")}`);
+  } else {
+    console.warn("⚠️  Không đọc được bảng giá chi tiết trong tài liệu — câu so sánh hai lô sẽ không có thẻ");
+  }
+}
+
+/**
+ * Thẻ so sánh số liệu hai lô. Dò bằng LUẬT CHỮ, không để AI chọn: hai con số lô
+ * là thứ đếm được, mà AI đọc số lô thì sai (đã thấy nó đổi "lô 42" thành "lô
+ * 24"). Thẻ này toàn là tiền nên lệch một chữ số là mất khách.
+ */
+const theCapLo = (cau: string) => timCapLo(cau, bangGia)?.the;
+
+/**
+ * Hỏi so sánh một lô KHÔNG có trong bảng giá thì nói ra, đừng im lặng: chỉ 9
+ * trong 50 lô có giá chi tiết, số còn lại đã bán hoặc giữ chỗ. Sales đang đứng
+ * trước khách cần biết vì sao không có thẻ.
+ */
+function ghiChuCapLo(cau: string): string | undefined {
+  const t = timCapLo(cau, bangGia)?.thieu;
+  if (!t?.length) return undefined;
+  return `Lô ${t.join(" và ")} không có trong bảng giá chi tiết (chỉ ${bangGia.length} lô có) `
+    + `— không dựng được thẻ so sánh số liệu`;
+}
+
 /** Ghép cặp phòng cho màn so sánh nằm ở so-sanh.ts — xem lời dẫn trong file đó. */
 
 /**
@@ -2974,6 +3012,8 @@ async function startServer() {
    * đi theo mã và theo git.
    */
   napKichBan();
+  // Bảng giá đọc SAU napKichBan vì cùng một lẽ với liên kết — xem chú thích dưới
+  napBangGia();
   /**
    * Rút liên kết SAU napKichBan, và nằm NGOÀI nhánh SSOT.
    *
@@ -3511,6 +3551,7 @@ async function startServer() {
               // Dò trang cũng là luật chữ, không dính gì AI — xem chú thích ở gói tin chính
               theTrang: timTrang(questionText, khoTrang),
               theLienKet: timLienKet(questionText),
+              theSoLieuLo: theCapLo(questionText),
               linhVuc: linhVucTuCau(questionText),
               // Hết ngân sách và AI lỗi là hai chuyện khác nhau — sales cần biết
               // đúng cái nào để xử: một cái chờ mai, một cái hỏi lại ngay.
@@ -3691,9 +3732,18 @@ async function startServer() {
              * người viết tài liệu đặt, không phải AI nghĩ ra.
              */
             theLienKet: timLienKet(questionText),
+            /**
+             * THẺ SO SÁNH SỐ LIỆU HAI LÔ — "lô 42 với lô 50 khác gì nhau".
+             *
+             * Cũng là luật chữ như hai thẻ trên, và cũng vì một lẽ: số lô đếm
+             * được thì đừng để AI đoán. Khác ở chỗ thẻ này KHÔNG tự lên TV —
+             * nó toàn là tiền, mà luật của dự án là câu có số tiền thì sales
+             * đọc lại rồi mới cho lên màn.
+             */
+            theSoLieuLo: theCapLo(questionText),
             // Máy định chiếu ảnh mà không ra được ảnh nào → nói lý do. Còn "chỉ trả
             // lời bằng chữ" là chuyện bình thường (hỏi giá, hỏi diện tích), đừng báo.
-            ghiChu: duong.ghiChu || smart.ghiChu || (smart.showImages && answerOnly ? "Không tìm được ảnh cho câu này" : undefined),
+            ghiChu: duong.ghiChu || smart.ghiChu || ghiChuCapLo(questionText) || (smart.showImages && answerOnly ? "Không tìm được ảnh cho câu này" : undefined),
             // Xén lại ngay trước khi gửi, KHÔNG chỉ lúc AI vừa trả lời: đáp án
             // lấy từ bộ nhớ đệm là bản lưu hồi còn cho 25 chữ mỗi dòng.
             goiY: smart.goiY ? xenNhacBai(smart.goiY) : undefined,
@@ -3789,6 +3839,25 @@ async function startServer() {
     res.json({ goc: url, nan, ...kq });
   });
 
+  /**
+   * Thử THẺ SO SÁNH SỐ LIỆU HAI LÔ bằng một câu hỏi, không cần micro:
+   *
+   *   /api/so-lieu-lo?cau=lô 42 với lô 50 khác gì nhau
+   *
+   * Đi đúng hai thứ mà đường WS đang dùng (timCapLo + bảng giá đã nạp), nên soát
+   * ở đây là soát thật, không phải soát một bản sao. Trang bày mẫu thẻ cũng lấy
+   * số từ cửa này thay vì chép tay — chép tay thì ba tháng sau nó tả một bảng giá
+   * không còn tồn tại, mà lại tả rất tự tin.
+   */
+  app.get("/api/so-lieu-lo", (req, res) => {
+    const cau = String(req.query.cau || "").trim();
+    if (!cau) return res.status(400).json({ loi: "Cần ?cau= kèm câu hỏi" });
+    const kq = timCapLo(cau, bangGia);
+    if (!kq) return res.json({ co: false, lyDo: "câu này không đem hai lô ra so" });
+    if (!kq.the) return res.json({ co: false, thieu: kq.thieu, lyDo: ghiChuCapLo(cau) });
+    res.json({ co: true, the: kq.the });
+  });
+
   /** Danh sách liên kết — để soát bằng mắt xem máy rút được gì từ tài liệu */
   app.get("/api/lien-ket", (_req, res) => {
     res.json({ ds: khoLienKet });
@@ -3860,6 +3929,7 @@ async function startServer() {
      */
     if (SSOT_DIR) taiLieuBanHang = await quetTaiLieu(SSOT_DIR, pdfParse);
     napKichBan();
+    napBangGia();
     await napLienKet();
     loadCache();
     const d = rebuild();

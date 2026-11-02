@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDeepgram } from "./hooks/useDeepgram";
 import { useTopics } from "./hooks/useTopics";
-import type { Topic, Analysis, SoLieu, TheBanDo, TheChu, TheLuoi, TheSoSanh, TheTrang, TheLienKet } from "./types";
+import type { Topic, Analysis, SoLieu, TheBanDo, TheChu, TheLuoi, TheSoSanh, TheSoLieuLo, TheTrang, TheLienKet } from "./types";
 import { MAX_DISPLAY_IMAGES, NHIP_DOI_ANH, CAC_NHIP_DOI_ANH, KHOA_NHIP } from "../shared-config";
 import { LogoShowStream } from "./LogoShowStream";
 import { kenhMan, type KenhMan } from "./kenh-man";
@@ -843,6 +843,8 @@ export default function App() {
   const [manTrang, setManTrang] = useState<TheTrang | null>(null);
   /** Liên kết đang chiếu. Không nhúng được thì TV hiện lời nhắc thay cho khung. */
   const [manLienKet, setManLienKet] = useState<TheLienKet | null>(null);
+  /** Màn SỐ LIỆU HAI LÔ đang chiếu: hai cột, mỗi cột một lô, chia TRÁI PHẢI. */
+  const [manSoLo, setManSoLo] = useState<TheSoLieuLo | null>(null);
   /**
    * Bản mới nhất của hai thứ phím T cần đọc.
    *
@@ -859,6 +861,7 @@ export default function App() {
   const manSoSanhRef = useRef<TheSoSanh | null>(null);
   const manTrangRef = useRef<TheTrang | null>(null);
   const manLienKetRef = useRef<TheLienKet | null>(null);
+  const manSoLoRef = useRef<TheSoLieuLo | null>(null);
   const phanTichRef = useRef<Analysis | null>(null);
 
   /**
@@ -922,6 +925,7 @@ export default function App() {
     if (manSoSanhRef.current) setManSoSanh(null);
     if (manTrangRef.current) setManTrang(null);
     if (manLienKetRef.current) setManLienKet(null);
+    if (manSoLoRef.current) setManSoLo(null);
     if (manBanDoRef.current) setManBanDo(null);
     if (man3DRef.current) { setMan3D(null); setKq3D(null); }
   }, []);
@@ -997,6 +1001,26 @@ export default function App() {
     const khoa = `${TIEN_TO_THE}lien-ket:${lk.goc}`;
     setTheTrongLuoi(cu => ({ ...cu, [khoa]: the }));
     setBang(cu => themNhom(cu, the.ten, [khoa]));
+  }, [latestAnalysis, khongLai]);
+
+  /**
+   * THẺ SO SÁNH SỐ LIỆU HAI LÔ — dựng thẻ nhưng KHÔNG tự chiếu.
+   *
+   * Cùng một lẽ với thẻ liên kết, khác cái cớ: thẻ này toàn là TIỀN. Luật của dự
+   * án đã chốt từ màn chữ — câu có số tiền thì sales đọc lại rồi mới cho lên màn
+   * (xem duyetTruoc), vì sai một chữ số tiền là mất khách. Bấm số của ô là lên.
+   */
+  const soLoDaThemRef = useRef("");
+  useEffect(() => {
+    if (khongLai) return;
+    const sl = latestAnalysis?.theSoLieuLo;
+    if (!sl) return;
+    const dau = `${sl.a.ma}|${sl.b.ma}@${latestAnalysis?.at}`;
+    if (soLoDaThemRef.current === dau) return;
+    soLoDaThemRef.current = dau;
+    const khoa = `${TIEN_TO_THE}so-lieu-lo:${sl.a.ma}|${sl.b.ma}`;
+    setTheTrongLuoi(cu => ({ ...cu, [khoa]: sl }));
+    setBang(cu => themNhom(cu, `Lô ${sl.a.ma} ⇄ lô ${sl.b.ma}`, [khoa]));
   }, [latestAnalysis, khongLai]);
 
   /**
@@ -1088,6 +1112,7 @@ export default function App() {
   useEffect(() => { manSoSanhRef.current = manSoSanh; }, [manSoSanh]);
   useEffect(() => { manTrangRef.current = manTrang; }, [manTrang]);
   useEffect(() => { manLienKetRef.current = manLienKet; }, [manLienKet]);
+  useEffect(() => { manSoLoRef.current = manSoLo; }, [manSoLo]);
   useEffect(() => { phanTichRef.current = latestAnalysis ?? null; }, [latestAnalysis]);
 
   const [ghiChu, setGhiChu] = useState<string | null>(null);
@@ -1332,13 +1357,16 @@ export default function App() {
   const hienThe = useCallback((the: TheLuoi) => {
     // Dọn sạch trước: TV chỉ có một màn, hai lớp phủ chồng nhau là khách thấy mớ
     setChuTv(null); setDataTv(null); setNhanSo(null); setMan3D(null); setManBanDo(null);
-    setManSoSanh(null); setManTrang(null); setManLienKet(null);
+    setManSoSanh(null); setManTrang(null); setManLienKet(null); setManSoLo(null);
     if (the.loai === "lien-ket") {
       setManLienKet(the);
       showToast(the.nhung ? `🔗 ${the.ten}` : `🔗 ${the.ten} — trang không cho chiếu, mở bằng điện thoại`);
     } else if (the.loai === "trang") {
       setManTrang(the);
       showToast(`📄 ${the.ten}`);
+    } else if (the.loai === "so-lieu-lo") {
+      setManSoLo(the);
+      showToast(`📊 Lô ${the.a.ma} ⇄ lô ${the.b.ma}${the.chenh ? " · " + the.chenh.toLowerCase() : ""}`);
     } else if (the.loai === "so-sanh") {
       setManSoSanh(the);
       showToast(`⇄ ${the.phong}: ${the.mauA} ⇄ ${the.mauB}`);
@@ -1425,6 +1453,7 @@ export default function App() {
         if (manLienKetRef.current) { setManLienKet(null); showToast("⬅ Đã gỡ liên kết khỏi TV"); return; }
         if (manTrangRef.current) { setManTrang(null); showToast("⬅ Đã gỡ trang khỏi TV"); return; }
         if (manSoSanhRef.current) { setManSoSanh(null); showToast("⬅ Đã gỡ màn so sánh khỏi TV"); return; }
+        if (manSoLoRef.current) { setManSoLo(null); showToast("⬅ Đã gỡ màn số liệu khỏi TV"); return; }
         if (manBanDoRef.current) { setManBanDo(null); showToast("⬅ Đã gỡ bản đồ khỏi TV"); return; }
         if (tvMode) {
           if (document.fullscreenElement) document.exitFullscreen?.();
@@ -1978,6 +2007,49 @@ export default function App() {
         )}
 
         {/**
+         * MÀN SỐ LIỆU HAI LÔ — chia TRÁI PHẢI, ngược với màn so sánh ảnh.
+         *
+         * Con số đọc theo CỘT: mắt chạy dọc một cột là nắm hết một lô, rồi liếc
+         * ngang là thấy chênh ở đâu. Xếp trên dưới thì hai con số cùng một chỉ
+         * tiêu nằm xa nhau, phải nhớ mới so được — mà khách đọc từ chỗ ngồi,
+         * không ai nhớ hộ.
+         *
+         * Nhãn chỉ tiêu ghi MỘT lần ở giữa, chạy hết bề ngang: hai bên cùng một
+         * chỉ tiêu, ghi hai lần là thừa chữ trên màn khách phải đọc từ xa.
+         */}
+        {manSoLo && (
+          <div className="tv-so-lo">
+            <div className="tv-slo-dau">
+              {[manSoLo.a, manSoLo.b].map(l => (
+                <div key={l.ma}>
+                  <div className="tv-slo-ma">Lô {l.ma}</div>
+                  <div className="tv-slo-mau">{l.mau}</div>
+                  {/* Lô đã bán thì nói ra — khách hỏi so sánh mà một bên không
+                      còn bán thì đó là điều đầu tiên họ cần biết. */}
+                  {!l.conTrong && <div className="tv-slo-ban">đã bán / giữ chỗ</div>}
+                </div>
+              ))}
+            </div>
+            <div className="tv-slo-vach" />
+            <div className="tv-slo-than">
+              {manSoLo.dong.map(d => (
+                <div className="tv-slo-hang" key={d.nhan}>
+                  <div className="tv-slo-nhan">{d.nhan}</div>
+                  {/* Tô sáng bên NHIỀU HƠN, và chỉ với diện tích: khách hỏi so
+                      sánh là hỏi "khác nhau chỗ nào", trả lời bằng hai con số
+                      bằng nhau về sắc độ thì họ vẫn phải tự trừ nhẩm. Giá thì
+                      không tô bên nào — rẻ hơn hay đắt hơn là tốt còn tuỳ khách
+                      đang cần gì, máy đừng phán hộ. */}
+                  <div className={`tv-slo-gt${d.hon === "a" ? " hon" : ""}`}>{d.a}</div>
+                  <div className={`tv-slo-gt${d.hon === "b" ? " hon" : ""}`}>{d.b}</div>
+                </div>
+              ))}
+            </div>
+            {manSoLo.chenh && <div className="tv-slo-chenh">{manSoLo.chenh}</div>}
+          </div>
+        )}
+
+        {/**
          * MÀN SỐ LIỆU — thứ DUY NHẤT bằng chữ mà TV được phép hiện.
          *
          * Con số nằm lẫn trong câu thì khách phải tự lọc: "giá 8,981 tỷ, sàn
@@ -2339,6 +2411,18 @@ export default function App() {
                         <span className="bc3-cap-phong">{t.phong}</span>
                       </span>
                     );
+                    /* Ô SỐ LIỆU HAI LÔ: in cặp số lô cỡ lớn, dưới là mức chênh
+                       giá — hai thứ sales cần thấy từ xa để biết bấm ô nào. Hai
+                       cột số của màn TV thu vào ô 1/9 màn hình thì không đọc nổi,
+                       nên ô này KHÔNG bắt chước màn như ô so sánh ảnh. */
+                    if (t.loai === "so-lieu-lo") return (
+                      <span className="bc3-the the-chu">
+                        <span className="bc3-the-icon">📊</span>
+                        <span className="bc3-the-km">{t.a.ma} ⇄ {t.b.ma}</span>
+                        <span className="bc3-the-den">{t.chenh || "số liệu hai lô"}</span>
+                        <span className="bc3-the-nhac">bấm để đưa lên TV</span>
+                      </span>
+                    );
                     return t.loai === "ban-do" ? (
                       <span className="bc3-the">
                         <span className="bc3-the-icon">🗺</span>
@@ -2436,6 +2520,16 @@ export default function App() {
                     : "trang không cho chiếu, mở bằng điện thoại — bấm "}
                   <b>Esc</b> để gỡ xuống
                   <div className="bc3-lk-url">{manLienKet.goc}</div>
+                </div>
+              </div>
+            )}
+
+            {manSoLo && (
+              <div className="bc3-3d">
+                <b>📊 Lô {manSoLo.a.ma} ⇄ lô {manSoLo.b.ma}</b>
+                <div className="bc3-3d-kq">
+                  đang chiếu trên TV{manSoLo.chenh ? ` — ${manSoLo.chenh.toLowerCase()}` : ""}
+                  {" "}— bấm <b>Esc</b> để gỡ xuống
                 </div>
               </div>
             )}
