@@ -279,10 +279,8 @@ export function useDeepgram() {
               phase: msg.phase || undefined,
               compareOf: msg.compareOf || undefined,
               capSoSanh: Array.isArray(msg.capSoSanh) && msg.capSoSanh.length ? msg.capSoSanh : undefined,
-              // Không có ảnh nhưng có câu trả lời → đưa chữ lên TV; nhóm nhạy
-              // cảm (giá, lãi suất, bàn giao) thì chờ sales bấm T
+              // Không có ảnh nhưng có câu trả lời → đưa chữ lên TV
               chuLenTv: msg.chuLenTv || undefined,
-              duyetTruoc: msg.duyetTruoc || undefined,
               soLieu: Array.isArray(msg.soLieu) && msg.soLieu.length ? msg.soLieu : undefined,
               nhanSo: msg.nhanSo || undefined,
               the: msg.the?.loai === "ban-do" ? msg.the : undefined,

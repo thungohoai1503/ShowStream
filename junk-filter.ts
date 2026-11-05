@@ -15,7 +15,10 @@ const MEASURE_WORDS = /(?:ngang|rộng|dài|cao|sâu)\s*(?:mấy|bao nhiêu|là|
 
 // Dấu hiệu đang HỎI. Câu ngắn không dính dự án mà cũng không có dấu hỏi nào thì
 // gần như chắc là sales đang nói chuyện riêng.
-const QUESTION_WORDS = /\?|đâu|nào|gì|sao|mấy|bao nhiêu|thế nào|ra sao|hay là|hay không| hay |có không|khác nhau|nên chọn|còn/i;
+// "bao lớn", "bao rộng", "bao xa", "bao lâu" cũng là hỏi. Thiếu mấy chữ này thì
+// "căn 42 bao lớn nhỉ" bị vứt làm tiếng đệm — câu hỏi thật của khách, mà máy im
+// re: không gọi API, không màn số, không gì cả. Bắt được trong log ngày 4/11/2026.
+const QUESTION_WORDS = /\?|đâu|nào|gì|sao|mấy|bao nhiêu|bao lớn|bao rộng|bao xa|bao lâu|thế nào|ra sao|hay là|hay không| hay |có không|khác nhau|nên chọn|còn/i;
 
 // Tiếng đệm trong lúc nói chuyện, tự nó không hỏi gì cả
 const FILLER_ONLY = /^(?:ừ|ờ|à|á|ạ|dạ|vâng|ok|okê|okay|rồi|hả|hử|ha|hà|nè|nha|nhé|nhỉ|đấy|đó|thế|vậy|gì|sao|đúng không|vậy à|thế à|ừm|hmm|alo|a lô|ai|mày|tao|nó)[\s,.!?]*$/i;

@@ -830,9 +830,8 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   font-variant-numeric: tabular-nums;
 }
 
-/* Hai dòng trạng thái của slide chữ, chỉ màn sale thấy.
-   Vàng = đang chờ sales duyệt; xanh lá = chữ đang nằm trước mặt khách. */
-.bc3-cho-duyet,
+/* Dòng trạng thái của slide chữ, chỉ màn sale thấy:
+   xanh lá = chữ đang nằm trước mặt khách. */
 .bc3-dang-tren-tv {
   padding: 0.55cqw 0.75cqw;
   border-radius: 0.5cqw;
@@ -908,11 +907,6 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   overflow: hidden;
 }
 
-.bc3-cho-duyet {
-  border-left: 3px solid #f0ad4e;
-  background: rgba(240, 173, 78, 0.14);
-  color: #f6d9a5;
-}
 .bc3-dang-tren-tv {
   border-left: 3px solid #16a34a;
   background: rgba(22, 163, 74, 0.14);
@@ -1125,6 +1119,15 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 .tv-data:has(.tv-data-dong:nth-child(4)) .tv-data-so { font-size: 5.2cqw; }
 .tv-data:has(.tv-data-dong:nth-child(4)) { gap: 2cqh; }
 .tv-data:has(.tv-data-dong:nth-child(4)) .tv-data-dong + .tv-data-dong { padding-top: 2cqh; }
+/* Năm, sáu dòng — trần mới sau khi chủ dự án nới từ 4 lên 6. Hạ tiếp cỡ số và
+   thu khoảng hở, nếu không thì dòng cuối tràn khỏi vùng ảnh và bị xén mất. */
+.tv-data:has(.tv-data-dong:nth-child(5)) .tv-data-so { font-size: 4.5cqw; }
+.tv-data:has(.tv-data-dong:nth-child(5)) { gap: 1.5cqh; }
+.tv-data:has(.tv-data-dong:nth-child(5)) .tv-data-dong + .tv-data-dong { padding-top: 1.5cqh; }
+.tv-data:has(.tv-data-dong:nth-child(5)) .tv-data-nhan { font-size: 2.1cqw; }
+.tv-data:has(.tv-data-dong:nth-child(6)) .tv-data-so { font-size: 4cqw; }
+.tv-data:has(.tv-data-dong:nth-child(6)) { gap: 1.2cqh; }
+.tv-data:has(.tv-data-dong:nth-child(6)) .tv-data-dong + .tv-data-dong { padding-top: 1.2cqh; }
 
 
 /* ── Cột giữa: nhắc bài ── */

@@ -1950,25 +1950,17 @@ function nhanManSo(cauHoi: string, chuDe: string, linhVuc: string): string | und
 const ANSWER_MAX_WORDS = 20;
 
 /**
- * Nhóm chữ mà sai một lần là mất khách: tiền, lãi suất, ngày bàn giao.
- * Câu chạm vào đây thì không tự lên TV, phải sales duyệt (xem chuLenTv/duyetTruoc).
- */
-const NHAY_CAM = /giá|tỷ|triệu|lãi suất|vay|trả góp|góp|chiết khấu|bàn giao|thanh toán|đặt cọc|cọc|hợp đồng/i;
-
-/**
- * CHÍNH CÂU HỎI có hỏi con số không.
+ * CÂU TRẢ LỜI có con số không — đó là điều kiện dựng màn số liệu.
  *
- * Quyết bằng luật ở đây chứ không tin lệnh: lệnh đã ghi rõ "khách muốn XEM thì
- * để soLieu rỗng", máy vẫn trả về bốn dòng số cho câu "cho tôi xem mẫu Cosmo
- * Gen 2" — và màn data đó che đúng tấm ảnh khách vừa xin xem.
+ * Trước đây xét CÂU HỎI (phải có "bao nhiêu", "giá", "diện tích"…). Chặt quá:
+ * khách hỏi "căn 42 chi tiết như thế nào", máy trả về đủ đất 43,75 m² và sàn
+ * 250 m², mà TV đứng im vì câu hỏi không có chữ nào thuộc danh sách kia.
  *
- * Luật này là điều kiện DUY NHẤT để dựng màn số liệu, kể cả khi không có ảnh.
- * Trước đây "không có ảnh" cũng đủ, nên câu nào trả lời có dính con số là ra
- * bảng số: hỏi pháp lý mà đáp án nhắc "0 đồng phí quản lý" thì khách nhận một
- * bảng số liệu cho một câu chẳng ai hỏi số. Bảng số chỉ để dành cho câu CẦN con
- * số chính xác; còn lại là mấy gạch đầu dòng chữ.
+ * Chủ dự án chốt: hễ CÂU TRẢ LỜI có con số là dựng màn số. Chỗ chặn duy nhất
+ * còn lại là ẢNH — xem answerOnly ở nơi gửi gói tin: chủ đề có ảnh thì nhường
+ * ảnh, vì màn số phủ kín khung và che đúng tấm khách vừa xin xem.
  */
-const HOI_SO_LIEU = /bao nhiêu|mấy |bao lớn|bao rộng|bao xa|bao lâu|giá|tiền|phí|chi phí|diện tích|m2|mét vuông|lãi|trả góp|thanh toán|rộng|dài|cao/i;
+const CO_CON_SO = /\d/;
 
 /**
  * LĨNH VỰC của câu hỏi — dùng làm tên hàng cho thẻ chữ trong lưới 9 ô.
@@ -2187,8 +2179,15 @@ interface SoLieu { nhan: string; giaTri: string; phu?: string }
 
 interface SmartAnswer { answer: string; topic: string | null; showImages: boolean; images: string[]; outOfScope: boolean; engine: string; ghiChu?: string; goiY?: string; soLieu?: SoLieu[]; diaDiemNgoai?: string; linhVuc?: string }
 
-/** Tối đa 4 dòng số liệu: màn TV dựng đứng, quá 4 dòng là chữ phải co nhỏ lại. */
-const SO_LIEU_TOI_DA = 4;
+/**
+ * Tối đa 6 dòng số liệu.
+ *
+ * Trước là 4, nhưng câu trả lời về một lô thường có tới năm sáu con số (đất,
+ * sàn, tầng, phòng ngủ, giá, giá gói Air) — chặn ở 4 là cắt mất hai con khách
+ * vừa nghe sales nói. Chủ dự án chốt nới lên 6: vẫn còn đọc được từ chỗ khách
+ * ngồi, mà gần như câu nào cũng đủ chỗ. Quá 6 thì chữ co tới mức hết tác dụng.
+ */
+const SO_LIEU_TOI_DA = 6;
 /**
  * Nhãn trên màn DATA được phép xuống DÒNG THỨ HAI.
  *
@@ -2289,6 +2288,17 @@ function locSoLieu(raw: any, cauTraLoi: string): SoLieu[] | undefined {
     if (dong.length >= SO_LIEU_TOI_DA) break;
   }
   if (boVi.length) console.warn(`[Số liệu] bỏ ${boVi.length} dòng có số không nằm trong câu trả lời: ${boVi.join(" | ")}`);
+  /**
+   * Con số nào CÓ trong câu trả lời mà KHÔNG có dòng nào nhận thì ghi lại.
+   *
+   * Chủ dự án đòi "hiện thì hiện cho đầy đủ số". Lệnh đã dặn AI điền đủ, nhưng
+   * lệnh thì AI nghe lúc được lúc không — đo thử "căn 42 chi tiết như thế nào"
+   * thì câu trả lời nói 5 m mặt tiền mà soLieu bỏ qua. Ghi ra đây để biết nó
+   * sót bao nhiêu lần, trước khi tính chuyện tự dựng dòng thay AI.
+   */
+  const daCo = new Set(dong.flatMap(d => layConSo(d.giaTri)));
+  const sot = [...soTrongCau].filter(x => !daCo.has(x));
+  if (dong.length && sot.length) console.warn(`[Số liệu] câu trả lời còn ${sot.length} con số không có dòng nào nhận: ${sot.join(", ")}`);
   return dong.length ? dong : undefined;
 }
 
@@ -2621,8 +2631,11 @@ phí, khoảng cách, thời gian. Khách muốn XEM (ảnh, mẫu nhà, tầng,
 - DÒNG ĐẦU TIÊN phải là CHÍNH CON SỐ KHÁCH VỪA HỎI. Hỏi "phí quản lý bao nhiêu"
   mà dòng đầu ghi "Thời gian áp dụng · Vĩnh viễn" thì khách đọc xong vẫn không
   biết phí bao nhiêu — mà đó đúng là thứ họ hỏi.
-- TỐI ĐA 4 DÒNG. Nhiều hơn thì chữ phải co nhỏ và màn hết tác dụng. Chọn 4 con
-  số khách vừa hỏi, bỏ phần còn lại.
+- TỐI ĐA 6 DÒNG. Nhiều hơn thì chữ phải co nhỏ và màn hết tác dụng. Thừa thì
+  giữ mấy con khách vừa hỏi, bỏ phần còn lại.
+- ĐIỀN CHO ĐỦ: con số nào đã viết trong "answer" thì phải có một dòng trong
+  soLieu, đừng bỏ sót. Answer nói "đất 43,75 m², sàn 250 m², 6 tầng" mà soLieu
+  chỉ có hai dòng thì khách nghe ba con số mà trên màn chỉ thấy hai.
 - Để [] khi câu trả lời không có con số, hoặc con số chỉ là cách nói ("vài
   phút", "một vài căn"). Nhãn kèm chữ không phải số liệu.
 - "answer" vẫn viết đủ câu như bình thường. soLieu là bản rút gọn để CHIẾU chứ
@@ -3678,20 +3691,12 @@ async function startServer() {
              */
             chuLenTv: answerOnly && !smart.outOfScope && !!duong.cau?.trim(),
             /**
-             * Trừ nhóm NHẠY CẢM: giá, lãi suất, ngày bàn giao. Mấy thứ này sai
-             * một lần là mất khách, nên sales phải liếc rồi bấm phím mới lên TV.
-             * Đây đúng là chỗ hồi tháng 9 bắt được máy nói lệch giá vài tỷ.
-             */
-            duyetTruoc: NHAY_CAM.test(`${questionText} ${duong.cau || ""}`),
-            /**
              * Số liệu đã tách nhãn/giá trị → TV dựng MÀN DATA.
              *
-             * Gửi kể cả khi CÓ ảnh, và màn data đè lên ảnh: khách hỏi "lô 50 bao
-             * nhiêu tiền" thì thứ họ cần là con số, còn tấm ảnh mẫu nhà lúc đó
-             * chỉ là cái nền. Ảnh vẫn nằm sau lớp phủ, bấm T là gỡ ra xem.
-             *
-             * Chốt chặn KHÔNG đặt ở lệnh mà đặt ở HOI_SO_LIEU: đã ghi rõ trong
-             * lệnh mà máy vẫn trả số cho câu "cho tôi xem mẫu Cosmo Gen 2".
+             * KHÔNG còn chốt "câu có tiền thì chờ sales bấm T". Chủ dự án chốt
+             * ngày 5/11/2026: giá trong tài liệu là giá công khai, mà bắt bấm
+             * thêm một nhịp giữa lúc đang nói chỉ làm sales lúng túng. Phím T
+             * vẫn còn, nay chỉ để gọi lại hoặc gỡ xuống.
              */
             // Lọc lại ngay trước khi gửi, KHÔNG chỉ lúc máy vừa trả lời: đáp án
             // lấy từ bộ nhớ đệm là bản lưu hồi chưa có luật "số phải có trong câu".
@@ -3700,14 +3705,17 @@ async function startServer() {
              * mà tiêu đề bản đồ đã ghi sẵn số km. Gửi cả hai thì màn số dựng lên
              * rồi bị bản đồ đè ngay, phí một nhịp nhấp nháy trước mặt khách.
              *
-             * Câu hỏi số mà KHÔNG ra đường đi (giá, diện tích) thì vẫn như cũ:
-             * chốt chặn nằm ở HOI_SO_LIEU chứ không nằm ở lệnh, vì đã ghi rõ
-             * trong lệnh mà máy vẫn trả số cho câu "cho tôi xem mẫu Cosmo Gen 2".
+             * CHỦ ĐỀ CÓ ẢNH thì cũng không gửi: màn số phủ kín khung TV, dựng
+             * lên là che đúng tấm ảnh khách vừa xin xem. answerOnly nghĩa là
+             * lượt này không đưa ảnh nào lên — chỉ lúc đó màn số mới có chỗ.
+             *
+             * Ngoài hai chỗ chặn đó thì cứ CÂU TRẢ LỜI có số là dựng, không xét
+             * câu hỏi nữa (xem CO_CON_SO).
              */
             /** Nhãn in mờ trên đầu màn DATA — xem nhanManSo(). */
             nhanSo: nhanManSo(questionText, finalTopic, smart.linhVuc || linhVucTuCau(questionText)),
-            soLieu: theDuong ? undefined
-              : (!smart.outOfScope && HOI_SO_LIEU.test(questionText)
+            soLieu: theDuong || !answerOnly ? undefined
+              : (!smart.outOfScope && CO_CON_SO.test(duong.cau || "")
                 ? locSoLieu(smart.soLieu, duong.cau || "") : undefined),
             /**
              * THẺ BẢN ĐỒ — khách hỏi dự án cách một nơi ngoài dự án bao xa.

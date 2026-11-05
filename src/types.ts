@@ -182,8 +182,6 @@ export interface Analysis {
   capSoSanh?: { phong: string; anhA: string; anhB: string }[];
   /** Không có ảnh nhưng có câu trả lời → đưa CHỮ lên TV thay cho ảnh */
   chuLenTv?: boolean;
-  /** Chữ chạm nhóm nhạy cảm (giá, lãi suất, bàn giao) → sales phải duyệt mới lên TV */
-  duyetTruoc?: boolean;
   /** Con số đã tách nhãn/giá trị → TV dựng màn DATA thay cho màn chữ */
   soLieu?: SoLieu[];
   /** Nhãn in mờ trên đầu màn DATA — máy dựng từ chính câu hỏi, xem nhanManSo() */

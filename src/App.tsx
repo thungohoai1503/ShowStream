@@ -416,12 +416,17 @@ export default function App() {
      * nào khác — máy trả lời xong mà màn hình không đổi gì, người hỏi tưởng máy
      * tìm không ra. Đúng cảnh đo được trên máy thật: "đang tìm…" rồi im.
      */
+    /**
+     * KHÔNG còn chốt "câu có tiền thì chờ sales bấm T".
+     *
+     * Chủ dự án chốt ngày 5/11/2026: giá trong tài liệu là giá công khai, mà
+     * bắt bấm thêm một nhịp giữa lúc đang nói chỉ làm sales lúng túng. Máy chủ
+     * cũng thôi gửi cờ duyetTruoc. Phím T nay chỉ để gọi lại hoặc gỡ xuống.
+     */
     const len = !a.outOfScope && !!a.answer && (!!so || (motMan && !!a.chuLenTv));
-    // Một màn: bỏ chốt duyệt, xem chú thích ở chỗ khai motMan
-    const choPhep = motMan || !a.duyetTruoc;
-    setChuTv(len && choPhep ? a.answer! : null);
-    setDataTv(len && choPhep ? so : null);
-    setNhanSo(len && choPhep ? (a.nhanSo ?? null) : null);
+    setChuTv(len ? a.answer! : null);
+    setDataTv(len ? so : null);
+    setNhanSo(len ? (a.nhanSo ?? null) : null);
 
     /**
      * Câu hỏi mới thì GỠ LUÔN bản đồ và mô hình 3D, y như gỡ chữ.
@@ -2514,15 +2519,6 @@ export default function App() {
               <p className="bc3-tra-loi">{latestAnalysis.answer}</p>
             )}
 
-            {/* Câu chạm giá / lãi suất / bàn giao: chữ KHÔNG tự lên TV. Sales đọc
-                câu trên kia trước, thấy đúng thì bấm T. Sai một con số tiền là
-                mất khách, nên chỗ này cố tình chậm lại một nhịp. */}
-            {latestAnalysis?.duyetTruoc && !chuTv && !latestAnalysis?.outOfScope &&
-              !!latestAnalysis?.soLieu?.length && (
-              <div className="bc3-cho-duyet">
-                Câu này có số tiền — đọc lại rồi bấm <b>T</b> để đưa lên TV
-              </div>
-            )}
             {/**
              * Dải báo "TV ĐANG HIỆN GÌ" cho thẻ liên kết và thẻ trang.
              *

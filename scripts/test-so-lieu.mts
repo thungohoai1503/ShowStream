@@ -3,40 +3,47 @@
  *
  * Chạy: npm run test:so-lieu
  *
- * Luật: chỉ dựng bảng số khi CHÍNH CÂU HỎI cần con số chính xác. Câu trả lời có
- * dính con số thì chưa đủ — hỏi pháp lý mà đáp án nhắc "0 đồng phí quản lý" thì
- * khách nhận một bảng số cho một câu chẳng ai hỏi số.
+ * Luật (chủ dự án chốt 5/11/2026): hễ CÂU TRẢ LỜI có con số là dựng màn số.
+ * Trước đây xét CÂU HỎI, phải có "bao nhiêu"/"giá"/"diện tích" — chặt quá: hỏi
+ * "căn 42 chi tiết như thế nào" thì máy trả đủ 43,75 m² đất và 250 m² sàn mà TV
+ * vẫn đứng im.
  *
- * Bản CHÉP của HOI_SO_LIEU trong server.ts — sửa bên kia nhớ sửa cả đây.
+ * Chỗ chặn duy nhất còn lại là ẢNH: chủ đề có ảnh thì nhường ảnh, vì màn số phủ
+ * kín khung và che đúng tấm khách vừa xin xem.
+ *
+ * Bản CHÉP của CO_CON_SO + điều kiện answerOnly trong server.ts — sửa bên kia
+ * nhớ sửa cả đây.
  */
-const HOI_SO_LIEU = /bao nhiêu|mấy |bao lớn|bao rộng|bao xa|bao lâu|giá|tiền|phí|chi phí|diện tích|m2|mét vuông|lãi|trả góp|thanh toán|rộng|dài|cao/i;
+const CO_CON_SO = /\d/;
+const dungManSo = (cauTraLoi: string, coAnh: boolean) => !coAnh && CO_CON_SO.test(cauTraLoi);
 
-const CA: [string, boolean][] = [
-  // CẦN bảng số — câu hỏi đòi con số chính xác
-  ["lô 42 giá bao nhiêu", true],
-  ["diện tích sàn bao nhiêu", true],
-  ["phí quản lý mỗi tháng bao nhiêu", true],
-  ["mặt tiền rộng mấy mét", true],
-  ["lãi suất vay bao nhiêu", true],
-  ["tiến độ thanh toán thế nào", true],
-  ["nhà này cao bao nhiêu", true],
+const CA: [string, boolean, boolean][] = [
+  // [câu trả lời, lượt này có đưa ảnh lên không, mong dựng màn số]
 
-  // KHÔNG cần bảng số — trả lời bằng gạch đầu dòng chữ là đủ
-  ["pháp lý dự án thế nào", false],
-  ["sổ hồng riêng từng căn hả", false],
-  ["cho xem mẫu nhà Cosmo Gen 2", false],
-  ["có chính sách ưu đãi gì không", false],
-  ["bàn giao có nội thất không", false],
-  ["chủ đầu tư là ai", false],
-  ["khi nào xong", false],
+  // CÓ SỐ, không ảnh → dựng
+  ["Lô 42: đất 43,75 m², sàn 250 m², 6 tầng.", false, true],
+  ["Giá 8,981 tỷ chưa nội thất, gói Air 9,277 tỷ.", false, true],
+  ["Phí quản lý 0 đồng, vĩnh viễn.", false, true],
+  ["Mặt tiền rộng 5 m.", false, true],
+  // Câu hỏi không hề có chữ "bao nhiêu" — đúng cảnh luật cũ để lọt
+  ["Căn 42 là Cosmo Gen 2, 6 tầng, 4 phòng ngủ.", false, true],
+
+  // CÓ SỐ nhưng đang đưa ẢNH lên → nhường ảnh
+  ["Mẫu Cosmo Gen 2 có 6 tầng, 4 phòng ngủ.", true, false],
+  ["Phòng khách tầng 1, trần cao 3,2 m.", true, false],
+
+  // KHÔNG có số → không có gì để dựng
+  ["Sổ hồng riêng từng căn, chủ đầu tư bàn giao kèm.", false, false],
+  ["Pháp lý đầy đủ, công chứng ngay khi ký.", false, false],
+  ["Chủ đầu tư là Nhã Đạt.", false, false],
 ];
 
 let hong = 0;
-for (const [cau, mong] of CA) {
-  const ra = HOI_SO_LIEU.test(cau);
+for (const [cau, coAnh, mong] of CA) {
+  const ra = dungManSo(cau, coAnh);
   const dat = ra === mong;
   if (!dat) hong++;
-  console.log(`${dat ? "✅" : "❌"} ${ra ? "BẢNG SỐ " : "chữ     "} ← "${cau}"${dat ? "" : `  (mong: ${mong ? "BẢNG SỐ" : "chữ"})`}`);
+  console.log(`${dat ? "✅" : "❌"} ${ra ? "MÀN SỐ " : "không   "}${coAnh ? "(có ảnh) " : "         "}← "${cau}"${dat ? "" : `  (mong: ${mong ? "MÀN SỐ" : "không"})`}`);
 }
 
 /**
@@ -86,5 +93,5 @@ for (const [a, b, mong] of CA_SO) {
 }
 
 console.log(hong ? `\n${hong} ca HỎNG` : "\nTất cả đạt");
-console.log("Lưu ý: regex ở đây là BẢN CHÉP của server.ts — sửa bên kia thì sửa cả đây.");
+console.log("Lưu ý: luật ở đây là BẢN CHÉP của server.ts — sửa bên kia thì sửa cả đây.");
 if (hong) process.exit(1);
