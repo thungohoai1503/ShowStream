@@ -32,9 +32,9 @@ const TAM = { lat: 10.7184437, lon: 106.6216662 };
 const TANG = [
   // Mức thấp phủ rộng hơn hẳn: lùi xa để nhìn cả tuyến 33 km thì KHUNG NHÌN còn
   // rộng hơn chính tuyến đó, thiếu ô ở rìa là bốn góc màn trắng bệch.
-  { tu: 9, den: 11, km: 60 },
-  { tu: 12, den: 12, km: 36 },
-  { tu: 13, den: 14, km: 8 },
+  { tu: 8, den: 11, km: 90 },
+  { tu: 12, den: 12, km: 55 },
+  { tu: 13, den: 14, km: 25 },
 ];
 
 const TAI_THAT = process.argv.includes("tai");

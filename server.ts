@@ -3920,6 +3920,48 @@ async function startServer() {
     res.json({ co: true, tuDuAn: TEN_DU_AN, ...d });
   });
 
+  /**
+   * Tự động tải bù ô nền vector còn thiếu khi xem tuyến đường xa (vượt ngoài bán kính tải sẵn).
+   * Vừa phục vụ ngay cho bản đồ, vừa lưu vào đĩa để lần sau chạy offline hoàn toàn.
+   */
+  app.get("/nen/planet/:z/:x/:y.pbf", async (req, res, next) => {
+    const { z, x, y } = req.params;
+    const tepCucBo = path.join(import.meta.dirname, "public", "nen", "planet", z, x, `${y}.pbf`);
+    /**
+     * Có sẵn thì GỬI THẲNG, đừng next().
+     *
+     * next() đẩy tiếp xuống express.static, mà bản dựng thì static trỏ vào
+     * dist/ — nơi chỉ có BẢN SAO ô nền chép lúc build. Tải thêm ô vào public/
+     * xong mà chưa build lại thì static không thấy, rơi xuống route "*" và
+     * trả 404: cả nền bản đồ chết, không một lời báo nào. Đo được ngay sau
+     * khi tải bù 909 ô ngày 9/11/2026.
+     *
+     * Đọc thẳng public/ thì chỉ còn MỘT nguồn ô nền: chạy npm run tai:nen
+     * xong khởi động lại là thấy, đúng như dòng nhắc cuối bộ tải.
+     */
+    if (fs.existsSync(tepCucBo) && fs.statSync(tepCucBo).size > 0) {
+      res.setHeader("Content-Type", "application/x-protobuf");
+      res.setHeader("Cache-Control", "public, max-age=2592000");
+      return res.sendFile(tepCucBo);
+    }
+    try {
+      const url = `https://tiles.openfreemap.org/planet/${z}/${x}/${y}.pbf`;
+      const r = await fetch(url, { headers: { "User-Agent": "ShowStream/1.0 (showroom kiosk)" } });
+      if (!r.ok) return res.sendStatus(r.status);
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (buf.length > 0) {
+        fs.mkdirSync(path.dirname(tepCucBo), { recursive: true });
+        fs.writeFileSync(tepCucBo, buf);
+        res.setHeader("Content-Type", "application/x-protobuf");
+        res.setHeader("Cache-Control", "public, max-age=2592000");
+        return res.send(buf);
+      }
+    } catch {
+      // Mất mạng thì tiếp tục để tầng sau xử lý
+    }
+    next();
+  });
+
   app.get("/api/topics", (_req, res) => {
     if (!topicsData) rebuild();
     res.json(topicsData);

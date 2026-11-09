@@ -37,7 +37,7 @@ const CACH_NHAU = 1200;
 let lanTraCuoi = 0;
 
 /** Khung bao TP.HCM (trái,trên,phải,dưới) — chỉ tìm trong phạm vi này. */
-const VUNG_TPHCM = "106.36,11.17,107.03,10.35";
+const VUNG_TPHCM = "106.20,11.35,107.25,10.25";
 
 const TEP_NHO = path.join(import.meta.dirname, "ban-do-cache.json");
 

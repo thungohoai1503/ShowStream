@@ -151,7 +151,7 @@ function phang(lat, lon, z) {
  * xử lý riêng trường hợp tuyến dẹt ngang hoặc dẹt dọc, mà vòng lặp 19 bước thì
  * chạy xong trước khi mắt kịp thấy.
  */
-function chonMuc(diem, rongPx, caoPx, leTrong = 0.12) {
+function chonMuc(diem, rongPx, caoPx, leTrong = 0.16) {
   const r = rongPx * (1 - leTrong * 2), c = caoPx * (1 - leTrong * 2);
   for (let z = 18; z >= 2; z--) {
     const p = diem.map(d => phang(d[0], d[1], z));
@@ -192,7 +192,7 @@ function veRaster(du) {
   lopAnh.style.transform = `translate(${-((goc.x % 1) * O)}px, ${-((goc.y % 1) * O)}px)`;
   const n = Math.pow(2, z);
   const x0 = Math.floor(goc.x), y0 = Math.floor(goc.y);
-  const soX = Math.ceil(W / O) + 1, soY = Math.ceil(H / O) + 1;
+  const soX = Math.ceil(W / O) + 2, soY = Math.ceil(H / O) + 2;
   for (let i = 0; i < soX; i++) {
     for (let j = 0; j < soY; j++) {
       const tx = x0 + i, ty = y0 + j;
@@ -446,7 +446,13 @@ async function veVector(du) {
 
   const bo = toaDo.reduce((b, c) => b.extend(c),
     new maplibregl.LngLatBounds(toaDo[0], toaDo[0]));
-  bando.fitBounds(bo, { padding: 56, duration: 0 });
+  bando.resize();
+  const padDoc = Math.max(70, Math.round(khung.clientHeight * 0.12));
+  const padNgang = Math.max(60, Math.round(khung.clientWidth * 0.1));
+  bando.fitBounds(bo, {
+    padding: { top: padDoc, bottom: padDoc, left: padNgang, right: padNgang },
+    duration: 0
+  });
   return true;
 }
 
