@@ -8,17 +8,21 @@
  * "căn 42 chi tiết như thế nào" thì máy trả đủ 43,75 m² đất và 250 m² sàn mà TV
  * vẫn đứng im.
  *
- * Chỗ chặn duy nhất còn lại là ẢNH: chủ đề có ảnh thì nhường ảnh, vì màn số phủ
- * kín khung và che đúng tấm khách vừa xin xem.
+ * Chỗ chặn duy nhất còn lại là ẢNH MỚI: lượt nào ĐƯA ẢNH KHÁC lên thì nhường
+ * ảnh, vì màn số phủ kín khung và che đúng tấm khách vừa xin xem. Cùng một chủ
+ * đề đang chiếu thì KHÔNG tính là đổi ảnh — mấy tấm đó vẫn y nguyên trên màn,
+ * che chúng bằng màn số không mất gì. Chặn bằng "có nêu chủ đề" thì chặt quá:
+ * hỏi "tôi muốn xem thông tin chi tiết căn 42" là AI vẫn nêu chủ đề đang chiếu,
+ * và TV đứng im dù câu trả lời đủ số.
  *
- * Bản CHÉP của CO_CON_SO + điều kiện answerOnly trong server.ts — sửa bên kia
- * nhớ sửa cả đây.
+ * Bản CHÉP của CO_CON_SO + điều kiện doiAnh trong server.ts — sửa bên kia nhớ
+ * sửa cả đây.
  */
 const CO_CON_SO = /\d/;
-const dungManSo = (cauTraLoi: string, coAnh: boolean) => !coAnh && CO_CON_SO.test(cauTraLoi);
+const dungManSo = (cauTraLoi: string, doiAnh: boolean) => !doiAnh && CO_CON_SO.test(cauTraLoi);
 
 const CA: [string, boolean, boolean][] = [
-  // [câu trả lời, lượt này có đưa ảnh lên không, mong dựng màn số]
+  // [câu trả lời, lượt này có đưa ẢNH MỚI lên không, mong dựng màn số]
 
   // CÓ SỐ, không ảnh → dựng
   ["Lô 42: đất 43,75 m², sàn 250 m², 6 tầng.", false, true],
@@ -28,9 +32,12 @@ const CA: [string, boolean, boolean][] = [
   // Câu hỏi không hề có chữ "bao nhiêu" — đúng cảnh luật cũ để lọt
   ["Căn 42 là Cosmo Gen 2, 6 tầng, 4 phòng ngủ.", false, true],
 
-  // CÓ SỐ nhưng đang đưa ẢNH lên → nhường ảnh
+  // CÓ SỐ nhưng lượt này ĐƯA ẢNH MỚI lên → nhường ảnh
   ["Mẫu Cosmo Gen 2 có 6 tầng, 4 phòng ngủ.", true, false],
   ["Phòng khách tầng 1, trần cao 3,2 m.", true, false],
+  // Vẫn chủ đề đang chiếu, không tấm ảnh nào đổi → màn số vẫn lên. Đúng câu
+  // làm lộ ra luật cũ chặt quá tay.
+  ["Lô 42 Cosmo Gen 2: 43,75 m² đất, 250 m² sàn, 6 tầng, 4 phòng ngủ.", false, true],
 
   // KHÔNG có số → không có gì để dựng
   ["Sổ hồng riêng từng căn, chủ đầu tư bàn giao kèm.", false, false],
@@ -39,11 +46,11 @@ const CA: [string, boolean, boolean][] = [
 ];
 
 let hong = 0;
-for (const [cau, coAnh, mong] of CA) {
-  const ra = dungManSo(cau, coAnh);
+for (const [cau, doiAnh, mong] of CA) {
+  const ra = dungManSo(cau, doiAnh);
   const dat = ra === mong;
   if (!dat) hong++;
-  console.log(`${dat ? "✅" : "❌"} ${ra ? "MÀN SỐ " : "không   "}${coAnh ? "(có ảnh) " : "         "}← "${cau}"${dat ? "" : `  (mong: ${mong ? "MÀN SỐ" : "không"})`}`);
+  console.log(`${dat ? "✅" : "❌"} ${ra ? "MÀN SỐ " : "không   "}${doiAnh ? "(ảnh mới)" : "         "}← "${cau}"${dat ? "" : `  (mong: ${mong ? "MÀN SỐ" : "không"})`}`);
 }
 
 /**

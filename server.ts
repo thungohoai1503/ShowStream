@@ -3633,6 +3633,20 @@ async function startServer() {
           const knowledge = getTopicKnowledge(finalTopic);
           // Không chọn được ảnh nào → chỉ trả lời, giữ nguyên ảnh đang chiếu
           const answerOnly = !aiTopic && aiImages.length === 0;
+          /**
+           * Lượt này có ĐƯA ẢNH MỚI lên không — chốt chặn của màn số liệu.
+           *
+           * Trước đó chặn bằng answerOnly, tức "có nêu chủ đề là nhường ảnh".
+           * Chặt quá tay: hỏi "tôi muốn xem thông tin chi tiết căn 42" thì AI
+           * vẫn nêu chủ đề "Cosmo Gen 2" dù KHÔNG đổi tấm ảnh nào — chủ đề đó
+           * đang chiếu sẵn rồi — thế là máy trả lời đủ số mà TV đứng im. Bắt
+           * được ngày 9/11/2026, ngay sau khi dựng luật nhường ảnh.
+           *
+           * Chỉ nhường khi ảnh THẬT SỰ đổi: AI chọn đích danh mấy tấm, hoặc
+           * chuyển sang chủ đề khác chủ đề đang chiếu. Cùng một chủ đề thì mấy
+           * tấm ảnh vẫn y nguyên trên màn, che chúng bằng màn số không mất gì.
+           */
+          const doiAnh = aiImages.length > 0 || (!!aiTopic && aiTopic !== ctx);
           const models = modelNamesOf(aiImages);
           // Ảnh trải nhiều mẫu → xen kẽ để không mất 15 giây đầu chỉ thấy một mẫu
           if (models.length > 1) aiImages = interleaveByModel(aiImages);
@@ -3705,16 +3719,16 @@ async function startServer() {
              * mà tiêu đề bản đồ đã ghi sẵn số km. Gửi cả hai thì màn số dựng lên
              * rồi bị bản đồ đè ngay, phí một nhịp nhấp nháy trước mặt khách.
              *
-             * CHỦ ĐỀ CÓ ẢNH thì cũng không gửi: màn số phủ kín khung TV, dựng
-             * lên là che đúng tấm ảnh khách vừa xin xem. answerOnly nghĩa là
-             * lượt này không đưa ảnh nào lên — chỉ lúc đó màn số mới có chỗ.
+             * ĐƯA ẢNH MỚI lên thì không gửi: màn số phủ kín khung TV, dựng
+             * lên là che đúng tấm ảnh khách vừa xin xem. Xem doiAnh — cùng một
+             * chủ đề đang chiếu thì không tính là đổi ảnh.
              *
              * Ngoài hai chỗ chặn đó thì cứ CÂU TRẢ LỜI có số là dựng, không xét
              * câu hỏi nữa (xem CO_CON_SO).
              */
             /** Nhãn in mờ trên đầu màn DATA — xem nhanManSo(). */
             nhanSo: nhanManSo(questionText, finalTopic, smart.linhVuc || linhVucTuCau(questionText)),
-            soLieu: theDuong || !answerOnly ? undefined
+            soLieu: theDuong || doiAnh ? undefined
               : (!smart.outOfScope && CO_CON_SO.test(duong.cau || "")
                 ? locSoLieu(smart.soLieu, duong.cau || "") : undefined),
             /**
