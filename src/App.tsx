@@ -147,11 +147,12 @@ function laPhimCuaUngDung(k: string): boolean {
   return /^[0-9]$/.test(k)
     || k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown"
     || k === " " || k === "p" || k === "P"
-    || k === "Insert" || k === "Home" || k === "End"
+    || k === "Insert" || k === "Home" || k === "End" || k === "Escape"
     // Enter là phím micro — bấm ở màn chiếu cũng phải về được sale
     || k === "Enter"
     // T đưa câu trả lời lên TV
-    || k === "t" || k === "T"
+    || k === "t" || k === "T" || k === "/"
+    || k === "." || k === "Delete" || k === "Backspace" || k === "Decimal"
     // +/- lật tiếp rổ ảnh của hàng đang chiếu
     || k === "+" || k === "=" || k === "-" || k === "_"
     // * bật/tắt mô hình 3D. Trên bàn phím Việt là Shift+8, bàn phím số cũng cho
@@ -1168,6 +1169,7 @@ export default function App() {
       dataTv,
       nhanSo,
       manSoSanh,
+      manSoLo,
       manTrang,
       manLienKet,
       man3D,
@@ -1186,7 +1188,7 @@ export default function App() {
       loiNoi: dg.transcript.slice(-40),
       cacPhanTich: dg.analyses.slice(0, 8),
     });
-  }, [khongLai, bang, slideIdx, chuTv, dataTv, nhanSo, manSoSanh, manTrang, manLienKet, man3D, manBanDo, latestAnalysis, activeTopic, dg.analyzing, dg.transcript, dg.analyses]);
+  }, [khongLai, bang, slideIdx, chuTv, dataTv, nhanSo, manSoSanh, manSoLo, manTrang, manLienKet, man3D, manBanDo, latestAnalysis, activeTopic, dg.analyzing, dg.transcript, dg.analyses]);
 
   /**
    * MÀN CHIẾU nhận và vẽ lại. Mở sau thì xin một lần cho khỏi phải chờ câu kế tiếp.
@@ -1223,6 +1225,9 @@ export default function App() {
         setDataTv(Array.isArray(m.dataTv) && m.dataTv.length ? m.dataTv : null);
         setNhanSo(typeof m.nhanSo === "string" ? m.nhanSo : null);
         setManSoSanh((m.manSoSanh as TheSoSanh) ?? null);
+        // Thiếu dòng này thì màn số liệu hai lô chỉ sống ở màn sale: bảng điều
+        // khiển hiện dải "đang chiếu trên TV" mà TV thì không hề biết có nó.
+        setManSoLo((m.manSoLo as TheSoLieuLo) ?? null);
         setManTrang((m.manTrang as TheTrang) ?? null);
         setManLienKet((m.manLienKet as TheLienKet) ?? null);
         setMan3D(m.man3D ?? null);
@@ -1468,7 +1473,12 @@ export default function App() {
      */
     if (vaiTro === "admin") return;
     const h = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      const laPhimGo = e.key === "Escape" || e.key === "." || e.key === "Delete" || e.key === "Backspace" || e.key === "Decimal";
+      if (laPhimGo) {
+        if (chuTvRef.current) { setChuTv(null); setDataTv(null); setNhanSo(null); showToast("⬅ Đã gỡ số liệu khỏi TV"); return; }
+        if (manSoLoRef.current) { setManSoLo(null); showToast("⬅ Đã gỡ màn số liệu khỏi TV"); return; }
+        if (manBanDoRef.current) { setManBanDo(null); showToast("⬅ Đã gỡ bản đồ khỏi TV"); return; }
+        if (man3DRef.current) { setMan3D(null); setKq3D(null); showToast("⬅ Đã tắt mô hình 3D"); return; }
         /**
          * Gỡ LỚP PHỦ trước đã — bấm Esc lúc đang chiếu cái gì đó là muốn về với
          * ảnh, chứ không phải muốn thoát toàn màn hình.
@@ -1482,7 +1492,7 @@ export default function App() {
         if (manSoSanhRef.current) { setManSoSanh(null); showToast("⬅ Đã gỡ màn so sánh khỏi TV"); return; }
         if (manSoLoRef.current) { setManSoLo(null); showToast("⬅ Đã gỡ màn số liệu khỏi TV"); return; }
         if (manBanDoRef.current) { setManBanDo(null); showToast("⬅ Đã gỡ bản đồ khỏi TV"); return; }
-        if (tvMode) {
+        if (e.key === "Escape" && tvMode) {
           if (document.fullscreenElement) document.exitFullscreen?.();
           else setTvMode(false);
         }
@@ -1561,7 +1571,7 @@ export default function App() {
         }
         return;
       }
-      if (e.key === "t" || e.key === "T") {
+      if (e.key === "t" || e.key === "T" || e.key === "/") {
         e.preventDefault();
         if (chuTvRef.current) { setChuTv(null); setDataTv(null); setNhanSo(null); showToast("⬅ Đã gỡ số liệu khỏi TV"); return; }
         const a = phanTichRef.current;
@@ -1656,7 +1666,26 @@ export default function App() {
         if (!o) { showToast(`Phím ${phim} chưa có ảnh`); return; }
         // Ô thẻ: bấm số cũng mở thẻ, y như bấm chuột
         const theO = theTrongLuoi[bang[o.nhomIdx]?.anh[o.anhIdx] ?? ""];
-        if (theO) { e.preventDefault(); hienThe(theO); return; }
+        if (theO) {
+          e.preventDefault();
+          if (theO.loai === "chu" && chuTvRef.current) {
+            setChuTv(null); setDataTv(null); setNhanSo(null);
+            showToast("⬅ Đã gỡ số liệu khỏi TV");
+            return;
+          }
+          if (theO.loai === "ban-do" && manBanDoRef.current?.ten === theO.ten) {
+            setManBanDo(null);
+            showToast("⬅ Đã gỡ bản đồ khỏi TV");
+            return;
+          }
+          if (theO.loai === "so-lieu-lo" && manSoLoRef.current) {
+            setManSoLo(null);
+            showToast("⬅ Đã gỡ màn số liệu khỏi TV");
+            return;
+          }
+          hienThe(theO);
+          return;
+        }
         const idx = oAnh.findIndex(x => x.phim === phim);
         if (idx < 0 || idx >= len) { showToast(`Phím ${phim} chưa có ảnh`); return; }
         e.preventDefault();
@@ -2536,7 +2565,7 @@ export default function App() {
                   {manLienKet.nhung
                     ? "đang chiếu trên TV — bấm "
                     : "trang không cho chiếu, mở bằng điện thoại — bấm "}
-                  <b>Esc</b> để gỡ xuống
+                  <b>.</b> hoặc <b>Esc</b> để gỡ xuống
                   <div className="bc3-lk-url">{manLienKet.goc}</div>
                 </div>
               </div>
@@ -2547,7 +2576,7 @@ export default function App() {
                 <b>📊 Lô {manSoLo.a.ma} ⇄ lô {manSoLo.b.ma}</b>
                 <div className="bc3-3d-kq">
                   đang chiếu trên TV{manSoLo.chenh ? ` — ${manSoLo.chenh.toLowerCase()}` : ""}
-                  {" "}— bấm <b>Esc</b> để gỡ xuống
+                  {" "}— bấm <b>.</b> hoặc <b>Esc</b> để gỡ xuống
                 </div>
               </div>
             )}
@@ -2557,7 +2586,7 @@ export default function App() {
                 <b>📄 {manTrang.ten}</b>
                 <div className="bc3-3d-kq">
                   đang chiếu trên TV ({manTrang.nguon === "ssot" ? "từ SSOT" : "trong dự án"})
-                  — bấm <b>Esc</b> để gỡ xuống
+                  — bấm <b>.</b> hoặc <b>Esc</b> để gỡ xuống
                 </div>
               </div>
             )}
@@ -2566,7 +2595,7 @@ export default function App() {
               <div className="bc3-3d">
                 <b>🗺 {manBanDo.tuDuAn} → {manBanDo.ten.split(",")[0]}</b>
                 <div className="bc3-3d-kq">
-                  {String(manBanDo.km).replace(".", ",")} km đường bộ — bấm <b>Esc</b> để gỡ xuống
+                  {String(manBanDo.km).replace(".", ",")} km đường bộ — bấm <b>.</b> hoặc <b>Esc</b> để gỡ xuống
                 </div>
               </div>
             )}
@@ -2591,7 +2620,7 @@ export default function App() {
 
             {chuTv && (
               <div className="bc3-dang-tren-tv">
-                📺 Đang hiện số liệu trên TV — bấm <b>T</b> để gỡ xuống
+                📺 Đang hiện số liệu trên TV — bấm <b>/</b> hoặc <b>.</b> để gỡ xuống
               </div>
             )}
 
