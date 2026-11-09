@@ -15,6 +15,20 @@ interface SpeechState {
 
 const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
 
+/**
+ * NỐI LẠI khi đứt — chờ bao lâu giữa hai lần thử.
+ *
+ * Trước đây đứt là thôi: dải đỏ hiện lên bảo sales bấm F5. Mà máy chủ khởi
+ * động lại là chuyện thường (sửa tài liệu, cập nhật máy), và sales thì đang
+ * đứng trước khách — không ai nhớ phải bấm F5, cũng không ai muốn tải lại
+ * trang giữa lúc đang tư vấn.
+ *
+ * Giãn dần rồi chặn ở 5 giây: máy chủ vừa tắt thì thử ngay cho kịp, còn tắt
+ * lâu thì đừng dội hàng trăm lượt mỗi phút lên một cổng không ai nghe.
+ */
+const CHO_NOI_LAI_DAU = 800;
+const CHO_NOI_LAI_TOI_DA = 5000;
+
 export function useDeepgram() {
   const [state, setState] = useState<SpeechState>({
     listening: false,
@@ -29,6 +43,13 @@ export function useDeepgram() {
 
   const recognitionRef = useRef<any>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  /** Hẹn giờ của lần nối lại kế tiếp, và khoảng chờ hiện tại (giãn dần). */
+  const henNoiLaiRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const choNoiLaiRef = useRef(CHO_NOI_LAI_DAU);
+  /** Đóng HẲN (trang đang gỡ) — khác với đứt giữa chừng, đóng hẳn thì thôi nối. */
+  const dongHanRef = useRef(false);
+  /** Chính hàm nối, để onclose gọi lại được mà không tự tham chiếu vòng. */
+  const noiLaiRef = useRef<() => void>(() => {});
   const analyzeTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const lastSpeechRef = useRef(0);
@@ -150,7 +171,7 @@ export function useDeepgram() {
     if (!text.trim()) return;
     if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
       console.warn("[PTT] mất kết nối server — câu không gửi được:", text);
-      setState((s) => ({ ...s, error: "Mất kết nối server — câu vừa nói chưa được phân tích. Tải lại trang (F5)." }));
+      setState((s) => ({ ...s, error: "Mất kết nối server — câu vừa nói chưa được phân tích. Máy đang tự nối lại, hỏi lại sau vài giây." }));
       return;
     }
     const latestNorm = (latest || text).toLowerCase().replace(/\s+/g, " ").trim();
@@ -380,7 +401,12 @@ export function useDeepgram() {
 
   // ── WebSocket connection ──
   const connectWs = useCallback(() => {
-    if (wsRef.current?.readyState === WebSocket.OPEN) return;
+    if (dongHanRef.current) return;
+    clearTimeout(henNoiLaiRef.current);
+    // CONNECTING cũng là đang nối: bỏ qua, không thì mỗi lần hẹn giờ nổ là
+    // thêm một mối nối nữa, và cái cũ chết đi lại hẹn tiếp — càng lúc càng dày.
+    if (wsRef.current?.readyState === WebSocket.OPEN
+        || wsRef.current?.readyState === WebSocket.CONNECTING) return;
     const proto = location.protocol === "https:" ? "wss:" : "ws:";
     const ws = new WebSocket(`${proto}//${location.host}/ws`);
     wsRef.current = ws;
@@ -390,13 +416,22 @@ export function useDeepgram() {
     // REST nên chỉ trả cho người gọi, màn hình không đổi.
     if (import.meta.env.DEV) (window as any).__ws = ws;
     ws.binaryType = "arraybuffer";
-    ws.onopen = () => setState((s) => ({ ...s, connected: true, error: null }));
+    ws.onopen = () => {
+      choNoiLaiRef.current = CHO_NOI_LAI_DAU;   // nối được rồi thì đặt lại nhịp
+      setState((s) => ({ ...s, connected: true, error: null }));
+    };
     ws.onmessage = (e) => {
       if (typeof e.data === "string") {
         try { handleServerMessage(JSON.parse(e.data)); } catch {}
       }
     };
-    ws.onclose = () => setState((s) => ({ ...s, connected: false }));
+    ws.onclose = () => {
+      if (wsRef.current === ws) wsRef.current = null;
+      setState((s) => ({ ...s, connected: false }));
+      if (dongHanRef.current) return;
+      henNoiLaiRef.current = setTimeout(() => noiLaiRef.current(), choNoiLaiRef.current);
+      choNoiLaiRef.current = Math.min(choNoiLaiRef.current * 2, CHO_NOI_LAI_TOI_DA);
+    };
     ws.onerror = () => setState((s) => ({ ...s, error: "WebSocket error" }));
   }, [handleServerMessage]);
 
@@ -652,9 +687,16 @@ export function useDeepgram() {
     setState((s) => ({ ...s, transcript: [], interim: "", analyses: [] }));
   }, []);
 
+  useEffect(() => { noiLaiRef.current = connectWs; }, [connectWs]);
+
   useEffect(() => {
+    // Đặt lại cờ mỗi lần effect chạy: lần dọn trước đã bật nó lên, không hạ
+    // xuống thì từ đó về sau không bao giờ nối lại nữa.
+    dongHanRef.current = false;
     connectWs();
     return () => {
+      dongHanRef.current = true;
+      clearTimeout(henNoiLaiRef.current);
       stopListening();
       wsRef.current?.close();
     };
