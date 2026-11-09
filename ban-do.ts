@@ -175,6 +175,27 @@ function theoThuTu(tu: string[], tuKq: string[]): boolean {
   return !tu.length;
 }
 
+/**
+ * MỌI TÊN của một chỗ, để so với tên khách gọi.
+ *
+ * Khách gọi tên quen, bản đồ ghi tên khai sinh. Hỏi "hầm Thủ Thiêm" thì
+ * Nominatim trả về đúng cái hầm đó nhưng tên chính là "Hầm vượt Sông Sài Gòn"
+ * — luật khớp tên gạt sạch năm kết quả, và máy nói "chưa đo được quãng đường"
+ * cho một nơi nó vừa tìm thấy. Bắt được ngày 9/11/2026 ngay trước mặt khách.
+ *
+ * Tên quen nằm trong namedetails: chỗ đó có alt_name = "Hầm Thủ Thiêm". Nên so
+ * với TẤT CẢ các tên (tên chính, tên tiếng Việt, tên khác, tên cũ, tên tắt)
+ * chứ không chỉ tên chính. Khớp một tên nào cũng được tính.
+ *
+ * Vẫn an toàn: luật khớp tên không đổi, chỉ có nhiều tên hơn để so. Tên tiếng
+ * Trung hay tiếng Anh thì chẳng bao giờ khớp câu tiếng Việt, cho vào vô hại.
+ */
+function moiTen(kq: any): string[] {
+  const ds = [kq.name, String(kq.display_name || "").split(",")[0],
+              ...Object.values(kq.namedetails || {})];
+  return [...new Set(ds.map(x => String(x || "").trim()).filter(Boolean))];
+}
+
 function tenKhop(hoi: string, ketQua: string): boolean {
   const tu = tuDangTin(hoi);
   if (!tu.length) return true;   // hỏi toàn từ chung ("cái chợ") thì không chặn được gì
@@ -479,7 +500,8 @@ async function timDiaDiem(ten: string): Promise<DiaDiem | null> {
     ];
     let hop: any = null;
     for (const ct of cauTra) {
-      const u = `https://nominatim.openstreetmap.org/search?format=json&limit=5&dedupe=1`
+      // namedetails=1: xin về MỌI TÊN của chỗ đó, không chỉ tên chính — xem moiTen()
+      const u = `https://nominatim.openstreetmap.org/search?format=json&namedetails=1&limit=5&dedupe=1`
         + `&viewbox=${VUNG_TPHCM}&bounded=1&q=${encodeURIComponent(ct)}`;
       const r = await fetch(u, { headers: { "User-Agent": DANH_TINH } });
       const d = await r.json();
@@ -493,7 +515,7 @@ async function timDiaDiem(ten: string): Promise<DiaDiem | null> {
        * khi có một cái cách 0,5 km. Khách hỏi thì đang nghĩ tới chỗ gần.
        */
       hop = d
-        .filter((x: any) => tenKhop(ten, String(x.name || String(x.display_name).split(",")[0])))
+        .filter((x: any) => moiTen(x).some(t => tenKhop(ten, t)))
         .sort((a: any, b: any) =>
           xaDuAn(Number(a.lat), Number(a.lon)) - xaDuAn(Number(b.lat), Number(b.lon)))[0] || null;
       if (hop) break;
