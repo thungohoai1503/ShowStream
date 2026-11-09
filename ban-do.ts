@@ -145,27 +145,48 @@ const DUOI_GAN_NHAT = /\s*(gần (nhất|đây nhất)|quanh đây|ở đâu)\s*
 
 function tuDangTin(cau: string): string[] {
   const het = khongDau(cau.replace(DUOI_GAN_NHAT, "")).split(/[^a-z0-9]+/)
-    .filter(t => t.length >= 2 || /[0-9]/.test(t))
-    /**
-     * Bỏ TÊN THÀNH PHỐ ở bất kỳ đâu trong câu.
-     *
-     * Người nói hay thêm cho rõ: "đại học Bách Khoa HCM", "chợ Bến Thành Sài
-     * Gòn". Nhưng bản đồ trả về "Đại học Bách Khoa, Lý Thường Kiệt, Khu phố 4"
-     * — không có chữ HCM nào. Luật khớp tên đòi ĐỦ CHỮ, nên dư một chữ thành
-     * phố là trượt sạch, và máy trả lời "chưa đo được quãng đường".
-     *
-     * Đo được đúng vậy: "đại học bách khoa" ra 8,9 km, thêm chữ "hcm" vào thì
-     * không ra gì.
-     *
-     * Chỉ bỏ ở bước SO TÊN. Câu gửi đi tra vẫn giữ nguyên chữ thành phố, vì nó
-     * giúp Nominatim tìm đúng vùng.
-     */
-    .filter(t => !TEN_THANH_PHO.has(t));
-  let i = 0;
-  while (i < het.length && TU_CHUNG_NOI.test(het[i])) i++;
-  // Toàn chữ chung ("cái chợ", "trường học") thì không còn gì để so — trả rỗng,
-  // bên gọi tự hiểu là hỏi theo loại.
-  return het.slice(i);
+    .filter(t => t.length >= 2 || /[0-9]/.test(t));
+  /** Bỏ chữ loại ở ĐẦU: hết thảy, hoặc đúng một chữ. */
+  const boDauChu = (ds: string[], motChu = false) => {
+    let i = 0;
+    if (motChu) { if (ds.length && TU_CHUNG_NOI.test(ds[0])) i = 1; }
+    else while (i < ds.length && TU_CHUNG_NOI.test(ds[i])) i++;
+    return ds.slice(i);
+  };
+  /**
+   * LẦN MỘT, lọc chặt: bỏ TÊN THÀNH PHỐ ở bất kỳ đâu trong câu, rồi bỏ mọi chữ
+   * loại ở đầu.
+   *
+   * Người nói hay thêm tên thành phố cho rõ: "đại học Bách Khoa HCM". Nhưng bản
+   * đồ trả về "Đại học Bách Khoa, Lý Thường Kiệt, Khu phố 4" — không có chữ HCM
+   * nào. Luật khớp tên đòi ĐỦ CHỮ, nên dư một chữ thành phố là trượt sạch, và
+   * máy trả lời "chưa đo được quãng đường". Đo được đúng vậy: "đại học bách
+   * khoa" ra 8,9 km, thêm chữ "hcm" vào thì không ra gì.
+   *
+   * Chỉ bỏ ở bước SO TÊN. Câu gửi đi tra vẫn giữ nguyên chữ thành phố, vì nó
+   * giúp Nominatim tìm đúng vùng.
+   *
+   * Toàn chữ chung ("cái chợ", "trường học") thì không còn gì để so — trả rỗng,
+   * bên gọi tự hiểu là hỏi theo loại.
+   */
+  const chat = boDauChu(het.filter(t => !TEN_THANH_PHO.has(t)));
+  if (chat.length) return chat;
+  /**
+   * ĐƯỜNG LUI khi lọc sạch quá tay.
+   *
+   * Hai bộ lọc cộng lại nuốt trọn một cái tên có thật: "chợ Bến Thành" thì
+   * "bến" nằm trong danh sách từ chung (vì "bến xe") còn "thành" nằm trong
+   * danh sách tên thành phố — xoá xong chẳng còn chữ nào. Mà "không còn chữ
+   * nào" lại mang nghĩa KHÁCH HỎI THEO LOẠI, nên máy đưa luôn chợ gần nhất:
+   * hỏi chợ Bến Thành, chiếu Chợ Phú Định cách 0,3 km. Bắt được ngày 9/11/2026.
+   *
+   * Lần hai thì nới cả hai tay: giữ chữ thành phố, và chỉ bỏ ĐÚNG MỘT chữ loại
+   * ở đầu. "chợ bến thành" còn lại "bến thành" — đủ để tra ra đúng chỗ.
+   *
+   * Hỏi trống trơn ("chợ", "bệnh viện") vẫn trả rỗng: bỏ một chữ loại của một
+   * câu chỉ có một chữ thì vẫn không còn gì.
+   */
+  return boDauChu(het, true);
 }
 
 /** Các từ của câu hỏi có nằm trong tên, ĐÚNG THỨ TỰ (cho phép chữ chen giữa). */
