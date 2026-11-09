@@ -106,6 +106,17 @@ export const AUTOCORRECT: [RegExp, string][] = [
   [/(cosmo|fusion|opus|signature|cashmere)\s*(?:gen|j|zen|ren|sen|jen|gien|den|xem|xen|chem)\s*(\d)/gi, "$1 gen $2"],
   // Không có tên hãng thì chỉ sửa "sen N", và né trường hợp đang nói về vòi sen
   [/(?<!vòi\s)(?<!sen\s)\bsen\s*(\d)/gi, "gen $1"],
+  /**
+   * "lô" nghe thành "loa" / "lo" / "nô" khi đứng trước SỐ LÔ.
+   *
+   * Micro thật: "so sánh giữa lô 42 và lô 50" ra "so sánh giữa LOA 42 và lô 50"
+   * — một chữ sai là mất luôn thẻ so sánh hai lô, vì luật dò đòi đủ hai số lô.
+   *
+   * Chỉ sửa khi SỐ đứng ngay sau và nhỏ hơn 100: dự án có lô 1-50, còn "loa"
+   * thật thì không ai gọi kèm số như vậy. "loa 5.1" hay "loa 100W" không dính
+   * vì có dấu chấm hoặc chữ W theo sau.
+   */
+  [/\b(?:loa|nô|no)\s+(\d{1,2})(?![\d.,]|\s*(?:w|oát|watt))\b/gi, "lô $1"],
 ];
 
 export function autocorrectSpeech(text: string): string {

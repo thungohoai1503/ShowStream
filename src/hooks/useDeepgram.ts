@@ -286,6 +286,10 @@ export function useDeepgram() {
               the: msg.the?.loai === "ban-do" ? msg.the : undefined,
               theTrang: msg.theTrang?.duong ? msg.theTrang : undefined,
               theLienKet: msg.theLienKet?.duong ? msg.theLienKet : undefined,
+              // Thẻ so sánh số liệu hai lô. Thiếu dòng này thì máy chủ dựng thẻ
+              // xong, gửi đi đàng hoàng, mà giao diện bỏ rơi ngay tại cửa — hỏi
+              // "so sánh lô 42 và lô 50" thì lưới không có hàng nào, TV không có gì.
+              theSoLieuLo: msg.theSoLieuLo?.dong?.length ? msg.theSoLieuLo : undefined,
               linhVuc: msg.linhVuc || undefined,
               at: Date.now(),
             },
