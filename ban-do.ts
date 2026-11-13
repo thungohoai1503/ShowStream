@@ -359,6 +359,20 @@ function timQuanhDay(ten: string): DiaDiem | null {
    * Danh sách đã xếp theo quãng đường bộ nên mục đầu tiên khớp là mục gần nhất.
    */
   const coTronTu = (ten: string, t: string) => khongDau(ten).split(" ").includes(t);
+
+  /**
+   * TOÀN SỐ thì KHÔNG phải tên riêng — để Nominatim tra.
+   *
+   * "quận 1" bỏ chữ chung đi còn mỗi ["1"], mà chữ số 1 là một từ trọn vẹn
+   * trong tên hàng chục tiện ích quanh đây, nên nó khớp ngay cái gần nhất:
+   * khách hỏi "từ quận 1 đến dự án bao xa" mà bản đồ vẽ tuyến tới "Trường Tiểu
+   * học An Lạc 1" cách 3,5 km. Chủ dự án bắt được ngày 13/11/2026.
+   *
+   * Số vẫn giữ khi đi KÈM chữ ("An Lạc 1" khác "An Lạc 2") — chỉ chặn trường
+   * hợp chẳng còn chữ nào để nhận mặt.
+   */
+  if (tuRieng.length && !tuRieng.some(t => /[a-z]/.test(t))) return null;
+
   if (tuRieng.length) {
     const theoTen = trongLoai.find(x => tuRieng.every(t => coTronTu(x.ten, t)));
     if (theoTen) return { ten: `${theoTen.ten} (${theoTen.loai})`, lat: theoTen.lat, lon: theoTen.lon };
