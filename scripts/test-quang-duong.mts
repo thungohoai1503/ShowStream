@@ -41,6 +41,23 @@ const CA: Ca[] = [
     mongDoi: { cau: "Chợ Phú Định cách dự án khoảng 620 m.", so: "620 m" },
   },
   {
+    ten: "Chỉ nói PHÚT, không nói km → ghép quãng đường đo được vào",
+    cau: "Từ Q.1 về dự án chỉ 20 phút chạy xe.",
+    hoi: "ở đây từ quận 1 đến dự án thì bao xa",
+    the: { ten: "Quận 1, Thành phố Hồ Chí Minh, Việt Nam", km: 13.5 },
+    mongDoi: { cau: "Từ Q.1 về dự án chỉ 13,5 km.", so: "13,5 km" },
+  },
+  {
+    // Mệnh đề phút nuốt luôn chữ dẫn "đi bộ", nên câu còn lại đọc hơi trúc trắc
+    // ("là tới 300 m"). Chấp nhận: vẫn đúng và vẫn hiểu được, mà muốn mượt hơn
+    // thì phải viết lại câu của AI — việc đó đắt hơn ích lợi.
+    ten: "Chỉ nói phút, dưới 1 km → ghép bằng mét",
+    cau: "Chợ ngay cạnh, đi bộ 5 phút là tới.",
+    hoi: "chợ gần nhất bao xa",
+    the: { ten: "Chợ Phú Định", km: 0.3 },
+    mongDoi: { cau: "Chợ ngay cạnh là tới 300 m.", so: "300 m" },
+  },
+  {
     ten: "Không đo được → bỏ cả câu có số, nhắc sales",
     cau: "Khách sạn Nikko từ Ny'ah Phú Định khoảng 3,5 km, mất 10 phút.",
     hoi: "tôi mới biết về tới khách sạn nikko",

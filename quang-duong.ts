@@ -117,6 +117,16 @@ export function chotQuangDuong(
     // Đo được: giữ nguyên câu chữ, chỉ thay con số và cắt mệnh đề phút.
     let ra = cau.replace(MENH_DE_PHUT, "").replace(SO_QUANG_DUONG, kmRaChu(the.km));
     ra = ra.replace(/\s+([,.;])/g, "$1").replace(/[,;]\s*$/, "").trim();
+    /**
+     * Câu chỉ nói THỜI GIAN, không nói km → cắt mệnh đề phút xong là câu CỤT.
+     *
+     * Thấy trên máy thật: hỏi "từ quận 1 đến dự án bao xa", máy đáp "Từ Q.1 về
+     * dự án chỉ 20 phút chạy xe", cắt phút đi còn "Từ Q.1 về dự án chỉ." — sales
+     * đọc nguyên câu đó cho khách. Không có con số nào trong câu để thay, nên
+     * phải GHÉP quãng đường đo được vào, chứ xoá rồi bỏ đó là mất luôn phần trả
+     * lời.
+     */
+    if (!coSo && coPhut) ra = ra.replace(/\s*[.!?]+\s*$/, "") + ` ${kmRaChu(the.km)}`;
     if (ra && !/[.!?]$/.test(ra)) ra += ".";
     if (coSo) console.warn(`[Quãng đường] sửa số trong câu → ${kmRaChu(the.km)} (${tenGonNoiDen(the.ten)})`);
     return {
