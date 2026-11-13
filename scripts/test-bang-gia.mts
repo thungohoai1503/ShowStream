@@ -9,7 +9,7 @@
  */
 import fs from "fs";
 import path from "path";
-import { docBangGia, timCapLo, tien, type LoGia } from "../bang-gia.ts";
+import { docBangGia, timCapLo, timLoChiTiet, dongChiTietLo, tien, type LoGia } from "../bang-gia.ts";
 
 const TEP = path.join(import.meta.dirname, "..", "tai-lieu-ban-hang.json");
 let taiLieu: { ten: string; chu: string }[];
@@ -98,6 +98,36 @@ const thieu = timCapLo("so sánh lô 7 với lô 50", bang);
 soKhop("Lô ngoài bảng giá: không dựng thẻ, có báo thiếu",
   !thieu?.the && thieu?.thieu?.includes(7) === true && thieu?.thieu?.includes(50) === false,
   JSON.stringify(thieu));
+
+// ── MÀN SỐ CỦA MỘT LÔ: "hiển thị chi tiết lô 42" ──
+const ct42 = timLoChiTiet("hiển thị chi tiết lô 42", bang);
+soKhop("Câu lệnh gọi màn số bắt đúng lô 42 trong bảng giá",
+  ct42?.ma === 42 && ct42?.lo?.ma === 42, JSON.stringify(ct42?.ma));
+
+const dong42 = ct42?.lo ? dongChiTietLo(ct42.lo) : [];
+soKhop("Màn số một lô có đủ bốn chỉ tiêu, không dòng nào trống",
+  dong42.length === 4 && dong42.every(d => d.giaTri !== "—"),
+  JSON.stringify(dong42));
+soKhop("Giá lô 42 trên màn số lấy đúng bảng giá",
+  dong42.find(d => d.nhan === "Giá chưa nội thất")?.giaTri === tien(bang.find(l => l.ma === 42)!.chuaNT),
+  JSON.stringify(dong42.find(d => d.nhan === "Giá chưa nội thất")));
+
+soKhop("Nói cách khác vẫn gọi được màn số",
+  timLoChiTiet("cho xem thông tin chi tiết căn 50", bang)?.ma === 50 &&
+  timLoChiTiet("số liệu lô 23", bang)?.ma === 23);
+
+soKhop("Lô ngoài bảng giá vẫn nhận, nhưng không có dòng giá",
+  timLoChiTiet("hiển thị chi tiết lô 7", bang)?.ma === 7 &&
+  timLoChiTiet("hiển thị chi tiết lô 7", bang)?.lo === undefined);
+
+soKhop("Câu so sánh hai lô KHÔNG gọi màn số một lô",
+  !timLoChiTiet("so sánh chi tiết lô 42 và lô 50", bang));
+soKhop("Câu không xin chi tiết thì không gọi màn số",
+  !timLoChiTiet("lô 42 giá bao nhiêu", bang));
+soKhop("Xin chi tiết mà không nói lô nào thì không gọi",
+  !timLoChiTiet("cho xem thông tin chi tiết dự án", bang));
+soKhop("“căn 4 phòng ngủ” không bị đọc thành lô 4",
+  !timLoChiTiet("thông tin chi tiết căn 4 phòng ngủ", bang));
 
 console.log(truot ? `\n✗ Trượt ${truot} mục` : "\n✓ Đạt hết");
 process.exit(truot ? 1 : 0);

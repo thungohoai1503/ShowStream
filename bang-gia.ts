@@ -224,3 +224,47 @@ export function timCapLo(cau: string, bang: LoGia[]): CapLo | undefined {
   if (!a || !b) return { thieu: [x, y].filter(n => !bang.some(l => l.ma === n)) };
   return { the: dungThe(a, b) };
 }
+
+/**
+ * XIN MÀN SỐ CỦA MỘT LÔ — "hiển thị chi tiết lô 42".
+ *
+ * Chủ dự án chốt ngày 13/11/2026 một câu lệnh miệng cố định: muốn màn số thì nói
+ * "hiển thị chi tiết lô N". Vì sao cần lệnh riêng — màn số đang phải NHƯỜNG ảnh
+ * (xem doiAnh trong server), nên đúng câu "chi tiết lô 42" lại là câu dễ bị
+ * nhường nhất: AI nghe "lô 42" là nêu chủ đề mẫu nhà, thế là ảnh lên, số không
+ * lên. Câu lệnh này đi trước mọi chốt chặn đó.
+ *
+ * Số thì lấy từ BẢNG GIÁ, không nhờ AI dựng: AI đọc số lô sai (đã thấy nó đổi
+ * "lô 42" thành "lô 24") và vẫn sót số dù lệnh đã dặn điền đủ. Sales gọi màn này
+ * ra là để chỉ cho khách, nên nó phải đủ số và đúng số mọi lần, không phải
+ * thường thường là đúng.
+ */
+const XIN_CHI_TIET = /chi tiết|chi tiêt|đầy đủ|số liệu|thông số|thông tin/i;
+
+export interface LoChiTiet {
+  ma: number;
+  /** Có trong bảng giá không — không có thì tầng trên tra rổ hàng */
+  lo?: LoGia;
+}
+
+/**
+ * Câu này có xin màn số của MỘT lô không.
+ *
+ * Đúng MỘT số lô mới nhận: hai số là câu so sánh, mà so sánh đã có thẻ hai lô
+ * riêng — hai màn cùng lên thì màn nọ đè màn kia trước mặt khách.
+ */
+export function timLoChiTiet(cau: string, bang: LoGia[]): LoChiTiet | undefined {
+  if (!XIN_CHI_TIET.test(cau)) return undefined;
+  const so: number[] = [];
+  for (const m of cau.matchAll(SO_LO)) {
+    const n = Number(m[1]);
+    if (!so.includes(n)) so.push(n);
+  }
+  if (so.length !== 1) return undefined;
+  return { ma: so[0], lo: bang.find(l => l.ma === so[0]) };
+}
+
+/** Các dòng số của một lô, lấy TRỌN từ bảng giá. Ô tài liệu để trống thì bỏ dòng. */
+export function dongChiTietLo(l: LoGia): { nhan: string; giaTri: string }[] {
+  return CHI_TIEU.map(c => ({ nhan: c.nhan, giaTri: c.chu(l) })).filter(d => d.giaTri !== "—");
+}

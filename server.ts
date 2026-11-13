@@ -30,7 +30,7 @@ import { chotQuangDuong, catTheoTu } from "./quang-duong.ts";
 import { ghepCapPhong } from "./so-sanh.ts";
 import { quetTrang, timTrang, type TrangHtml } from "./trang.ts";
 import { rutLienKet, kiemNhung, nanLink, type LienKet } from "./lien-ket.ts";
-import { docBangGia, timCapLo, type LoGia } from "./bang-gia.ts";
+import { docBangGia, timCapLo, timLoChiTiet, dongChiTietLo, type LoGia } from "./bang-gia.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
 
@@ -1718,6 +1718,46 @@ function ghiChuCapLo(cau: string): string | undefined {
   if (!t?.length) return undefined;
   return `Lô ${t.join(" và ")} không có trong bảng giá chi tiết (chỉ ${bangGia.length} lô có) `
     + `— không dựng được thẻ so sánh số liệu`;
+}
+
+/**
+ * MÀN SỐ CỦA MỘT LÔ — "hiển thị chi tiết lô 42".
+ *
+ * Số dựng bằng CODE từ bảng giá, không qua AI, nên câu lệnh này cho ra màn số
+ * MỌI LẦN: không phụ thuộc AI có chịu điền soLieu hay không, và đi trước cả chốt
+ * nhường ảnh. Xem timLoChiTiet() trong bang-gia.ts.
+ *
+ * 41 trong 50 lô không có bảng giá chi tiết (đã bán hoặc giữ chỗ). Những lô đó
+ * vẫn ra màn số, nhưng lấy từ RỔ HÀNG và GHI RÕ THƯỚC ĐO trên từng dòng — hai
+ * bảng đo hai kiểu (lô 50: 57 m² giấy chứng nhận, 42,92 m² bảng giá), nên con số
+ * trần là con số không thuộc về đâu. Không trộn hai nguồn vào một màn.
+ */
+function soLieuChiTietLo(cau: string): SoLieu[] | undefined {
+  const tim = timLoChiTiet(cau, bangGia);
+  if (!tim) return undefined;
+  if (tim.lo) {
+    const dong = dongChiTietLo(tim.lo);
+    if (dong.length) return dong;
+  }
+  const l = LOT_DATA.find(x => x.lot === tim.ma);
+  if (!l) return undefined;
+  // Dấu PHẨY thập phân, như mọi con số khác trên TV: "43.5 m²" đọc như chữ máy.
+  const m2 = (v: number) => String(v).replace(".", ",") + " m²";
+  const dong: SoLieu[] = [{ nhan: "Diện tích đất", giaTri: m2(l.landArea), phu: "giấy chứng nhận" }];
+  if (l.floorArea > 0) dong.push({ nhan: "Diện tích sàn", giaTri: m2(l.floorArea), phu: "giấy phép xây dựng" });
+  return dong;
+}
+
+/**
+ * Gọi chi tiết một lô ngoài bảng giá thì nói ra, đừng để sales tưởng đó là toàn
+ * bộ những gì dự án có về lô đó.
+ */
+function ghiChuChiTietLo(cau: string): string | undefined {
+  const tim = timLoChiTiet(cau, bangGia);
+  if (!tim || tim.lo) return undefined;
+  if (!LOT_DATA.some(l => l.lot === tim.ma)) return undefined;
+  return `Lô ${tim.ma} không có bảng giá chi tiết (chỉ ${bangGia.length} lô có) `
+    + `— màn số chỉ có diện tích theo giấy tờ, không có giá`;
 }
 
 /** Ghép cặp phòng cho màn so sánh nằm ở so-sanh.ts — xem lời dẫn trong file đó. */
@@ -3565,6 +3605,10 @@ async function startServer() {
               theTrang: timTrang(questionText, khoTrang),
               theLienKet: timLienKet(questionText),
               theSoLieuLo: theCapLo(questionText),
+              // Màn số của một lô cũng dựng bằng code từ bảng giá — AI chết thì
+              // nó vẫn lên, y như thẻ bản đồ ngay trên.
+              nhanSo: nhanManSo(questionText, ctx || "", linhVucTuCau(questionText)),
+              soLieu: soLieuChiTietLo(questionText),
               linhVuc: linhVucTuCau(questionText),
               // Hết ngân sách và AI lỗi là hai chuyện khác nhau — sales cần biết
               // đúng cái nào để xử: một cái chờ mai, một cái hỏi lại ngay.
@@ -3728,9 +3772,13 @@ async function startServer() {
              */
             /** Nhãn in mờ trên đầu màn DATA — xem nhanManSo(). */
             nhanSo: nhanManSo(questionText, finalTopic, smart.linhVuc || linhVucTuCau(questionText)),
-            soLieu: theDuong || doiAnh ? undefined
-              : (!smart.outOfScope && CO_CON_SO.test(duong.cau || "")
-                ? locSoLieu(smart.soLieu, duong.cau || "") : undefined),
+            // Sales GỌI ĐÍCH DANH màn số ("hiển thị chi tiết lô 42") thì cho lên,
+            // bất kể có ảnh mới hay có tra ra đường: họ đang định chỉ vào mấy con
+            // số này cho khách xem, mà số thì dựng từ bảng giá nên luôn có.
+            soLieu: soLieuChiTietLo(questionText)
+              ?? (theDuong || doiAnh ? undefined
+                : (!smart.outOfScope && CO_CON_SO.test(duong.cau || "")
+                  ? locSoLieu(smart.soLieu, duong.cau || "") : undefined)),
             /**
              * THẺ BẢN ĐỒ — khách hỏi dự án cách một nơi ngoài dự án bao xa.
              *
@@ -3764,7 +3812,7 @@ async function startServer() {
             theSoLieuLo: theCapLo(questionText),
             // Máy định chiếu ảnh mà không ra được ảnh nào → nói lý do. Còn "chỉ trả
             // lời bằng chữ" là chuyện bình thường (hỏi giá, hỏi diện tích), đừng báo.
-            ghiChu: duong.ghiChu || smart.ghiChu || ghiChuCapLo(questionText) || (smart.showImages && answerOnly ? "Không tìm được ảnh cho câu này" : undefined),
+            ghiChu: duong.ghiChu || smart.ghiChu || ghiChuCapLo(questionText) || ghiChuChiTietLo(questionText) || (smart.showImages && answerOnly ? "Không tìm được ảnh cho câu này" : undefined),
             // Xén lại ngay trước khi gửi, KHÔNG chỉ lúc AI vừa trả lời: đáp án
             // lấy từ bộ nhớ đệm là bản lưu hồi còn cho 25 chữ mỗi dòng.
             goiY: smart.goiY ? xenNhacBai(smart.goiY) : undefined,
