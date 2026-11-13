@@ -2185,6 +2185,8 @@ const NHAN_TOI_DA_KY_TU = 40;
  * hạ cỡ chữ cho giá trị dài và cho xuống dòng — xem .tv-data-so.dai.
  */
 const GIA_TRI_TOI_DA_KY_TU = 40;
+/** Dòng phụ nhỏ hơn giá trị nên chứa được nhiều chữ hơn, nhưng vẫn phải có trần. */
+const PHU_TOI_DA_KY_TU = 44;
 
 /**
  * Lọc số liệu AI gửi về. Bỏ dòng thiếu nhãn hoặc thiếu giá trị, xén độ dài, và
@@ -2289,7 +2291,15 @@ function locSoLieu(raw: any, cauTraLoi: string): SoLieu[] | undefined {
     if (!nhan || !giaTri) continue;
     const so = layConSo(giaTri);
     if (!so.length || !so.every(x => soTrongCau.has(x))) { boVi.push(`${nhan} ${giaTri}`); continue; }
-    const phu = String(r.phu ?? "").trim().slice(0, 28);
+    /**
+     * Dòng PHỤ cũng cắt THEO TỪ, y như nhãn và giá trị.
+     *
+     * Chốt 28 ký tự cắt thẳng giữa chữ: AI để cấu trúc tầng vào dòng phụ,
+     * TV hiện "Trệt + Lửng + 3 Lầu + Sân th" — đúng 28 ký tự, cụt ngang.
+     * Chủ dự án bắt được ngày 13/11/2026, ngay sau lượt sửa chỗ giá trị.
+     * Ba trường của một dòng số liệu thì cả ba phải cắt cùng một kiểu.
+     */
+    const phu = catTheoTu(String(r.phu ?? "").trim(), PHU_TOI_DA_KY_TU);
     dong.push(phu ? { nhan, giaTri, phu } : { nhan, giaTri });
     if (dong.length >= SO_LIEU_TOI_DA) break;
   }

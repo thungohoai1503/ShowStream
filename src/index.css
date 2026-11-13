@@ -1125,6 +1125,14 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   font-weight: 300;
   color: rgba(255, 255, 255, 0.55);
   text-align: center;
+  /* Cho xuống tối đa hai dòng, y như nhãn: dòng phụ có khi là cả một cấu trúc
+     tầng ("Trệt + Lửng + 3 Lầu + Sân thượng") chứ không chỉ mấy chữ ghi chú. */
+  text-wrap: balance;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 /* Ba, bốn dòng thì hạ cỡ số lại cho vừa vùng ảnh. Đếm bằng :has vì số dòng do
    máy quyết, không phải mình đặt trước. */
