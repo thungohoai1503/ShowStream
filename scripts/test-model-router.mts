@@ -23,21 +23,24 @@ const DE: string[] = [
   "chi tiết pháp lý dự án",
   "dự án có bao nhiêu lô",
   "cosmo gen 1 có thang máy không",
+  // Dự án bỏ hẳn phần so sánh (13/11/2026) — mấy câu này nay đi model thường.
+  // Để ở đây để chốt: ai đó đưa lại luật so sánh vào là bài thử kêu ngay.
+  "so sánh cosmo gen 2 với fusion gen 5",
+  "cosmo với fusion khác nhau chỗ nào",
+  "vòi sen gắn trần hay gắn tường",
+  "mẫu nào rộng hơn",
 ];
 
-// Câu cần suy luận, đối chiếu, hoặc bám ngữ cảnh → phải là Opus
+// Câu cần suy luận, tư vấn, hoặc bám ngữ cảnh → phải là Opus.
+//
+// Mấy ca SO SÁNH thuần ("so sánh A với B", "A khác B chỗ nào", "A hay B") đã
+// rời khỏi đây ngày 13/11/2026: dự án bỏ hẳn phần so sánh, nên chúng đi model
+// thường như mọi câu tra cứu.
 const KHO: { hoi: string; coLichSu: boolean }[] = [
-  { hoi: "so sánh cosmo gen 2 với fusion gen 5", coLichSu: false },
-  { hoi: "so sánh bếp cosmo gen 2 với bếp fusion gen 5", coLichSu: false },
   { hoi: "nên chọn cosmo hay fusion", coLichSu: false },
-  { hoi: "cosmo với fusion khác nhau chỗ nào", coLichSu: false },
-  { hoi: "so với fusion thì sao", coLichSu: true },
   { hoi: "mẫu này có mấy phòng ngủ", coLichSu: true },
   { hoi: "còn cái kia thì sao", coLichSu: true },
-  { hoi: "so sánh với phòng tắm thứ 2", coLichSu: true },
   { hoi: "lô 12 mẫu gì, tổng diện tích sàn cosmo bao nhiêu", coLichSu: false },
-  { hoi: "vòi sen gắn trần hay gắn tường", coLichSu: false },
-  { hoi: "mẫu nào rộng hơn", coLichSu: false },
   { hoi: "ưu điểm của fusion gen 5 là gì", coLichSu: false },
   // Bốn ca dưới đây lấy từ log thật, ban đầu bị hạ nhầm xuống Haiku
   { hoi: "mẫu nào rộng nhất dự án", coLichSu: false },

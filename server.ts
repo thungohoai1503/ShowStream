@@ -2524,9 +2524,9 @@ QUY TẮC CHỌN HÌNH ẢNH CHIẾU LÊN TV:
   * Để trống [] nếu muốn chiếu cả topic
   * TỐI ĐA 9 ẢNH (sales bấm phím 1-9 để nhảy tới từng ảnh). Nhiều hơn thì chọn 9 ảnh đẹp/liên quan nhất.
   * Thường 2-6 ảnh là đủ; chỉ dùng tới 9 khi thật sự cần
-  * KHI KHÁCH MUỐN SO SÁNH: lấy ảnh từ NHIỀU topic khác nhau để chiếu cạnh nhau
+  * CHỈ lấy ảnh của MỘT chủ đề — thứ khách vừa hỏi. Đừng gom ảnh nhiều mẫu nhà
+    vào một lượt để chiếu cạnh nhau: dự án đã bỏ hẳn lối so sánh đó.
 - Ví dụ: "lô 12 mẫu gì" → topic = ngoại thất mẫu đó, showImages = true
-- Ví dụ: "so sánh 2 phòng tắm" → images = [ảnh phòng tắm master, ảnh phòng tắm 2]
 - Khách hỏi CẢ TẦNG mà không nói phòng nào ("tầng 3", "tầng 3 có gì") → lấy chủ
   đề TẦNG và để images rỗng, đừng lấy chủ đề một phòng trong tầng. Chủ đề tầng
   gom sẵn ảnh mọi phòng bên dưới; chọn "Tầng 3 - bếp" là khách mất phòng ăn.
@@ -3644,6 +3644,28 @@ async function startServer() {
            * Dọn ở ĐÂY chứ không chặn lúc hiển thị: chủ đề đi kèm gói tin quyết
            * cả hàng trong lưới lẫn băng ảnh, chặn ở màn chiếu thì lưới vẫn mọc.
            */
+          /**
+           * MỘT MẪU NHÀ MỘT LƯỢT — chặn lối chiếu ảnh so sánh.
+           *
+           * Dự án đã bỏ hẳn phần so sánh, lệnh cho AI cũng nói rõ "chỉ lấy ảnh
+           * của MỘT chủ đề". Nhưng hỏi "so sánh bếp Cosmo với bếp Fusion" thì
+           * AI vẫn trả 2 ảnh Cosmo + 2 ảnh Fusion — nó nghe theo ý câu hỏi hơn
+           * nghe lệnh. Đo được ngay sau khi sửa lệnh.
+           *
+           * Nên chặn bằng code: giữ mẫu của tấm ĐẦU TIÊN, bỏ phần còn lại. Tấm
+           * đầu là mẫu AI thấy hợp nhất với câu hỏi, và thường là mẫu khách gọi
+           * tên trước.
+           */
+          if (aiImages.length > 1) {
+            const mauCua = (p: string) => (p.match(/^[^/]*Mẫu nhà [^/]+/) || [""])[0];
+            const dau = mauCua(aiImages[0]);
+            const motMau = aiImages.filter(a => mauCua(a) === dau);
+            if (motMau.length !== aiImages.length) {
+              console.log(`[Ảnh] Bỏ ${aiImages.length - motMau.length} tấm của mẫu khác — một lượt chỉ một mẫu`);
+              aiImages = motMau;
+            }
+          }
+
           if (hoiChiSo(questionText)) { aiTopic = null; aiImages = []; }
 
           /**

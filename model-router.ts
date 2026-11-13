@@ -14,10 +14,15 @@
 // Dấu hiệu câu KHÓ — gặp bất kỳ cái nào là dùng Opus.
 // KHÔNG dùng \b: với chữ tiếng Việt nó không khớp (à, ó, ế... không phải \w).
 
-// So sánh, cân nhắc, tư vấn — cần suy luận chứ không phải tra bảng
-// "hay" ở giữa câu là dạng hỏi A-hay-B ("vòi sen gắn trần hay gắn tường") —
-// vẫn là so sánh dù không có chữ "so sánh"
-const SO_SANH = /so sánh|khác nhau|khác gì|khác chỗ nào|đối chiếu|hơn kém|tốt hơn|đẹp hơn|rộng hơn|rẻ hơn|đắt hơn|nên chọn|nên mua|nên lấy|nên xem|tư vấn|phù hợp|hợp với|khuyên|ưu điểm|nhược điểm|lợi thế|so với|thì sao|ra sao|đánh giá|\shay\s/i;
+/**
+ * CÂN NHẮC, TƯ VẤN — cần suy luận chứ không phải tra bảng.
+ *
+ * Vế SO SÁNH đã gỡ khỏi đây ngày 13/11/2026, theo lệnh chủ dự án bỏ hẳn phần so
+ * sánh: "so sánh A với B", "A khác B chỗ nào", "A hay B" nay đi model thường.
+ * Giữ lại vế TƯ VẤN ("nên chọn", "ưu điểm", "phù hợp với tôi") vì đó là câu
+ * khuyên người mua, không phải câu đối chiếu hai món — và nó vẫn cần suy luận.
+ */
+const TU_VAN_KHO = /nên chọn|nên mua|nên lấy|nên xem|tư vấn|phù hợp|hợp với|khuyên|ưu điểm|nhược điểm|lợi thế|đánh giá|thì sao|ra sao/i;
 
 // Câu dựa vào ngữ cảnh trước đó ("cái này", "mẫu đó", "còn cái kia thì sao") —
 // phải đọc lại lịch sử hội thoại mới hiểu, đúng chỗ Opus hơn hẳn
@@ -30,12 +35,13 @@ const NGU_CANH = /(?:^|\s)(?:cái|mẫu|căn|lô|phòng|tầng|hình|ảnh)\s+(?
 // cả ý bị bác bỏ lẫn ý thay thế, Haiku hay bám nhầm vào từ khóa bị phủ định
 const PHU_DINH = /không phải|chứ không|đâu phải|nhầm rồi|sai rồi|ý tôi là|ý em là/i;
 
-// So sánh ngầm bằng so sánh nhất: "mẫu nào rộng nhất dự án" — phải quét hết
-// mọi mẫu rồi xếp hạng, không phải tra một dòng
+/**
+ * So sánh NHẤT: "mẫu nào rộng nhất dự án" — phải quét hết mọi mẫu rồi xếp hạng.
+ *
+ * Giữ lại dù đã bỏ phần so sánh: đây không phải câu đối chiếu hai món khách nêu
+ * ra, mà là câu tra khắp rổ hàng rồi xếp thứ tự — việc mà model thường làm sai.
+ */
 const NHAT = /(?:^|\s)(?:rộng|lớn|to|nhỏ|hẹp|đẹp|rẻ|đắt|cao|mới|cũ|nhiều|ít)\s*nhất(?=\s|$|[,.?!])/i;
-
-// Các hãng nhà — nhắc từ 2 hãng trở lên là câu so sánh dù không có chữ "so sánh"
-const BRANDS = /cosmo|fusion|opus|signature|cashmere|office/gi;
 
 /**
  * Câu trả lời có phụ thuộc vào những gì vừa nói trước đó không.
@@ -72,13 +78,10 @@ export function needsSmartModel(question: string, coLichSu: boolean): boolean {
   const q = question.trim();
   if (!q) return true;
 
-  if (SO_SANH.test(q) || PHU_DINH.test(q) || NHAT.test(q)) return true;
+  if (TU_VAN_KHO.test(q) || PHU_DINH.test(q) || NHAT.test(q)) return true;
   // Chỉ tính là câu ngữ cảnh khi thật sự CÓ hội thoại trước đó — câu đầu phiên
   // mà có chữ "này" thì cũng chẳng có gì để tham chiếu
   if (coLichSu && NGU_CANH.test(q)) return true;
-
-  const brands = new Set((q.match(BRANDS) || []).map(b => b.toLowerCase()));
-  if (brands.size >= 2) return true;
 
   // Câu dài hoặc nhiều vế ("lô 12 mẫu gì, tổng sàn bao nhiêu") — dễ trả lời sót vế
   const words = q.split(/\s+/).filter(Boolean);
