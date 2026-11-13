@@ -55,6 +55,11 @@ export interface TheBanDo {
   tuDauDen: { tu: [number, number]; den: [number, number] };
   /** Tuyến chạy TỪ nơi kia VỀ dự án — tiêu đề và hai đầu tuyến phải đảo */
   nguoc?: boolean;
+  /**
+   * Thẻ CHỈ VỊ TRÍ dự án: "dự án ở đâu". Không có tuyến đường — km là 0, `diem`
+   * chỉ một điểm, và `ten` là ĐỊA CHỈ chứ không phải tên nơi đến.
+   */
+  chiViTri?: boolean;
 }
 
 /**

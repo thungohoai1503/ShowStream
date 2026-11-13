@@ -98,6 +98,10 @@
   }
   #so .km { font-size: 5vh; font-weight: 300; letter-spacing: -0.01em;
             font-variant-numeric: tabular-nums; }
+  /* Địa chỉ thay chỗ con số km khi thẻ CHỈ VỊ TRÍ. Nhỏ hơn hẳn con số: đây là
+     một dòng chữ dài để khách đọc và gõ vào bản đồ của họ, không phải một con
+     số liếc qua là nhớ. */
+  #so .dia-chi { font-size: 2.6vh; font-weight: 300; letter-spacing: 0.02em; }
   #tieuDe {
     position: absolute; left: 50%; top: 4%; transform: translateX(-50%);
     padding: 1.3vh 2.6vw; border-radius: 999px;
@@ -158,6 +162,16 @@ function doDay(rong) {
 const LOGO_DU_AN = '/thuong-hieu/logo-du-an.png';
 
 /**
+ * Mức phóng cho thẻ CHỈ VỊ TRÍ — "dự án ở đâu".
+ *
+ * Không có tuyến đường thì không có gì để gióng khung theo, phải chọn tay. Mức
+ * 15 cho thấy mấy khu phố quanh dự án cùng hai trục đường lớn: khách nhận ra
+ * mình đang ở đâu trong thành phố. Sát hơn thì chỉ còn mấy con hẻm vô danh,
+ * rộng hơn thì dự án thành một chấm giữa vùng xám.
+ */
+const MUC_CHI_VI_TRI = 14;
+
+/**
  * Đầu nào là DỰ ÁN. Khách hỏi ngược chiều ("từ sân bay về dự án") thì dự án nằm
  * ở cuối tuyến — xem `nguoc` trong ban-do.ts.
  */
@@ -210,7 +224,8 @@ function veRaster(du) {
   const ve = document.getElementById('ve');
 
   const W = khung.clientWidth, H = khung.clientHeight;
-  const z = chonMuc(du.diem, W, H);
+  // Một điểm thì không gióng khung theo cái gì được — xem MUC_CHI_VI_TRI.
+  const z = du.chiViTri ? MUC_CHI_VI_TRI : chonMuc(du.diem, W, H);
   const p = du.diem.map(d => phang(d[0], d[1], z));
   const giua = {
     x: (Math.max(...p.map(q => q.x)) + Math.min(...p.map(q => q.x))) / 2,
@@ -240,7 +255,7 @@ function veRaster(du) {
   }
 
   // ── Tuyến đường ──
-  const d = p.map(sangPx).map((q, i) => `${i ? 'L' : 'M'}${q.x.toFixed(1)},${q.y.toFixed(1)}`).join('');
+  const d = du.chiViTri ? '' : p.map(sangPx).map((q, i) => `${i ? 'L' : 'M'}${q.x.toFixed(1)},${q.y.toFixed(1)}`).join('');
   const dau = haiDau(du);
   const gDuAn = sangPx(phang(dau.duAn[0], dau.duAn[1], z));
   const gKia = sangPx(phang(dau.kia[0], dau.kia[1], z));
@@ -252,8 +267,8 @@ function veRaster(du) {
           stroke-linejoin="round" stroke-linecap="round"/>
     <path d="${d}" fill="none" stroke="var(--tuyen)" stroke-width="${net.tuyen.toFixed(2)}"
           stroke-linejoin="round" stroke-linecap="round"/>
-    <circle cx="${gKia.x}" cy="${gKia.y}" r="${(net.cham / 2).toFixed(2)}" fill="var(--diem-den)"
-            stroke="#fff" stroke-width="${(net.cham / 4).toFixed(2)}"/>
+    ${du.chiViTri ? '' : `<circle cx="${gKia.x}" cy="${gKia.y}" r="${(net.cham / 2).toFixed(2)}" fill="var(--diem-den)"
+            stroke="#fff" stroke-width="${(net.cham / 4).toFixed(2)}"/>`}
     <circle cx="${gDuAn.x}" cy="${gDuAn.y}" r="${(net.logo / 2).toFixed(2)}" fill="#fff"
             stroke="rgba(0,0,0,.25)" stroke-width="1"/>
     <image href="${LOGO_DU_AN}" preserveAspectRatio="xMidYMid meet"
@@ -460,8 +475,12 @@ async function veVector(du) {
   }
 
   const toaDo = du.diem.map(d => [d[1], d[0]]);     // MapLibre đi [lon, lat]
-  bando.getSource('tuyen').setData(
-    { type: 'Feature', geometry: { type: 'LineString', coordinates: toaDo } });
+  // Thẻ chỉ vị trí không có tuyến: xoá nét cũ đi, kẻo tuyến của câu trước còn
+  // nằm trên bản đồ như thể dự án nối với một nơi không ai vừa hỏi.
+  bando.getSource('tuyen').setData({
+    type: 'Feature',
+    geometry: { type: 'LineString', coordinates: du.chiViTri ? [] : toaDo },
+  });
 
   // Đặt lại mỗi lần vẽ chứ không chỉ lúc dựng: khung có thể đã đổi cỡ giữa
   // chừng (TV xoay, cửa sổ kéo rộng), mà độ dày thì tính theo bề rộng khung.
@@ -499,11 +518,21 @@ async function veVector(du) {
   };
   const dau = haiDau(du);
   diemDau = ghimLogo(diemDau, dau.duAn);
-  diemCuoi = cham(diemCuoi, '#ef4444', dau.kia);
+  // Chỉ vị trí thì KHÔNG có đầu kia — gỡ chấm đỏ của câu trước đi.
+  if (du.chiViTri) {
+    if (diemCuoi) { diemCuoi.remove(); diemCuoi = null; }
+  } else {
+    diemCuoi = cham(diemCuoi, '#ef4444', dau.kia);
+  }
+
+  bando.resize();
+  if (du.chiViTri) {
+    bando.jumpTo({ center: [dau.duAn[1], dau.duAn[0]], zoom: MUC_CHI_VI_TRI });
+    return true;
+  }
 
   const bo = toaDo.reduce((b, c) => b.extend(c),
     new maplibregl.LngLatBounds(toaDo[0], toaDo[0]));
-  bando.resize();
   const padDoc = Math.max(70, Math.round(khung.clientHeight * 0.12));
   const padNgang = Math.max(60, Math.round(khung.clientWidth * 0.1));
   bando.fitBounds(bo, {
@@ -532,7 +561,7 @@ async function veMotTuyen(du) {
   document.querySelectorAll('#so,#tieuDe,#nguon,#canhBao').forEach(e => e.remove());
   clearTimeout(henHien); clearTimeout(henBao);
 
-  if (!du || !du.diem || du.diem.length < 2) {
+  if (!du || !du.diem || du.diem.length < (du.chiViTri ? 1 : 2)) {
     bao.hidden = false;
     bao.textContent = 'Chưa có tuyến đường nào';
     document.getElementById('anhNen').innerHTML = '';
@@ -560,9 +589,12 @@ async function veMotTuyen(du) {
 
   // ── Chữ ──
   khung.insertAdjacentHTML('beforeend',
-    `<div id="tieuDe">${du.nguoc ? `${du.ten.split(',')[0]} → ${du.tuDuAn || 'Dự án'}`
-                                 : `${du.tuDuAn || 'Dự án'} → ${du.ten.split(',')[0]}`}</div>` +
-    `<div id="so"><span class="km">${String(du.km).replace('.', ',')} km</span></div>` +
+    (du.chiViTri
+      ? `<div id="tieuDe">Vị trí ${du.tuDuAn || 'dự án'}</div>` +
+        `<div id="so"><span class="dia-chi">${du.ten}</span></div>`
+      : `<div id="tieuDe">${du.nguoc ? `${du.ten.split(',')[0]} → ${du.tuDuAn || 'Dự án'}`
+                                     : `${du.tuDuAn || 'Dự án'} → ${du.ten.split(',')[0]}`}</div>` +
+        `<div id="so"><span class="km">${String(du.km).replace('.', ',')} km</span></div>`) +
     `<div id="nguon">${nguon}</div>`);
 
   /**

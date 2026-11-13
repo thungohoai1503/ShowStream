@@ -1404,7 +1404,9 @@ export default function App() {
       showToast(`⇄ ${the.phong}: ${the.mauA} ⇄ ${the.mauB}`);
     } else if (the.loai === "ban-do") {
       setManBanDo(the);
-      showToast(`🗺 ${the.tuDuAn} → ${the.ten.split(",")[0]} · ${String(the.km).replace(".", ",")} km`);
+      showToast(the.chiViTri
+        ? `📍 Vị trí ${the.tuDuAn} — ${the.ten}`
+        : `🗺 ${the.tuDuAn} → ${the.ten.split(",")[0]} · ${String(the.km).replace(".", ",")} km`);
     } else if (the.soLieu?.length) {
       setChuTv(the.chu);
       setDataTv(the.soLieu);
@@ -2479,6 +2481,16 @@ export default function App() {
                         <span className="bc3-the-nhac">bấm để đưa lên TV</span>
                       </span>
                     );
+                    if (t.loai === "ban-do" && t.chiViTri) return (
+                      /* Thẻ CHỈ VỊ TRÍ: không có km để in, mà địa chỉ mới là thứ
+                         sales cần đọc cho khách. */
+                      <span className="bc3-the">
+                        <span className="bc3-the-icon">📍</span>
+                        <span className="bc3-the-km">Vị trí</span>
+                        <span className="bc3-the-den">{t.ten}</span>
+                        <span className="bc3-the-nhac">bấm để mở bản đồ</span>
+                      </span>
+                    );
                     return t.loai === "ban-do" ? (
                       <span className="bc3-the">
                         <span className="bc3-the-icon">🗺</span>
@@ -2593,9 +2605,14 @@ export default function App() {
 
             {manBanDo && (
               <div className="bc3-3d">
-                <b>🗺 {manBanDo.tuDuAn} → {manBanDo.ten.split(",")[0]}</b>
+                <b>{manBanDo.chiViTri
+                  ? `📍 Vị trí ${manBanDo.tuDuAn}`
+                  : `🗺 ${manBanDo.tuDuAn} → ${manBanDo.ten.split(",")[0]}`}</b>
                 <div className="bc3-3d-kq">
-                  {String(manBanDo.km).replace(".", ",")} km đường bộ — bấm <b>.</b> hoặc <b>Esc</b> để gỡ xuống
+                  {manBanDo.chiViTri
+                    ? manBanDo.ten
+                    : `${String(manBanDo.km).replace(".", ",")} km đường bộ`}
+                  {" — bấm "}<b>.</b> hoặc <b>Esc</b> để gỡ xuống
                 </div>
               </div>
             )}

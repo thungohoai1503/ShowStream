@@ -621,4 +621,45 @@ export async function duongDiTu(tenDen: string, nguoc = false): Promise<DuongDi 
   }
 }
 
+/**
+ * HỎI DỰ ÁN Ở ĐÂU — câu xin xem VỊ TRÍ, không phải xin đo đường.
+ *
+ * Chủ dự án chốt ngày 13/11/2026: hỏi dự án ở đâu thì mở bản đồ lên chỉ luôn,
+ * đừng để sales phải tả bằng miệng.
+ *
+ * Dò bằng luật chữ, như mọi thẻ khác, và tầng trên chỉ gọi tới đây KHI KHÔNG
+ * tra ra nơi chốn nào trong câu — "chỉ đường từ dự án tới chợ Bến Thành" là câu
+ * đo đường, tuyến đường mới là thứ khách cần chứ không phải một cái ghim.
+ */
+const NOI_VE_DU_AN = /d[ựu]\s*án|ny'?ah|nyah|khu n[àa]y|ch[ỗo] n[àa]y|[ởo]\s*đây|b[êe]n em|b[êe]n m[ìi]nh/i;
+const HOI_CHO_NAO = /[ởo]\s*đ[âa]u|ch[ỗo] n[àa]o|n[ằa]m\s*đ[âa]u|v[ịi] tr[íi]|đ[ịi]a ch[ỉi]|to[ạa] l[ạa]c|ch[ỉi]\s*đ[ưu][ờo]ng|b[ảa]n đ[ồo]|map/i;
+/** Hỏi vị trí của MỘT LÔ là việc của mô hình 3D, không phải của bản đồ thành phố. */
+const CO_SO_LO = /(?:l[ôo]|c[ăa]n|unit)\s*(?:s[ốo]\s*)?#?\s*\d{1,2}/i;
+
+export function hoiViTriDuAn(cau: string): boolean {
+  if (CO_SO_LO.test(cau)) return false;
+  return NOI_VE_DU_AN.test(cau) && HOI_CHO_NAO.test(cau);
+}
+
+/**
+ * Thẻ CHỈ VỊ TRÍ: một cái ghim ở dự án, không tuyến đường, không số km.
+ *
+ * Dùng chung hình dạng với thẻ đường đi (cùng `loai: "ban-do"`) chứ không dựng
+ * một loại thẻ mới: màn chiếu, lưới 9 ô, phím tắt và đường đẩy sang TV đã biết
+ * thẻ bản đồ rồi — thêm một loại nữa là thêm bốn chỗ phải sửa và bốn chỗ có thể
+ * quên. `chiViTri` là cờ duy nhất phân biệt.
+ */
+export function theViTriDuAn(diaChi?: string) {
+  const d: [number, number] = [TOA_DO_DU_AN.lat, TOA_DO_DU_AN.lon];
+  return {
+    loai: "ban-do" as const,
+    chiViTri: true,
+    tuDuAn: TEN_DU_AN,
+    ten: diaChi || TEN_DU_AN,
+    km: 0,
+    diem: [d],
+    tuDauDen: { tu: d, den: d },
+  };
+}
+
 export { TEN_DU_AN, TOA_DO_DU_AN, GHIM_TAY, quanhDay };

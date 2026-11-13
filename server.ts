@@ -25,7 +25,7 @@ import { docKienThucChung, TEP_KIEN_THUC } from "./kien-thuc-chung.ts";
 import { docSlogan, sloganCuaChuDe, demChu, SO_CHU_TOI_DA, TEP_SLOGAN } from "./slogan.ts";
 import { layAnhVua, moBoNhoAnh, nauTruoc, DUOI_ANH } from "./image-cache.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
-import { duongDiTu, TEN_DU_AN } from "./ban-do.ts";
+import { duongDiTu, hoiViTriDuAn, theViTriDuAn, TEN_DU_AN } from "./ban-do.ts";
 import { chotQuangDuong, catTheoTu } from "./quang-duong.ts";
 import { ghepCapPhong } from "./so-sanh.ts";
 import { quetTrang, timTrang, type TrangHtml } from "./trang.ts";
@@ -2290,6 +2290,23 @@ function khoaSo(x: string): string {
 }
 
 /**
+ * ĐỊA CHỈ CHÍNH THỨC của dự án, đọc từ kien-thuc-chung.md.
+ *
+ * Không chép tay vào mã: khu đất giáp hai mặt đường và trong kho có tới hai số
+ * nhà (58A Trương Đình Hội và 156 An Dương Vương). Người duyệt đã chốt số nào
+ * là chính thức ngay trong tài liệu đó; chép sang đây là tự tạo bản thứ ba, rồi
+ * sửa tài liệu mà bản đồ vẫn đọc số cũ. Khách hỏi địa chỉ là để gõ vào bản đồ
+ * của họ — sai một lần là khách đi lạc.
+ */
+function diaChiDuAn(): string | undefined {
+  for (const m of knowledgeBase["du-an/kien-thuc-chung"] || []) {
+    const k = m.content.match(/\*\*Địa chỉ chính thức:\s*([^*]+?)\.?\*\*/);
+    if (k) return k[1].trim();
+  }
+  return undefined;
+}
+
+/**
  * Dựng thẻ bản đồ cho màn sale. Trả undefined khi không tra được — tầng trên cứ
  * im lặng bỏ qua, vì câu trả lời bằng chữ của AI vẫn còn đó cho sales dùng.
  */
@@ -2299,7 +2316,9 @@ async function theBanDo(noi: NoiKhachHoi | string | undefined) {
   const d = await duongDiTu(ten, nguoc);
   if (!d) return undefined;
   console.log(`[Bản đồ] "${ten}" → ${d.ten} · ${d.km} km${nguoc ? " (về dự án)" : ""}`);
-  return { loai: "ban-do" as const, tuDuAn: TEN_DU_AN, ...d };
+  // Ghi thẳng cờ chứ không bỏ trống: hai nhánh phải cùng một hình dạng, không
+  // thì nơi dùng phải tự đoán "thiếu nghĩa là false".
+  return { loai: "ban-do" as const, chiViTri: false, tuDuAn: TEN_DU_AN, ...d };
 }
 
 function locSoLieu(raw: any, cauTraLoi: string): SoLieu[] | undefined {
@@ -3600,7 +3619,8 @@ async function startServer() {
              * vì tôi đặt nhánh dự phòng NẰM TRONG nhánh AI. Đúng lúc cần nhất
              * thì nó không chạy.
              */
-            const theKhiLoi = await theBanDo(diaDiemTuCau(questionText));
+            const theKhiLoi = await theBanDo(diaDiemTuCau(questionText))
+              ?? (hoiViTriDuAn(questionText) ? theViTriDuAn(diaChiDuAn()) : undefined);
             ws.send(JSON.stringify({ type: "analysis", engine: "error", topic: ctx || "", summary: "", keywords: [], confidence: 0, knowledge: [], answer: lotFact, answerOnly: true, phase: "final",
               the: theKhiLoi,
               // Dò trang cũng là luật chữ, không dính gì AI — xem chú thích ở gói tin chính
@@ -3615,7 +3635,9 @@ async function startServer() {
               // Hết ngân sách và AI lỗi là hai chuyện khác nhau — sales cần biết
               // đúng cái nào để xử: một cái chờ mai, một cái hỏi lại ngay.
               ghiChu: theKhiLoi
-                ? `AI không trả lời được, nhưng đường đi tra được — bản đồ đã lên TV (${theKhiLoi.km} km)`
+                ? (theKhiLoi.chiViTri
+                  ? "AI không trả lời được, nhưng vị trí dự án thì máy tự biết — bản đồ đã lên TV"
+                  : `AI không trả lời được, nhưng đường đi tra được — bản đồ đã lên TV (${theKhiLoi.km} km)`)
                 : (loiNhac() || "AI không trả lời được — giữ nguyên màn hình, thử hỏi lại") }));
             addToMemory(ws, questionText, ctx || "");
             return;
@@ -3725,9 +3747,17 @@ async function startServer() {
           const tenNoi = /gần (?:nhất|đây)/i.test(questionText)
             ? (noiTuCau?.ten || smart.diaDiemNgoai)
             : (smart.diaDiemNgoai || noiTuCau?.ten);
+          /**
+           * Không tra ra nơi chốn nào mà khách hỏi DỰ ÁN Ở ĐÂU → mở bản đồ chỉ
+           * luôn vị trí, không tuyến đường.
+           *
+           * Đặt SAU lần tra đường chứ không trước: "chỉ đường từ dự án tới chợ
+           * Bến Thành" chạm cả hai luật, mà thứ khách cần là tuyến đường chứ
+           * không phải một cái ghim.
+           */
           const theDuong = await theBanDo(
             tenNoi ? { ten: tenNoi, nguoc: noiTuCau?.nguoc ?? false } : undefined
-          );
+          ) ?? (hoiViTriDuAn(questionText) ? theViTriDuAn(diaChiDuAn()) : undefined);
           const duong = chotQuangDuong(smart.answer, theDuong, questionText);
 
           ws.send(JSON.stringify({
