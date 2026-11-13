@@ -2003,7 +2003,11 @@ export default function App() {
               {dataTv.map((d, i) => (
                 <div className="tv-data-dong" key={`${d.nhan}-${i}`}>
                   <div className="tv-data-nhan">{d.nhan}</div>
-                  <div className="tv-data-so">{d.giaTri}</div>
+                  {/* Giá trị dài (cấu trúc tầng, gói nội thất…) hạ cỡ chữ và cho
+                      xuống dòng. Đếm bằng chữ ở đây chứ không bằng CSS: CSS không đo
+                      được độ dài chữ, mà để nguyên cỡ 7,4cqw thì một giá trị 30 ký
+                      tự chiếm trọn khung và đẩy mấy dòng kia ra ngoài. */}
+                  <div className={`tv-data-so${d.giaTri.length > 14 ? " dai" : ""}`}>{d.giaTri}</div>
                   {d.phu && <div className="tv-data-phu">{d.phu}</div>}
                 </div>
               ))}

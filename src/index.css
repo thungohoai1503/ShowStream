@@ -1105,6 +1105,20 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   text-align: center;
   text-shadow: 0 0.2cqw 1cqw rgba(0, 0, 0, 0.55);
 }
+/* GIÁ TRỊ DÀI — "Trệt + Lửng + 3 Lầu + Sân thượng" chứ không phải "6 tầng".
+   Cỡ số đầy đủ (7,4cqw) thì một giá trị như vậy chiếm trọn khung và đẩy mấy
+   dòng kia ra ngoài; giữ nguyên một dòng thì nó bị cắt cụt giữa chữ — đúng
+   cảnh chủ dự án bắt được. Hạ còn chừng nửa cỡ và cho xuống tối đa HAI dòng:
+   vẫn đọc được từ chỗ khách ngồi, mà không nuốt chỗ của dòng khác. */
+.tv-data-so.dai {
+  font-size: 3.4cqw;
+  line-height: 1.25;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .tv-data-phu {
   margin-top: 0.5cqh;
   font-family: "Inter", system-ui, sans-serif;

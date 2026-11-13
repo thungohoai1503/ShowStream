@@ -2240,7 +2240,17 @@ const SO_LIEU_TOI_DA = 6;
  * bất thường không đẩy con số ra khỏi khung (CSS kẹp cứng ở 2 dòng).
  */
 const NHAN_TOI_DA_KY_TU = 40;
-const GIA_TRI_TOI_DA_KY_TU = 24;
+/**
+ * Giá trị dài hơn con số thuần: "Trệt + Lửng + 3 Lầu + Sân thượng" là 32 ký tự.
+ *
+ * Trần cũ 24 ký tự cắt thẳng giữa chữ, TV hiện "Trệt + Lửng + 3 Lầu + Sâ" — cụt
+ * ngang trước mặt khách mà không một dấu hiệu nào cho biết là còn nữa. Chủ dự án
+ * bắt được ngày 13/11/2026.
+ *
+ * Nay nới lên 40 và cắt THEO TỪ: thà mất trọn một từ còn hơn cụt nửa chữ. Giao diện
+ * hạ cỡ chữ cho giá trị dài và cho xuống dòng — xem .tv-data-so.dai.
+ */
+const GIA_TRI_TOI_DA_KY_TU = 40;
 
 /**
  * Lọc số liệu AI gửi về. Bỏ dòng thiếu nhãn hoặc thiếu giá trị, xén độ dài, và
@@ -2341,7 +2351,7 @@ function locSoLieu(raw: any, cauTraLoi: string): SoLieu[] | undefined {
   for (const r of raw) {
     if (!r || typeof r !== "object") continue;
     const nhan = catTheoTu(String(r.nhan ?? "").trim(), NHAN_TOI_DA_KY_TU);
-    const giaTri = String(r.giaTri ?? "").trim().slice(0, GIA_TRI_TOI_DA_KY_TU);
+    const giaTri = catTheoTu(String(r.giaTri ?? "").trim(), GIA_TRI_TOI_DA_KY_TU);
     if (!nhan || !giaTri) continue;
     const so = layConSo(giaTri);
     if (!so.length || !so.every(x => soTrongCau.has(x))) { boVi.push(`${nhan} ${giaTri}`); continue; }
