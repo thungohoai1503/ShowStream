@@ -2511,7 +2511,9 @@ export default function App() {
             </div>
 
             <div className="bc3-loi-noi">
-              {dg.transcript.slice(-3).map((t, i) => (
+              {/* Khung cao gấp mấy lần trước nên giữ nhiều lượt hơn: ba dòng
+                  là trôi mất trước khi sales kịp liếc xem máy nghe ra chữ gì. */}
+              {dg.transcript.slice(-10).map((t, i) => (
                 <p key={i} className="bc3-loi-dong">{t.text}</p>
               ))}
               {dg.interim && <p className="bc3-loi-dong tam">{dg.interim}</p>}
