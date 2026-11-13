@@ -184,3 +184,76 @@ export function timLoChiTiet(cau: string, bang: LoGia[]): LoChiTiet | undefined 
 export function dongChiTietLo(l: LoGia): { nhan: string; giaTri: string }[] {
   return CHI_TIEU.map(c => ({ nhan: c.nhan, giaTri: c.chu(l) })).filter(d => d.giaTri !== "—");
 }
+
+/**
+ * DÒNG GIÁ dựng bằng CODE cho câu hỏi giá — không nhờ AI điền.
+ *
+ * Vì sao: đo trên máy thật, hỏi "căn Cosmo Gen 2 giá bao nhiêu" thì câu trả lời
+ * nói đúng "từ 8,98 tỷ (lô #42)" mà mấy dòng số liệu AI điền lại chỉ có "Diện
+ * tích sàn 250 m²" — TV hiện diện tích cho một câu hỏi giá. Máy đã ghi log mỗi
+ * lần AI sót số, và nó sót thường xuyên.
+ *
+ * Giá là chỗ sai một lần là mất khách, mà bảng giá thì nằm sẵn trong SSOT và
+ * đếm được — không có lý do gì để AI quyết.
+ *
+ * Ba cảnh, theo đúng thứ tự khách hay hỏi:
+ *   "lô 42 giá bao nhiêu"        → một lô: giá chưa nội thất + giá gói Air
+ *   "Cosmo Gen 2 giá bao nhiêu"  → mọi lô CÒN TRỐNG của mẫu đó, mỗi lô một dòng
+ *   "giá bao nhiêu"              → mọi lô còn trống, mỗi lô một dòng
+ */
+const TOI_DA_DONG_GIA = 6;
+
+/** Tên mẫu nhà trong câu hỏi, so theo chữ thường không dấu. */
+function mauTrongCau(cau: string, bang: LoGia[]): string | undefined {
+  const q = boDau(cau);
+  return [...new Set(bang.map(l => l.mau))]
+    .filter(m => m && q.includes(boDau(m)))
+    .sort((a, b) => b.length - a.length)[0];
+}
+
+const boDau = (s: string) =>
+  s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d");
+
+/** Một lô thì in cả hai mức giá; nhiều lô thì mỗi lô một dòng, giá chưa nội thất. */
+function dongCuaLo(l: LoGia, motMinh: boolean): { nhan: string; giaTri: string; phu?: string }[] {
+  if (motMinh) {
+    const ra = [{ nhan: "Giá chưa nội thất", giaTri: tien(l.chuaNT), phu: `Lô ${l.ma} · ${l.mau}` }];
+    if (l.air != null) ra.push({ nhan: "Giá gói Air", giaTri: tien(l.air), phu: `Lô ${l.ma} · ${l.mau}` });
+    return ra;
+  }
+  return [{
+    nhan: `Lô ${l.ma}`,
+    giaTri: tien(l.chuaNT),
+    // Lô đã bán vẫn in khi khách gọi đích danh, nhưng phải nói rõ — đừng để
+    // sales báo giá một căn không còn bán.
+    phu: l.conTrong ? "chưa nội thất" : "đã bán / giữ chỗ",
+  }];
+}
+
+export function dongGiaTheoCau(cau: string, bang: LoGia[]): { nhan: string; giaTri: string; phu?: string }[] | undefined {
+  if (!bang.length) return undefined;
+
+  // 1. Gọi đích danh số lô
+  const so: number[] = [];
+  for (const m of cau.matchAll(SO_LO)) {
+    const n = Number(m[1]);
+    if (!so.includes(n)) so.push(n);
+  }
+  const theoLo = so.map(n => bang.find(l => l.ma === n)).filter((l): l is LoGia => !!l && l.chuaNT != null);
+  if (theoLo.length === 1) return dongCuaLo(theoLo[0], true);
+  if (theoLo.length > 1) return theoLo.slice(0, TOI_DA_DONG_GIA).flatMap(l => dongCuaLo(l, false));
+
+  // 2. Gọi tên mẫu nhà → mọi lô còn trống của mẫu đó
+  const mau = mauTrongCau(cau, bang);
+  const con = bang.filter(l => l.conTrong && l.chuaNT != null);
+  const theoMau = mau ? con.filter(l => l.mau === mau) : [];
+  if (theoMau.length === 1) return dongCuaLo(theoMau[0], true);
+  if (theoMau.length > 1) return theoMau.slice(0, TOI_DA_DONG_GIA).flatMap(l => dongCuaLo(l, false));
+  // Gọi tên mẫu mà không lô nào còn trống → thôi, để AI trả lời bằng chữ: nói
+  // "hết hàng" bằng câu chữ đúng hơn là dựng một màn số trống.
+  if (mau) return undefined;
+
+  // 3. Hỏi trống không → bảng giá những lô còn trống
+  if (!con.length) return undefined;
+  return con.slice(0, TOI_DA_DONG_GIA).flatMap(l => dongCuaLo(l, false));
+}

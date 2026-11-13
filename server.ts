@@ -29,7 +29,7 @@ import { duongDiTu, hoiViTriDuAn, theViTriDuAn, TEN_DU_AN } from "./ban-do.ts";
 import { chotQuangDuong, catTheoTu } from "./quang-duong.ts";
 import { quetTrang, timTrang, type TrangHtml } from "./trang.ts";
 import { rutLienKet, kiemNhung, nanLink, type LienKet } from "./lien-ket.ts";
-import { docBangGia, timLoChiTiet, dongChiTietLo, type LoGia } from "./bang-gia.ts";
+import { docBangGia, timLoChiTiet, dongChiTietLo, dongGiaTheoCau, type LoGia } from "./bang-gia.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
 
@@ -1726,6 +1726,23 @@ function soLieuChiTietLo(cau: string): SoLieu[] | undefined {
   const dong: SoLieu[] = [{ nhan: "Diện tích đất", giaTri: m2(l.landArea), phu: "giấy chứng nhận" }];
   if (l.floorArea > 0) dong.push({ nhan: "Diện tích sàn", giaTri: m2(l.floorArea), phu: "giấy phép xây dựng" });
   return dong;
+}
+
+/**
+ * MÀN GIÁ dựng bằng CODE — "căn Cosmo Gen 2 giá bao nhiêu".
+ *
+ * Giá là chỗ sai một lần là mất khách, mà AI điền số liệu thì sót thường xuyên:
+ * đo được câu trả lời nói đúng "từ 8,98 tỷ (lô #42)" trong khi mấy dòng nó điền
+ * chỉ có "Diện tích sàn 250 m²" — TV hiện diện tích cho một câu hỏi giá. Bảng
+ * giá nằm sẵn trong SSOT và đếm được, không có lý do để AI quyết.
+ *
+ * Chỉ nhận câu hỏi GIÁ, không nhận mọi câu đo đạc: hỏi diện tích mà in giá lên
+ * TV là trả lời sang chuyện khác.
+ */
+function soLieuGia(cau: string): SoLieu[] | undefined {
+  if (!HOI_GIA.test(cau)) return undefined;
+  const dong = dongGiaTheoCau(cau, bangGia);
+  return dong?.length ? dong : undefined;
 }
 
 /**
@@ -3840,6 +3857,7 @@ async function startServer() {
             // tự đi lọt luật nhường ảnh. Tra ra ĐƯỜNG ĐI thì vẫn nhường, vì bản
             // đồ chiếm màn và tiêu đề của nó đã ghi sẵn số km.
             soLieu: soLieuChiTietLo(questionText)
+              ?? soLieuGia(questionText)
               ?? (theDuong || doiAnh ? undefined
                 : (!smart.outOfScope && CO_CON_SO.test(duong.cau || "")
                   ? locSoLieu(smart.soLieu, duong.cau || "") : undefined)),

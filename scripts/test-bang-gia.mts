@@ -9,7 +9,7 @@
  */
 import fs from "fs";
 import path from "path";
-import { docBangGia, timLoChiTiet, dongChiTietLo, tien, type LoGia } from "../bang-gia.ts";
+import { docBangGia, timLoChiTiet, dongChiTietLo, dongGiaTheoCau, tien, type LoGia } from "../bang-gia.ts";
 
 const TEP = path.join(import.meta.dirname, "..", "tai-lieu-ban-hang.json");
 let taiLieu: { ten: string; chu: string }[];
@@ -81,6 +81,37 @@ soKhop("Xin chi tiết mà không nói lô nào thì không gọi",
   !timLoChiTiet("cho xem thông tin chi tiết dự án", bang));
 soKhop("“căn 4 phòng ngủ” không bị đọc thành lô 4",
   !timLoChiTiet("thông tin chi tiết căn 4 phòng ngủ", bang));
+
+// ── MÀN GIÁ dựng bằng code ──
+const giaLo42 = dongGiaTheoCau("lô 42 giá bao nhiêu", bang);
+soKhop("Gọi đích danh một lô → hai mức giá của lô đó",
+  giaLo42?.length === 2 && giaLo42[0].giaTri === tien(bang.find(l => l.ma === 42)!.chuaNT)
+    && giaLo42[1].nhan === "Giá gói Air",
+  JSON.stringify(giaLo42));
+
+const giaCosmo = dongGiaTheoCau("căn Cosmo Gen 2 giá bao nhiêu", bang);
+const conCosmo = bang.filter(l => l.conTrong && l.mau === "Cosmo Gen 2" && l.chuaNT != null);
+soKhop("Gọi tên mẫu → mỗi lô còn trống một dòng",
+  giaCosmo?.length === conCosmo.length && giaCosmo.every(d => /^Lô \d+$/.test(d.nhan)),
+  JSON.stringify(giaCosmo));
+soKhop("Dòng giá theo mẫu nói rõ là giá chưa nội thất",
+  giaCosmo?.every(d => d.phu === "chưa nội thất") === true);
+
+const giaTrong = dongGiaTheoCau("giá bao nhiêu", bang);
+soKhop("Hỏi trống không → bảng giá các lô còn trống",
+  giaTrong?.length === bang.filter(l => l.conTrong && l.chuaNT != null).length,
+  JSON.stringify(giaTrong?.map(d => d.nhan)));
+
+soKhop("Lô ngoài bảng giá thì không dựng màn giá",
+  dongGiaTheoCau("lô 7 giá bao nhiêu", bang)?.length !== 1
+    || dongGiaTheoCau("lô 7 giá bao nhiêu", bang)![0].nhan !== "Giá chưa nội thất");
+
+soKhop("Mẫu không còn lô trống thì nhường cho câu chữ",
+  dongGiaTheoCau("Office 1 giá bao nhiêu", bang) === undefined,
+  JSON.stringify(dongGiaTheoCau("Office 1 giá bao nhiêu", bang)));
+
+soKhop("Hai lô trong một câu → mỗi lô một dòng",
+  dongGiaTheoCau("lô 42 với lô 50 giá bao nhiêu", bang)?.length === 2);
 
 console.log(truot ? `\n✗ Trượt ${truot} mục` : "\n✓ Đạt hết");
 process.exit(truot ? 1 : 0);
