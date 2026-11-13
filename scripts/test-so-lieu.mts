@@ -8,49 +8,70 @@
  * "căn 42 chi tiết như thế nào" thì máy trả đủ 43,75 m² đất và 250 m² sàn mà TV
  * vẫn đứng im.
  *
- * Chỗ chặn duy nhất còn lại là ẢNH MỚI: lượt nào ĐƯA ẢNH KHÁC lên thì nhường
- * ảnh, vì màn số phủ kín khung và che đúng tấm khách vừa xin xem. Cùng một chủ
- * đề đang chiếu thì KHÔNG tính là đổi ảnh — mấy tấm đó vẫn y nguyên trên màn,
- * che chúng bằng màn số không mất gì. Chặn bằng "có nêu chủ đề" thì chặt quá:
- * hỏi "tôi muốn xem thông tin chi tiết căn 42" là AI vẫn nêu chủ đề đang chiếu,
- * và TV đứng im dù câu trả lời đủ số.
+ * Chỗ chặn còn lại là ẢNH MỚI: lượt nào ĐƯA ẢNH KHÁC lên thì nhường ảnh, vì
+ * màn số phủ kín khung và che đúng tấm khách vừa xin xem. Cùng một chủ đề đang
+ * chiếu thì KHÔNG tính là đổi ảnh — mấy tấm đó vẫn y nguyên trên màn, che chúng
+ * bằng màn số không mất gì. Chặn bằng "có nêu chủ đề" thì chặt quá: hỏi "tôi
+ * muốn xem thông tin chi tiết căn 42" là AI vẫn nêu chủ đề đang chiếu, và TV
+ * đứng im dù câu trả lời đủ số.
  *
- * Bản CHÉP của CO_CON_SO + điều kiện doiAnh trong server.ts — sửa bên kia nhớ
- * sửa cả đây.
+ * NGOẠI LỆ (chủ dự án chốt 13/11/2026): câu ĐO ĐẠC — giá, diện tích, số tầng,
+ * số phòng — thì màn số đi TRƯỚC cả luật nhường ảnh. Khách hỏi "mấy tầng" là
+ * xin một CON SỐ, không phải xin nhìn.
+ *
+ * Bản CHÉP của CO_CON_SO, hoiChiSo và điều kiện doiAnh trong server.ts — sửa
+ * bên kia nhớ sửa cả đây.
  */
 const CO_CON_SO = /\d/;
-const dungManSo = (cauTraLoi: string, doiAnh: boolean) => !doiAnh && CO_CON_SO.test(cauTraLoi);
+const HOI_GIA = /giá|chi phí|bao nhiêu tiền|tổng tiền|đơn giá/i;
+const HOI_DIEN_TICH = /diện tích|mét vuông|m²|\bm2\b|bao lớn|bao rộng|rộng bao nhiêu|dài bao nhiêu|ngang bao nhiêu/i;
+const CHU_DEM = /bao nhiêu|mấy|số lượng|tổng số|gồm mấy|có mấy/i;
+const THU_DEM = /tầng|lầu|phòng|wc|toilet|chỗ đậu|chỗ để xe/i;
+const hoiChiSo = (cau: string) =>
+  HOI_GIA.test(cau) || HOI_DIEN_TICH.test(cau) || (CHU_DEM.test(cau) && THU_DEM.test(cau));
 
-const CA: [string, boolean, boolean][] = [
-  // [câu trả lời, lượt này có đưa ẢNH MỚI lên không, mong dựng màn số]
+const dungManSo = (cauHoi: string, cauTraLoi: string, doiAnh: boolean) =>
+  (!doiAnh || hoiChiSo(cauHoi)) && CO_CON_SO.test(cauTraLoi);
+
+const CA: [string, string, boolean, boolean][] = [
+  // [câu hỏi, câu trả lời, lượt này có đưa ẢNH MỚI lên không, mong dựng màn số]
 
   // CÓ SỐ, không ảnh → dựng
-  ["Lô 42: đất 43,75 m², sàn 250 m², 6 tầng.", false, true],
-  ["Giá 8,981 tỷ chưa nội thất, gói Air 9,277 tỷ.", false, true],
-  ["Phí quản lý 0 đồng, vĩnh viễn.", false, true],
-  ["Mặt tiền rộng 5 m.", false, true],
+  ["lô 42 thế nào", "Lô 42: đất 43,75 m², sàn 250 m², 6 tầng.", false, true],
+  ["giá lô 42", "Giá 8,981 tỷ chưa nội thất, gói Air 9,277 tỷ.", false, true],
+  ["phí quản lý sao", "Phí quản lý 0 đồng, vĩnh viễn.", false, true],
+  ["mặt tiền thế nào", "Mặt tiền rộng 5 m.", false, true],
   // Câu hỏi không hề có chữ "bao nhiêu" — đúng cảnh luật cũ để lọt
-  ["Căn 42 là Cosmo Gen 2, 6 tầng, 4 phòng ngủ.", false, true],
+  ["căn 42 chi tiết như thế nào", "Căn 42 là Cosmo Gen 2, 6 tầng, 4 phòng ngủ.", false, true],
 
-  // CÓ SỐ nhưng lượt này ĐƯA ẢNH MỚI lên → nhường ảnh
-  ["Mẫu Cosmo Gen 2 có 6 tầng, 4 phòng ngủ.", true, false],
-  ["Phòng khách tầng 1, trần cao 3,2 m.", true, false],
+  // Có SỐ nhưng lượt này ĐƯA ẢNH MỚI lên, mà câu hỏi là xin NHÌN → nhường ảnh
+  ["cho xem mẫu Cosmo Gen 2", "Mẫu Cosmo Gen 2 có 6 tầng, 4 phòng ngủ.", true, false],
+  ["phòng khách trông sao", "Phòng khách tầng 1, trần cao 3,2 m.", true, false],
+  ["phòng ngủ master thế nào", "Phòng ngủ master rộng 35 m², có ban công.", true, false],
+
+  // ĐO ĐẠC: có ảnh mới vẫn DỰNG — giá, diện tích, số tầng, số phòng
+  ["căn này giá bao nhiêu", "Cosmo Gen 2 giá 8,981 tỷ chưa nội thất.", true, true],
+  ["diện tích bao nhiêu", "Đất 43,75 m², sàn sử dụng 250 m².", true, true],
+  ["nhà mấy tầng", "Cosmo Gen 2 cao 6 tầng: trệt, lửng, 3 lầu, sân thượng.", true, true],
+  ["có bao nhiêu phòng ngủ", "Cosmo Gen 2 có 4 phòng ngủ.", true, true],
+  ["mặt tiền ngang bao nhiêu", "Mặt tiền rộng 5 m, dài 9 m.", true, true],
+
   // Vẫn chủ đề đang chiếu, không tấm ảnh nào đổi → màn số vẫn lên. Đúng câu
   // làm lộ ra luật cũ chặt quá tay.
-  ["Lô 42 Cosmo Gen 2: 43,75 m² đất, 250 m² sàn, 6 tầng, 4 phòng ngủ.", false, true],
+  ["xem chi tiết căn 42", "Lô 42 Cosmo Gen 2: 43,75 m² đất, 250 m² sàn, 6 tầng, 4 phòng ngủ.", false, true],
 
-  // KHÔNG có số → không có gì để dựng
-  ["Sổ hồng riêng từng căn, chủ đầu tư bàn giao kèm.", false, false],
-  ["Pháp lý đầy đủ, công chứng ngay khi ký.", false, false],
-  ["Chủ đầu tư là Nhã Đạt.", false, false],
+  // KHÔNG có số → không có gì để dựng, dù câu hỏi là câu đo đạc
+  ["pháp lý sao", "Sổ hồng riêng từng căn, chủ đầu tư bàn giao kèm.", false, false],
+  ["giá có thương lượng được không", "Giá đã tốt nhất, anh gặp chủ đầu tư trao đổi thêm.", true, false],
+  ["chủ đầu tư là ai", "Chủ đầu tư là Nhã Đạt.", false, false],
 ];
 
 let hong = 0;
-for (const [cau, doiAnh, mong] of CA) {
-  const ra = dungManSo(cau, doiAnh);
+for (const [hoi, cau, doiAnh, mong] of CA) {
+  const ra = dungManSo(hoi, cau, doiAnh);
   const dat = ra === mong;
   if (!dat) hong++;
-  console.log(`${dat ? "✅" : "❌"} ${ra ? "MÀN SỐ " : "không   "}${doiAnh ? "(ảnh mới)" : "         "}← "${cau}"${dat ? "" : `  (mong: ${mong ? "MÀN SỐ" : "không"})`}`);
+  console.log(`${dat ? "✅" : "❌"} ${ra ? "MÀN SỐ " : "không   "}${doiAnh ? "(ảnh mới)" : "         "}← "${hoi}" → "${cau}"${dat ? "" : `  (mong: ${mong ? "MÀN SỐ" : "không"})`}`);
 }
 
 /**

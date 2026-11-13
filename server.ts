@@ -1981,6 +1981,31 @@ const ANSWER_MAX_WORDS = 20;
 const CO_CON_SO = /\d/;
 
 /**
+ * CÂU HỎI ĐO ĐẠC — giá, diện tích, số tầng, số phòng.
+ *
+ * Chủ dự án chốt ngày 13/11/2026: mấy câu này mà câu trả lời có số thì PHẢI ra
+ * màn số, kể cả khi lượt đó có ảnh mới. Luật nhường ảnh (xem doiAnh) sinh ra
+ * cho câu "cho xem cái bếp" — khách xin NHÌN, màn số phủ lên là che mất. Còn
+ * "căn này mấy tầng" thì khách xin một CON SỐ; ảnh mẫu nhà lên mà con số không
+ * lên là sales phải đọc to cho khách chép, đúng thứ màn số sinh ra để khỏi phải
+ * làm.
+ *
+ * Hỏi ĐO ĐẠC khác hẳn hỏi NHÌN, dù cùng nhắc một thứ:
+ *   "phòng ngủ master thế nào"  → xin nhìn  → ảnh thắng
+ *   "căn này mấy phòng ngủ"     → xin đếm   → màn số thắng
+ * Nên tầng và phòng phải đi KÈM chữ đếm; chỉ nhắc tên phòng thì không tính.
+ */
+const HOI_GIA = /giá|chi phí|bao nhiêu tiền|tổng tiền|đơn giá/i;
+const HOI_DIEN_TICH = /diện tích|mét vuông|m²|\bm2\b|bao lớn|bao rộng|rộng bao nhiêu|dài bao nhiêu|ngang bao nhiêu/i;
+const CHU_DEM = /bao nhiêu|mấy|số lượng|tổng số|gồm mấy|có mấy/i;
+const THU_DEM = /tầng|lầu|phòng|wc|toilet|chỗ đậu|chỗ để xe/i;
+
+function hoiChiSo(cau: string): boolean {
+  return HOI_GIA.test(cau) || HOI_DIEN_TICH.test(cau)
+    || (CHU_DEM.test(cau) && THU_DEM.test(cau));
+}
+
+/**
  * LĨNH VỰC của câu hỏi — dùng làm tên hàng cho thẻ chữ trong lưới 9 ô.
  *
  * Danh sách ĐÓNG. Để máy tự nghĩ ra tên lĩnh vực thì mỗi câu một kiểu ("pháp lý",
@@ -3782,8 +3807,11 @@ async function startServer() {
             // Sales GỌI ĐÍCH DANH màn số ("hiển thị chi tiết lô 42") thì cho lên,
             // bất kể có ảnh mới hay có tra ra đường: họ đang định chỉ vào mấy con
             // số này cho khách xem, mà số thì dựng từ bảng giá nên luôn có.
+            // Câu ĐO ĐẠC (giá, diện tích, số tầng, số phòng) thì màn số đi trước
+            // luật nhường ảnh — xem hoiChiSo(). Tra ra ĐƯỜNG ĐI thì vẫn nhường,
+            // vì bản đồ chiếm màn và tiêu đề của nó đã ghi sẵn số km.
             soLieu: soLieuChiTietLo(questionText)
-              ?? (theDuong || doiAnh ? undefined
+              ?? (theDuong || (doiAnh && !hoiChiSo(questionText)) ? undefined
                 : (!smart.outOfScope && CO_CON_SO.test(duong.cau || "")
                   ? locSoLieu(smart.soLieu, duong.cau || "") : undefined)),
             /**
