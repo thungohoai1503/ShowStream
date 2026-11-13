@@ -3743,6 +3743,21 @@ async function startServer() {
            */
           if (hoiChiSo(questionText)) { aiTopic = null; aiImages = []; }
 
+          /**
+           * HỎI VỊ TRÍ cũng vậy: bản đồ là câu trả lời, ảnh nhà không liên quan.
+           *
+           * Chủ dự án báo ngày 13/11/2026: hỏi "dự án nằm ở đâu vậy" mà lưới
+           * mọc ra hàng "Mặt tiền các phiên bản nhà mẫu". Mặt tiền thì ăn nhập
+           * gì tới chỗ dự án nằm — AI thấy câu nhắc tên dự án là vơ lấy một chủ
+           * đề ảnh cho có.
+           *
+           * Chỉ dọn khi câu hỏi KHÔNG nêu nơi chốn nào khác: "chỉ đường từ dự
+           * án tới chợ Bến Thành" là câu đo đường, không phải câu xin vị trí.
+           */
+          if (hoiViTriDuAn(questionText) && !diaDiemTuCau(questionText)) {
+            aiTopic = null; aiImages = [];
+          }
+
           const finalTopic = aiTopic || ctx || "";
           const knowledge = getTopicKnowledge(finalTopic);
           // Không chọn được ảnh nào → chỉ trả lời, giữ nguyên ảnh đang chiếu
