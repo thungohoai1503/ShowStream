@@ -10,9 +10,9 @@
  * vào một cột mới là sai. Thẻ này lấy TRỌN một nguồn: bảng giá.
  *
  * Chỉ 9 lô có bảng giá chi tiết; 41 lô còn lại đã bán hoặc giữ chỗ tính đến
- * tháng 5/2026 nên tài liệu không ghi giá. Hỏi so sánh một lô ngoài 9 lô đó thì
- * thẻ KHÔNG dựng, và nói ra lý do — thà sales biết là không có số còn hơn nhận
- * một cột trống hoặc một con số lấy từ chỗ khác.
+ * tháng 5/2026 nên tài liệu không ghi giá. Hỏi chi tiết một lô ngoài 9 lô đó
+ * thì màn số lấy diện tích từ rổ hàng và nói rõ là không có giá — thà sales
+ * biết là thiếu số còn hơn nhận một con số lấy từ chỗ khác.
  *
  * Đọc từ CHỮ của tài liệu (rổ taiLieuBanHang) chứ không mở lại tệp: SSOT quét
  * một lần, mọi thứ dùng chung bản chữ đó, và bấm "Quét lại" là bảng này mới theo.
@@ -31,28 +31,6 @@ export interface LoGia {
   /** Giá gói Air, đồng */
   air: number | null;
   conTrong: boolean;
-}
-
-/** Một dòng chỉ tiêu trên màn so sánh — hai con số đã sẵn chữ để in. */
-export interface DongSoLo {
-  nhan: string;
-  a: string;
-  b: string;
-  /** Bên nào nhiều hơn. Chỉ đặt cho chỉ tiêu mà "nhiều hơn" nghĩa là "hơn". */
-  hon?: "a" | "b";
-}
-
-/**
- * Thẻ so sánh số liệu hai lô. Khớp với TheSoLieuLo trong src/types.ts — giao
- * diện khai lại hình dạng này, y như cách thẻ bản đồ đang làm.
- */
-export interface TheSoLieuLo {
-  loai: "so-lieu-lo";
-  a: { ma: number; mau: string; conTrong: boolean };
-  b: { ma: number; mau: string; conTrong: boolean };
-  dong: DongSoLo[];
-  /** "Chênh 2,49 tỷ" — chỉ có khi cả hai lô đều ghi giá chưa nội thất */
-  chenh?: string;
 }
 
 /** Số trong ô bảng: "**57.24 m²**" → 57.24; "-" hay chữ thường → null. */
@@ -156,74 +134,6 @@ const CHI_TIEU: { nhan: string; chu: (l: LoGia) => string; do?: (l: LoGia) => nu
   { nhan: "Giá gói Air", chu: l => tien(l.air) },
 ];
 
-/** Dựng thẻ từ hai lô đã tra được. */
-export function dungThe(a: LoGia, b: LoGia): TheSoLieuLo {
-  const dong: DongSoLo[] = [];
-  for (const c of CHI_TIEU) {
-    const ca = c.chu(a), cb = c.chu(b);
-    // Cả hai bên đều trống thì BỎ hẳn dòng, đừng in hai dấu gạch: dòng "— / —"
-    // không nói lên điều gì mà vẫn ăn một phần năm chiều cao màn.
-    if (ca === "—" && cb === "—") continue;
-    const va = c.do?.(a) ?? null, vb = c.do?.(b) ?? null;
-    dong.push({
-      nhan: c.nhan, a: ca, b: cb,
-      hon: va != null && vb != null && va !== vb ? (va > vb ? "a" : "b") : undefined,
-    });
-  }
-  const ben = (l: LoGia) => ({ ma: l.ma, mau: l.mau, conTrong: l.conTrong });
-  return {
-    loai: "so-lieu-lo",
-    a: ben(a), b: ben(b), dong,
-    chenh: a.chuaNT != null && b.chuaNT != null
-      ? `Chênh ${tien(Math.abs(a.chuaNT - b.chuaNT))}` : undefined,
-  };
-}
-
-/**
- * Chữ nối báo hiệu một câu SO SÁNH.
- *
- * Bắt buộc phải có một chữ trong đây, không chỉ cần hai số lô: "diện tích đất
- * thực từng lô #01 đến #50" nhắc hai số mà chẳng so gì cả. "đến" cố ý KHÔNG nằm
- * trong danh sách.
- */
-const CHU_NOI = /so sánh|đối chiếu|với|và\s|hay\s|hoặc|khác gì|khác nhau|cái nào|lô nào|căn nào|bên nào|chênh|hơn kém|vs\b|⇄/i;
-
-/**
- * Số lô trong câu. Chặn đuôi để khỏi ăn nhầm "căn 4 phòng ngủ", "lô 5 tầng" —
- * mượn đúng luật của nhanManSo() trong server.
- */
-const SO_LO = /(?:lô|căn|ô|unit)\s*(?:số\s*)?#?\s*(\d{1,2})(?!\s*(?:phòng|tầng|lầu|m²|m2|mét|tỷ|triệu|nghìn|người|năm|%))/gi;
-
-export interface CapLo {
-  the?: TheSoLieuLo;
-  /** Số lô có trong câu nhưng KHÔNG có trong bảng giá — để nói cho sales biết */
-  thieu?: number[];
-}
-
-/**
- * Câu hỏi có đem HAI LÔ ra so không — có thì dựng thẻ.
- *
- * Quyết bằng LUẬT CHỮ, không để AI chọn: hai con số lô là thứ đếm được, mà AI
- * đọc số lô thì sai (đã thấy nó đổi "lô 42" thành "lô 24"). Thẻ này toàn là tiền
- * nên lệch một chữ số là mất khách.
- *
- * Trả undefined khi câu không phải so sánh hai lô.
- */
-export function timCapLo(cau: string, bang: LoGia[]): CapLo | undefined {
-  if (!bang.length || !CHU_NOI.test(cau)) return undefined;
-  const so: number[] = [];
-  for (const m of cau.matchAll(SO_LO)) {
-    const n = Number(m[1]);
-    if (!so.includes(n)) so.push(n);
-  }
-  if (so.length < 2) return undefined;
-  // Hai lô ĐẦU TIÊN trong câu. Nhắc ba lô thì vẫn chỉ so hai: màn chia ba cột
-  // thì con số nhỏ tới mức không đọc nổi từ chỗ khách ngồi.
-  const [x, y] = so;
-  const a = bang.find(l => l.ma === x), b = bang.find(l => l.ma === y);
-  if (!a || !b) return { thieu: [x, y].filter(n => !bang.some(l => l.ma === n)) };
-  return { the: dungThe(a, b) };
-}
 
 /**
  * XIN MÀN SỐ CỦA MỘT LÔ — "hiển thị chi tiết lô 42".
@@ -239,6 +149,12 @@ export function timCapLo(cau: string, bang: LoGia[]): CapLo | undefined {
  * ra là để chỉ cho khách, nên nó phải đủ số và đúng số mọi lần, không phải
  * thường thường là đúng.
  */
+/**
+ * Số lô trong câu. Chặn đuôi để khỏi ăn nhầm "căn 4 phòng ngủ", "lô 5 tầng" —
+ * mượn đúng luật của nhanManSo() trong server.
+ */
+const SO_LO = /(?:lô|căn|ô|unit)\s*(?:số\s*)?#?\s*(\d{1,2})(?!\s*(?:phòng|tầng|lầu|m²|m2|mét|tỷ|triệu|nghìn|người|năm|%))/gi;
+
 const XIN_CHI_TIET = /chi tiết|chi tiêt|đầy đủ|số liệu|thông số|thông tin/i;
 
 export interface LoChiTiet {
@@ -250,8 +166,8 @@ export interface LoChiTiet {
 /**
  * Câu này có xin màn số của MỘT lô không.
  *
- * Đúng MỘT số lô mới nhận: hai số là câu so sánh, mà so sánh đã có thẻ hai lô
- * riêng — hai màn cùng lên thì màn nọ đè màn kia trước mặt khách.
+ * Đúng MỘT số lô mới nhận: nhắc hai lô trong một câu thì không biết màn số
+ * phải nói về lô nào, mà đoán sai thì sales đang chỉ tay vào số của lô kia.
  */
 export function timLoChiTiet(cau: string, bang: LoGia[]): LoChiTiet | undefined {
   if (!XIN_CHI_TIET.test(cau)) return undefined;

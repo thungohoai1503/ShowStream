@@ -84,48 +84,6 @@ export interface TheChu {
 }
 
 /**
- * Thẻ SO SÁNH — hai mẫu nhà, CÙNG MỘT PHÒNG, màn hình chia đôi trên dưới.
- *
- * Mỗi thẻ là một phòng. Một phép so sánh chiếm đúng một hàng ba ô, nên ba ô là
- * ba phòng (phòng khách, bếp, phòng ăn…). Ảnh trong ô lưới chính là ảnh trên TV:
- * liếc ô là biết TV đang hiện gì.
- */
-export interface TheSoSanh {
-  loai: "so-sanh";
-  mauA: string;
-  mauB: string;
-  /** Tên phòng, đã viết hoa chữ đầu để in thẳng lên màn */
-  phong: string;
-  anhA: string;
-  anhB: string;
-}
-
-/**
- * Thẻ SO SÁNH SỐ LIỆU HAI LÔ — "lô 42 với lô 50 khác gì nhau".
- *
- * Màn hình chia TRÁI PHẢI, không trên dưới: con số đọc theo cột, mắt chạy dọc
- * một cột là nắm hết một lô rồi liếc ngang là thấy chênh ở đâu. Xếp trên dưới
- * thì hai con số cùng một chỉ tiêu nằm xa nhau, phải nhớ mới so được. (Ảnh thì
- * ngược lại — xem TheSoSanh.)
- *
- * Số đã sẵn thành chữ từ máy chủ: nguồn là bảng giá trong SSOT, và chỗ đổi đồng
- * ra "11,47 tỷ" chỉ nên có MỘT. Xem bang-gia.ts.
- *
- * TỰ LÊN TV ngay, như thẻ bản đồ. Đã cân nhắc bắt sales duyệt vì thẻ toàn là
- * tiền, nhưng số lấy nguyên từ bảng giá của dự án — giá công khai, ai hỏi cũng
- * được trả lời — chứ không phải con số máy tự ghép ra như một câu văn.
- */
-export interface TheSoLieuLo {
-  loai: "so-lieu-lo";
-  a: { ma: number; mau: string; conTrong: boolean };
-  b: { ma: number; mau: string; conTrong: boolean };
-  /** Mỗi dòng một chỉ tiêu, hai con số hai bên. `hon` = bên nhiều hơn, chỉ cho diện tích */
-  dong: { nhan: string; a: string; b: string; hon?: "a" | "b" }[];
-  /** "Chênh 2,49 tỷ" — chỉ có khi cả hai lô đều ghi giá */
-  chenh?: string;
-}
-
-/**
  * Thẻ TRANG — một trang HTML tự dựng, chiếu nguyên trang lên TV.
  *
  * Chỉ nhận trang CỦA MÌNH (trong SSOT hoặc trong dự án), không nhận URL bất kỳ:
@@ -161,7 +119,7 @@ export interface TheLienKet {
   lyDo?: string;
 }
 
-export type TheLuoi = TheBanDo | TheChu | TheSoSanh | TheSoLieuLo | TheTrang | TheLienKet;
+export type TheLuoi = TheBanDo | TheChu | TheTrang | TheLienKet;
 
 export interface Analysis {
   topic: string;
@@ -183,8 +141,6 @@ export interface Analysis {
   phase?: "fast" | "final";
   /** Bộ ảnh trải nhiều mẫu nhà → tên các mẫu đang được so sánh */
   compareOf?: string[];
-  /** Cặp phòng trùng tên ở cả hai mẫu, để dựng màn so sánh chia đôi */
-  capSoSanh?: { phong: string; anhA: string; anhB: string }[];
   /** Không có ảnh nhưng có câu trả lời → đưa CHỮ lên TV thay cho ảnh */
   chuLenTv?: boolean;
   /** Con số đã tách nhãn/giá trị → TV dựng màn DATA thay cho màn chữ */
@@ -193,8 +149,6 @@ export interface Analysis {
   nhanSo?: string;
   /** Thẻ bản đồ đường đi tới một nơi ngoài dự án */
   the?: TheBanDo;
-  /** Thẻ so sánh số liệu hai lô — câu hỏi đem hai số lô ra đối chiếu */
-  theSoLieuLo?: TheSoLieuLo;
   /** Thẻ trang HTML — câu hỏi gọi tên một trang trong kho */
   theTrang?: { ten: string; nguon: "ssot" | "du-an"; duong: string };
   /** Thẻ liên kết — câu hỏi gọi tên một link trong tài liệu bán hàng */

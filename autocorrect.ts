@@ -109,8 +109,8 @@ export const AUTOCORRECT: [RegExp, string][] = [
   /**
    * "lô" nghe thành "loa" / "lo" / "nô" khi đứng trước SỐ LÔ.
    *
-   * Micro thật: "so sánh giữa lô 42 và lô 50" ra "so sánh giữa LOA 42 và lô 50"
-   * — một chữ sai là mất luôn thẻ so sánh hai lô, vì luật dò đòi đủ hai số lô.
+   * Micro thật: "chi tiết lô 42" ra "chi tiết LOA 42" — một chữ sai là mất
+   * luôn màn số, vì luật dò đòi đúng chữ "lô" kèm số.
    *
    * Chỉ sửa khi SỐ đứng ngay sau và nhỏ hơn 100: dự án có lô 1-50, còn "loa"
    * thật thì không ai gọi kèm số như vậy. "loa 5.1" hay "loa 100W" không dính

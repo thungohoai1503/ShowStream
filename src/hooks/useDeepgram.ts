@@ -299,7 +299,6 @@ export function useDeepgram() {
               images: msg.images || undefined,
               phase: msg.phase || undefined,
               compareOf: msg.compareOf || undefined,
-              capSoSanh: Array.isArray(msg.capSoSanh) && msg.capSoSanh.length ? msg.capSoSanh : undefined,
               // Không có ảnh nhưng có câu trả lời → đưa chữ lên TV
               chuLenTv: msg.chuLenTv || undefined,
               soLieu: Array.isArray(msg.soLieu) && msg.soLieu.length ? msg.soLieu : undefined,
@@ -307,10 +306,6 @@ export function useDeepgram() {
               the: msg.the?.loai === "ban-do" ? msg.the : undefined,
               theTrang: msg.theTrang?.duong ? msg.theTrang : undefined,
               theLienKet: msg.theLienKet?.duong ? msg.theLienKet : undefined,
-              // Thẻ so sánh số liệu hai lô. Thiếu dòng này thì máy chủ dựng thẻ
-              // xong, gửi đi đàng hoàng, mà giao diện bỏ rơi ngay tại cửa — hỏi
-              // "so sánh lô 42 và lô 50" thì lưới không có hàng nào, TV không có gì.
-              theSoLieuLo: msg.theSoLieuLo?.dong?.length ? msg.theSoLieuLo : undefined,
               linhVuc: msg.linhVuc || undefined,
               at: Date.now(),
             },

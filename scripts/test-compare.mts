@@ -58,23 +58,8 @@ for (const c of CASES) {
   const dauXenKe = chuoi.slice(0, doDaiXenKe);
   const gomNhom = dauXenKe.some((m, i) => i > 0 && m === dauXenKe[i - 1]);
 
-  /**
-   * CẶP PHÒNG: màn so sánh chia đôi dựng từ trường này, không dựng từ danh sách
-   * ảnh nữa. Thiếu nó thì TV quay về lối trộn ảnh chiếu lần lượt từng tấm —
-   * khách thấy bếp mẫu này rồi phòng ngủ mẫu kia, không so được gì.
-   */
-  const cap: { phong: string; anhA: string; anhB: string }[] =
-    nhan[nhan.length - 1]?.capSoSanh || [];
-
   const loi: string[] = [];
   if (!anh.length) loi.push("không có ảnh nào");
-  if (!cap.length) loi.push("không có cặp phòng (capSoSanh rỗng)");
-  else {
-    if (cap.some(x => !x.anhA || !x.anhB)) loi.push("có cặp thiếu một nửa ảnh");
-    if (cap.some(x => x.anhA === x.anhB)) loi.push("hai nửa của một cặp trùng ảnh");
-    if (cap.some(x => mauCuaAnh(x.anhA) === mauCuaAnh(x.anhB)))
-      loi.push("hai nửa cùng một mẫu nhà");
-  }
   if (thieu.length) loi.push(`thiếu mẫu: ${thieu.join(", ")}`);
   if (gomNhom) loi.push("ảnh gom theo mẫu, chưa xen kẽ");
 
@@ -82,8 +67,7 @@ for (const c of CASES) {
     hong++;
     console.log(`❌ "${c.hoi}"\n   ${loi.join(" | ")}\n   thứ tự: ${chuoi.join(" → ") || "(rỗng)"}`);
   } else {
-    console.log(`✅ "${c.hoi}"\n   thứ tự: ${chuoi.join(" → ")}`
-      + `\n   cặp phòng: ${cap.map(x => x.phong).join(", ")}`);
+    console.log(`✅ "${c.hoi}"\n   thứ tự: ${chuoi.join(" → ")}`);
   }
   await new Promise(r => setTimeout(r, 2800)); // né bộ chặn spam gọi API
 }

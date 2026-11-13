@@ -1,5 +1,5 @@
 /**
- * Thử bảng giá và thẻ so sánh số liệu hai lô: npm run test:bang-gia
+ * Thử bảng giá và màn số chi tiết một lô: npm run test:bang-gia
  *
  * Đọc TÀI LIỆU THẬT trong SSOT, không dựng chữ giả: cái cần kiểm chính là bảng
  * markdown do người soạn có đọc ra số đúng hay không. Tệp lưu
@@ -9,7 +9,7 @@
  */
 import fs from "fs";
 import path from "path";
-import { docBangGia, timCapLo, timLoChiTiet, dongChiTietLo, tien, type LoGia } from "../bang-gia.ts";
+import { docBangGia, timLoChiTiet, dongChiTietLo, tien, type LoGia } from "../bang-gia.ts";
 
 const TEP = path.join(import.meta.dirname, "..", "tai-lieu-ban-hang.json");
 let taiLieu: { ten: string; chu: string }[];
@@ -51,53 +51,6 @@ soKhop("Lô 25 không có sàn (ô để gạch → null)", lo(25)?.san === null
 soKhop("11470000000 → 11,47 tỷ", tien(11_470_000_000) === "11,47 tỷ", tien(11_470_000_000));
 soKhop("9710000000 → 9,71 tỷ", tien(9_710_000_000) === "9,71 tỷ", tien(9_710_000_000));
 soKhop("null → dấu gạch", tien(null) === "—");
-
-// ── Bắt câu so sánh ──
-const the42_50 = timCapLo("lô 42 với lô 50 khác gì nhau", bang)?.the;
-soKhop("“lô 42 với lô 50 khác gì nhau” ra thẻ", !!the42_50);
-soKhop("Thẻ xếp lô 42 bên A, lô 50 bên B",
-  the42_50?.a.ma === 42 && the42_50?.b.ma === 50);
-soKhop("Thẻ có 4 dòng chỉ tiêu", the42_50?.dong.length === 4,
-  `ra ${the42_50?.dong.length}: ${the42_50?.dong.map(d => d.nhan).join(", ")}`);
-soKhop("Lô 42 đất rộng hơn → tô bên A",
-  the42_50?.dong[0].hon === "a", `ra ${the42_50?.dong[0].hon}`);
-soKhop("Sàn bằng nhau → KHÔNG tô bên nào",
-  the42_50?.dong[1].hon === undefined, `ra ${the42_50?.dong[1].hon}`);
-// Giá: không tô bên nào, dù chênh gần 2,5 tỷ. Rẻ hơn hay đắt hơn là tốt còn tuỳ
-// khách đang cần gì — máy không phán hộ.
-soKhop("Giá không tô bên nào",
-  the42_50?.dong[2].hon === undefined && the42_50?.dong[3].hon === undefined);
-soKhop("Chênh giá 2,489 tỷ", the42_50?.chenh === "Chênh 2,49 tỷ", `ra "${the42_50?.chenh}"`);
-
-soKhop("“so sánh căn 3 và căn 24” ra thẻ", !!timCapLo("so sánh căn 3 và căn 24", bang)?.the);
-soKhop("“#23 với #24 cái nào rẻ hơn” ra thẻ — viết dạng #",
-  !!timCapLo("lô #23 với lô #24 cái nào rẻ hơn", bang)?.the);
-
-// Lô 23 không có giá Air, lô 24 có → dòng vẫn còn, một bên dấu gạch
-const the23_24 = timCapLo("so sánh lô 23 và lô 24", bang)?.the;
-soKhop("Một bên thiếu giá Air thì dòng vẫn còn, bên kia ghi gạch",
-  the23_24?.dong.some(d => d.nhan === "Giá gói Air" && d.a === "—" && d.b !== "—"),
-  JSON.stringify(the23_24?.dong.find(d => d.nhan === "Giá gói Air")));
-
-// Lô 25, 26 đều không có sàn → BỎ hẳn dòng, không in hai dấu gạch
-const the25_26 = timCapLo("lô 25 với lô 26", bang)?.the;
-soKhop("Cả hai bên trống thì bỏ hẳn dòng đó",
-  !the25_26?.dong.some(d => d.nhan === "Sàn sử dụng"),
-  `ra ${the25_26?.dong.map(d => d.nhan).join(", ")}`);
-
-// ── Những câu KHÔNG được dựng thẻ ──
-soKhop("Hỏi một lô thì không dựng thẻ", !timCapLo("lô 50 giá bao nhiêu", bang));
-soKhop("“từ lô 1 đến lô 50” không phải so sánh",
-  !timCapLo("diện tích đất thực từng lô 1 đến lô 50", bang));
-soKhop("“căn 4 phòng ngủ và căn 3 phòng ngủ” không ăn nhầm số phòng",
-  !timCapLo("căn 4 phòng ngủ và căn 3 phòng ngủ khác gì nhau", bang));
-
-// Lô ngoài 9 lô có bảng giá: KHÔNG dựng thẻ, nhưng nói ra là thiếu lô nào —
-// sales đang đứng trước khách cần biết vì sao không có thẻ.
-const thieu = timCapLo("so sánh lô 7 với lô 50", bang);
-soKhop("Lô ngoài bảng giá: không dựng thẻ, có báo thiếu",
-  !thieu?.the && thieu?.thieu?.includes(7) === true && thieu?.thieu?.includes(50) === false,
-  JSON.stringify(thieu));
 
 // ── MÀN SỐ CỦA MỘT LÔ: "hiển thị chi tiết lô 42" ──
 const ct42 = timLoChiTiet("hiển thị chi tiết lô 42", bang);
