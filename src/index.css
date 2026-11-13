@@ -1154,7 +1154,7 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 .bc3-ten { margin: 0; font-size: 1.5cqw; line-height: 1.25; }
 .bc3-sosanh { margin: 0; opacity: 0.75; font-size: 0.9cqw; }
 /* Câu trả lời của máy, chỉ hiện ở màn sale — khách không thấy.
-   1 → 1.2cqw theo yêu cầu. Vẫn nhỏ hơn nhắc bài (2.52cqw) và đó là chủ ý: sales
+   1 → 1.2cqw theo yêu cầu. Vẫn nhỏ hơn nhắc bài (2.1cqw) và đó là chủ ý: sales
    ĐỌC câu trả lời để nắm số liệu, nhưng thứ sales NÓI ra là phần nhắc bài. */
 .bc3-tra-loi {
   margin: 0;
@@ -1199,12 +1199,13 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 }
 /* Chữ nhắc bài to hơn hẳn chỗ khác: sales liếc chứ không đọc, và liếc từ khoảng
    cách đứng nói chuyện với khách chứ không phải ngồi sát màn hình. */
-/* 1.12 → 1.68 → 2.52cqw: hai lượt gấp rưỡi, tổng cộng to gấp 2,25 lần bản đầu.
-   Sales liếc từ khoảng cách đứng nói chuyện với khách chứ không ngồi sát màn,
-   nên chữ nhắc bài là chỗ đáng to nhất màn này. */
+/* 1.12 → 1.68 → 2.52 → 2.1cqw. Hai lượt gấp rưỡi đầu là để sales liếc được từ
+   khoảng cách đứng nói chuyện với khách chứ không ngồi sát màn — chữ nhắc bài
+   vẫn là chỗ đáng to nhất màn này. Lượt cuối hạ một nấc (−17%) sau khi chủ dự
+   án nhìn bản thật trên máy. */
 .bc3-nhac-dong {
   margin: 0 0 0.85cqw;
-  font-size: 2.52cqw;
+  font-size: 2.1cqw;
   line-height: 1.4;
   /* CHỐT CỨNG 3 dòng cho MỖI Ý.
      Máy được phép trả tối đa 3 ý, nên trần là 9 dòng — khung chứa 11–12 dòng ở
