@@ -3666,7 +3666,20 @@ async function startServer() {
             }
           }
 
-          if (hoiChiSo(questionText)) { aiTopic = null; aiImages = []; }
+          /**
+           * Câu ĐO ĐẠC: bỏ ẢNH, nhưng GIỮ tên chủ đề để ghi nhãn.
+           *
+           * Lượt trước tôi bỏ cả hai, và sai ở chỗ bỏ tên: hỏi "mẫu nhà Fusion
+           * Gen 5 có mấy tầng" trong lúc TV đang chiếu bếp Cosmo thì tiêu đề
+           * trên màn sale vẫn ghi "Cosmo Gen 2 - Tầng 3 - bếp" trong khi câu
+           * trả lời nói về Fusion — chủ dự án bắt được ngày 13/11/2026.
+           *
+           * Tên chủ đề và bộ ảnh là hai việc khác nhau: tên để NÓI câu trả lời
+           * này thuộc về đâu, ảnh để CHIẾU. Giữ tên, bỏ ảnh, rồi ép answerOnly
+           * bên dưới để giao diện không đổi băng ảnh theo tên đó.
+           */
+          const chiTraSo = hoiChiSo(questionText);
+          if (chiTraSo) aiImages = [];
 
           /**
            * HỎI VỊ TRÍ cũng vậy: bản đồ là câu trả lời, ảnh nhà không liên quan.
@@ -3685,8 +3698,10 @@ async function startServer() {
 
           const finalTopic = aiTopic || ctx || "";
           const knowledge = getTopicKnowledge(finalTopic);
-          // Không chọn được ảnh nào → chỉ trả lời, giữ nguyên ảnh đang chiếu
-          const answerOnly = !aiTopic && aiImages.length === 0;
+          // Không chọn được ảnh nào → chỉ trả lời, giữ nguyên ảnh đang chiếu.
+          // Câu đo đạc thì ÉP về chỉ-trả-lời dù có tên chủ đề: tên đó để ghi
+          // nhãn, không phải lệnh đổi băng ảnh.
+          const answerOnly = chiTraSo || (!aiTopic && aiImages.length === 0);
           /**
            * Lượt này có ĐƯA ẢNH MỚI lên không — chốt chặn của màn số liệu.
            *
@@ -3700,7 +3715,7 @@ async function startServer() {
            * chuyển sang chủ đề khác chủ đề đang chiếu. Cùng một chủ đề thì mấy
            * tấm ảnh vẫn y nguyên trên màn, che chúng bằng màn số không mất gì.
            */
-          const doiAnh = aiImages.length > 0 || (!!aiTopic && aiTopic !== ctx);
+          const doiAnh = !chiTraSo && (aiImages.length > 0 || (!!aiTopic && aiTopic !== ctx));
 
           /**
            * Tra đường TRƯỚC khi dựng gói tin.

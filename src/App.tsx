@@ -2408,7 +2408,19 @@ export default function App() {
 
           {/* ── Cột giữa: tên chủ đề + nhắc bài ── */}
           <section className="bc3-giua">
-            <h2 className="bc3-ten">{currentTopicName || "Chưa có chủ đề"}</h2>
+            {/**
+              * Tiêu đề cột này nói về CÂU TRẢ LỜI, không phải về mấy tấm ảnh.
+              *
+              * Trước đây nó lấy chủ đề của ảnh đang chiếu. Từ khi câu đo đạc
+              * thôi đổi ảnh, hai thứ tách nhau: hỏi "Fusion Gen 5 mấy tầng"
+              * trong lúc TV chiếu bếp Cosmo thì tiêu đề ghi "Cosmo Gen 2 -
+              * Tầng 3 - bếp" còn câu trả lời nói về Fusion. Chủ dự án bắt được
+              * ngày 13/11/2026.
+              *
+              * Ảnh vẫn có nhãn riêng: mỗi hàng trong lưới mang tên chủ đề của
+              * nó, nên không mất thông tin nào.
+              */}
+            <h2 className="bc3-ten">{latestAnalysis?.topic || currentTopicName || "Chưa có chủ đề"}</h2>
             {latestAnalysis?.outOfScope && (
               <div className="bc3-ngoai-pham-vi">Câu này nằm ngoài phạm vi tư vấn dự án.</div>
             )}
