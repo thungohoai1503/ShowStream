@@ -13,7 +13,6 @@
     "build": "tsx scripts/chep-maplibre.mts && vite build && esbuild server.ts --bundle --platform=node --format=esm --packages=external --sourcemap --outfile=dist/server.mjs",
     "start": "tsx server.ts",
     "check:regex": "node scripts/check-vn-regex.mjs",
-    "test:compare": "tsx scripts/test-compare.mts",
     "test:junk": "tsx scripts/test-junk-filter.mts",
     "test:router": "tsx scripts/test-model-router.mts",
     "test:cache": "tsx scripts/test-cache-rule.mts",

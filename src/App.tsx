@@ -2409,10 +2409,6 @@ export default function App() {
           {/* ── Cột giữa: tên chủ đề + nhắc bài ── */}
           <section className="bc3-giua">
             <h2 className="bc3-ten">{currentTopicName || "Chưa có chủ đề"}</h2>
-            {latestAnalysis?.compareOf && (
-              <p className="bc3-sosanh">So sánh: {latestAnalysis.compareOf.join("  ↔  ")}</p>
-            )}
-
             {latestAnalysis?.outOfScope && (
               <div className="bc3-ngoai-pham-vi">Câu này nằm ngoài phạm vi tư vấn dự án.</div>
             )}
@@ -2609,12 +2605,8 @@ export default function App() {
                 className={`analysis-card ${activeTopic && a.topic === activeTopic.name ? "active" : ""}`}
               >
                 <div className="analysis-header">
-                  {/* So sánh nhiều mẫu → nêu tên cả hai, đừng hiện trơ trọi một mẫu
-                      khiến người xem tưởng máy hiểu sai câu hỏi */}
-                  <span className="analysis-topic">
-                    {a.compareOf ? a.compareOf.join(" ↔ ") : a.topic}
-                  </span>
-                  <span className="analysis-engine">{a.compareOf ? "SO SÁNH" : a.engine}</span>
+                  <span className="analysis-topic">{a.topic}</span>
+                  <span className="analysis-engine">{a.engine}</span>
                 </div>
                 <div className="analysis-conf-bar">
                   <div className="analysis-conf-fill" style={{ width: `${Math.round(a.confidence * 100)}%` }} />
@@ -2638,9 +2630,6 @@ export default function App() {
               <div className="topic-header">
                 <div>
                   <h2>{currentTopicName}</h2>
-                  {latestAnalysis?.compareOf && (
-                    <p className="topic-compare">So sánh: {latestAnalysis.compareOf.join("  ↔  ")}</p>
-                  )}
                   {currentTopicInfo?.description && <p className="topic-desc">{currentTopicInfo.description}</p>}
                   {currentTopicInfo?.hasKnowledge && (
                     <div className="topic-knowledge-badge">

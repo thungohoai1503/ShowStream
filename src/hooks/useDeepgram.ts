@@ -298,7 +298,6 @@ export function useDeepgram() {
               // Ảnh Claude tự chọn + giai đoạn (fast = heuristic tạm, final = Claude chốt)
               images: msg.images || undefined,
               phase: msg.phase || undefined,
-              compareOf: msg.compareOf || undefined,
               // Không có ảnh nhưng có câu trả lời → đưa chữ lên TV
               chuLenTv: msg.chuLenTv || undefined,
               soLieu: Array.isArray(msg.soLieu) && msg.soLieu.length ? msg.soLieu : undefined,

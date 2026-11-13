@@ -139,8 +139,6 @@ export interface Analysis {
   images?: string[];
   /** "fast" = kết quả heuristic hiện tạm, "final" = Claude đã chốt */
   phase?: "fast" | "final";
-  /** Bộ ảnh trải nhiều mẫu nhà → tên các mẫu đang được so sánh */
-  compareOf?: string[];
   /** Không có ảnh nhưng có câu trả lời → đưa CHỮ lên TV thay cho ảnh */
   chuLenTv?: boolean;
   /** Con số đã tách nhãn/giá trị → TV dựng màn DATA thay cho màn chữ */

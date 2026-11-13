@@ -79,7 +79,6 @@ html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#09
 .topic-header h2 { margin:0; font-size:1.05rem; font-weight:600; }
 .topic-desc { font-size:0.75rem; opacity:0.45; margin:0.2rem 0 0; line-height:1.5; }
 /* Nhãn "So sánh: A ↔ B" — nổi hơn mô tả để thấy ngay máy hiểu đúng câu hỏi */
-.topic-compare { font-size:0.78rem; color:#2563eb; font-weight:600; margin:0.2rem 0 0; }
 .topic-knowledge-badge { font-size:0.65rem; color:#60a5fa; background:#1e3a5f; padding:2px 8px; border-radius:4px; margin-top:0.3rem; display:inline-block; }
 .slide-nav { display:flex; align-items:center; gap:0.35rem; font-size:0.75rem; flex-shrink:0; }
 .slide-counter { opacity:0.5; min-width:3.5em; text-align:center; font-variant-numeric:tabular-nums; }
@@ -1152,7 +1151,6 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   min-height: 0;
 }
 .bc3-ten { margin: 0; font-size: 1.5cqw; line-height: 1.25; }
-.bc3-sosanh { margin: 0; opacity: 0.75; font-size: 0.9cqw; }
 /* Câu trả lời của máy, chỉ hiện ở màn sale — khách không thấy.
    1 → 1.2cqw theo yêu cầu. Vẫn nhỏ hơn nhắc bài (2.1cqw) và đó là chủ ý: sales
    ĐỌC câu trả lời để nắm số liệu, nhưng thứ sales NÓI ra là phần nhắc bài. */
