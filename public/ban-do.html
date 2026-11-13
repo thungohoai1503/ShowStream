@@ -46,6 +46,17 @@
   /* Cỡ và bề dày viền do doDay() đặt lúc vẽ — xem phần script. */
   .cham { border-radius: 50%; border-style: solid; border-color: #fff;
           box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+  /* GHIM DỰ ÁN: logo thay cho chấm tròn.
+
+     Đĩa trắng phía sau là bắt buộc chứ không phải trang trí: logo là nét chữ ký
+     mảnh màu xanh lá, mà nền bản đồ cũng đầy mảng xanh (công viên, cây) — thả
+     trần lên là mất hút ở khoảng cách khách ngồi xem TV 75 inch. Đĩa trắng cho
+     nó một nền cố định, dù chạy qua vùng nền nào.
+
+     Cỡ do doDay() đặt lúc vẽ, như mọi nét khác trên bản đồ này. */
+  .ghim-logo { border-radius: 50%; background: #fff; display: grid; place-items: center;
+               box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45); }
+  .ghim-logo img { width: 78%; height: auto; display: block; }
   /* Ghi nguồn: bắt buộc phải có, nhưng khung sẵn của MapLibre hiện chữ xanh cỡ
      thường kèm nút (i), nằm đè lên thẻ số km. Tự viết một dòng bé xíu ở góc —
      vẫn đủ nghĩa vụ, mà không tranh chỗ với con số khách cần đọc. */
@@ -131,7 +142,29 @@ function doDay(rong) {
     tuyen: n(3 / 562, 2),
     vien: n(7.5 / 562, 4.5),
     cham: n(12 / 562, 8),
+    // Ghim logo to gấp gần ba lần chấm tròn: trong đĩa là CHỮ, mà chữ thì phải
+    // đọc được chứ không chỉ thấy được. Quy ra TV 1080 px: 65 px.
+    logo: n(34 / 562, 24),
   };
+}
+
+/**
+ * Logo dự án làm ghim bản đồ — chủ dự án chốt ngày 13/11/2026.
+ *
+ * Bản đã cắt lề trong và thu còn 256 px (public/thuong-hieu/). Dùng bản phẳng
+ * một màu chứ không dùng bản chuyển sắc: thu xuống cỡ ghim thì chuyển sắc chỉ
+ * làm nét chữ bạc đi.
+ */
+const LOGO_DU_AN = '/thuong-hieu/logo-du-an.png';
+
+/**
+ * Đầu nào là DỰ ÁN. Khách hỏi ngược chiều ("từ sân bay về dự án") thì dự án nằm
+ * ở cuối tuyến — xem `nguoc` trong ban-do.ts.
+ */
+function haiDau(du) {
+  return du.nguoc
+    ? { duAn: du.tuDauDen.den, kia: du.tuDauDen.tu }
+    : { duAn: du.tuDauDen.tu, kia: du.tuDauDen.den };
 }
 
 /** Đổi vĩ độ/kinh độ sang toạ độ phẳng (Web Mercator), đơn vị = số tấm ảnh. */
@@ -208,8 +241,9 @@ function veRaster(du) {
 
   // ── Tuyến đường ──
   const d = p.map(sangPx).map((q, i) => `${i ? 'L' : 'M'}${q.x.toFixed(1)},${q.y.toFixed(1)}`).join('');
-  const tu = sangPx(phang(du.tuDauDen.tu[0], du.tuDauDen.tu[1], z));
-  const den = sangPx(phang(du.tuDauDen.den[0], du.tuDauDen.den[1], z));
+  const dau = haiDau(du);
+  const gDuAn = sangPx(phang(dau.duAn[0], dau.duAn[1], z));
+  const gKia = sangPx(phang(dau.kia[0], dau.kia[1], z));
   // Vẽ hai lớp: lớp dưới tối và dày làm viền, lớp trên là màu tuyến. Không có
   // viền thì đường sáng chạy qua vùng ảnh nền sáng là mất hút.
   const net = doDay(W);
@@ -218,10 +252,13 @@ function veRaster(du) {
           stroke-linejoin="round" stroke-linecap="round"/>
     <path d="${d}" fill="none" stroke="var(--tuyen)" stroke-width="${net.tuyen.toFixed(2)}"
           stroke-linejoin="round" stroke-linecap="round"/>
-    <circle cx="${tu.x}" cy="${tu.y}" r="${(net.cham / 2).toFixed(2)}" fill="var(--diem-di)"
+    <circle cx="${gKia.x}" cy="${gKia.y}" r="${(net.cham / 2).toFixed(2)}" fill="var(--diem-den)"
             stroke="#fff" stroke-width="${(net.cham / 4).toFixed(2)}"/>
-    <circle cx="${den.x}" cy="${den.y}" r="${(net.cham / 2).toFixed(2)}" fill="var(--diem-den)"
-            stroke="#fff" stroke-width="${(net.cham / 4).toFixed(2)}"/>`;
+    <circle cx="${gDuAn.x}" cy="${gDuAn.y}" r="${(net.logo / 2).toFixed(2)}" fill="#fff"
+            stroke="rgba(0,0,0,.25)" stroke-width="1"/>
+    <image href="${LOGO_DU_AN}" preserveAspectRatio="xMidYMid meet"
+           x="${(gDuAn.x - net.logo * 0.39).toFixed(2)}" y="${(gDuAn.y - net.logo * 0.39).toFixed(2)}"
+           width="${(net.logo * 0.78).toFixed(2)}" height="${(net.logo * 0.78).toFixed(2)}"/>`;
   return true;
 }
 
@@ -441,8 +478,28 @@ async function veVector(du) {
     e.style.borderWidth = (net.cham / 4).toFixed(2) + 'px';
     return new maplibregl.Marker({ element: e }).setLngLat([d[1], d[0]]).addTo(bando);
   };
-  diemDau = cham(diemDau, '#22c55e', du.tuDauDen.tu);
-  diemCuoi = cham(diemCuoi, '#ef4444', du.tuDauDen.den);
+  /**
+   * Ghim logo ở đầu DỰ ÁN, chấm đỏ ở đầu kia.
+   *
+   * Trước đây hai chấm xanh/đỏ mã hoá CHIỀU đi (xanh là đầu, đỏ là cuối), nên
+   * khách phải nhớ bảng màu mới biết đầu nào là dự án — mà chiều thì đổi theo
+   * câu hỏi. Logo nói thẳng đầu nào là dự án, không phải nhớ gì; đầu còn lại
+   * chỉ cần một màu duy nhất cho mọi câu.
+   */
+  const ghimLogo = (cu, d) => {
+    if (cu) cu.remove();
+    const e = document.createElement('div');
+    e.className = 'ghim-logo';
+    e.style.width = e.style.height = net.logo.toFixed(2) + 'px';
+    const anh = document.createElement('img');
+    anh.src = LOGO_DU_AN;
+    anh.alt = '';
+    e.appendChild(anh);
+    return new maplibregl.Marker({ element: e }).setLngLat([d[1], d[0]]).addTo(bando);
+  };
+  const dau = haiDau(du);
+  diemDau = ghimLogo(diemDau, dau.duAn);
+  diemCuoi = cham(diemCuoi, '#ef4444', dau.kia);
 
   const bo = toaDo.reduce((b, c) => b.extend(c),
     new maplibregl.LngLatBounds(toaDo[0], toaDo[0]));
