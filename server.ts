@@ -3707,6 +3707,25 @@ async function startServer() {
             }
           }
 
+          /**
+           * CÂU ĐO ĐẠC thì KHÔNG kéo ảnh mới lên — hỏi số thì trả số.
+           *
+           * Chủ dự án chốt ngày 13/11/2026: lưới mọc thêm một hàng ảnh và băng
+           * ảnh nhảy sang chủ đề khác, trong khi thứ khách vừa hỏi là một con
+           * số. Màn số đã được ưu tiên rồi, nhưng ảnh vẫn đổi BÊN DƯỚI — gỡ màn
+           * số xuống là khách thấy mình lạc sang chỗ khác.
+           *
+           * Đặt SAU HẾT mọi đường chọn ảnh, không đặt ngay sau khi AI chọn: ở
+           * trên còn bốn đường dự phòng (ghép mẫu, nâng chủ đề tầng, tra theo
+           * tên file, tra theo tên mẫu) và chúng lấp lại ngay chỗ vừa dọn. Đo
+           * được đúng cảnh đó: "căn Cosmo Gen 2 giá bao nhiêu" vẫn ra 3 ảnh do
+           * tra theo tên file.
+           *
+           * Dọn ở ĐÂY chứ không chặn lúc hiển thị: chủ đề đi kèm gói tin quyết
+           * cả hàng trong lưới lẫn băng ảnh, chặn ở màn chiếu thì lưới vẫn mọc.
+           */
+          if (hoiChiSo(questionText)) { aiTopic = null; aiImages = []; }
+
           const finalTopic = aiTopic || ctx || "";
           const knowledge = getTopicKnowledge(finalTopic);
           // Không chọn được ảnh nào → chỉ trả lời, giữ nguyên ảnh đang chiếu
@@ -3817,11 +3836,11 @@ async function startServer() {
             // Sales GỌI ĐÍCH DANH màn số ("hiển thị chi tiết lô 42") thì cho lên,
             // bất kể có ảnh mới hay có tra ra đường: họ đang định chỉ vào mấy con
             // số này cho khách xem, mà số thì dựng từ bảng giá nên luôn có.
-            // Câu ĐO ĐẠC (giá, diện tích, số tầng, số phòng) thì màn số đi trước
-            // luật nhường ảnh — xem hoiChiSo(). Tra ra ĐƯỜNG ĐI thì vẫn nhường,
-            // vì bản đồ chiếm màn và tiêu đề của nó đã ghi sẵn số km.
+            // Câu ĐO ĐẠC không còn kéo ảnh mới lên (xem hoiChiSo ở trên) nên nó
+            // tự đi lọt luật nhường ảnh. Tra ra ĐƯỜNG ĐI thì vẫn nhường, vì bản
+            // đồ chiếm màn và tiêu đề của nó đã ghi sẵn số km.
             soLieu: soLieuChiTietLo(questionText)
-              ?? (theDuong || (doiAnh && !hoiChiSo(questionText)) ? undefined
+              ?? (theDuong || doiAnh ? undefined
                 : (!smart.outOfScope && CO_CON_SO.test(duong.cau || "")
                   ? locSoLieu(smart.soLieu, duong.cau || "") : undefined)),
             /**
