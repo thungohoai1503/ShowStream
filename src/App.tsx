@@ -948,6 +948,28 @@ export default function App() {
     if (man3DRef.current) { setMan3D(null); setKq3D(null); }
   }, []);
 
+  /**
+   * Ô THẺ có đang chiếu trên TV không — để tô viền xanh y như ô ảnh.
+   *
+   * Trước đây chỉ ô ẢNH mới có viền: lớp "dang-chieu" gắn theo slideIdx, mà
+   * slideIdx là vị trí trong băng ảnh. Bấm thẻ bản đồ thì TV đổi, còn lưới
+   * không ô nào sáng — sales liếc xuống không biết mình vừa bật cái gì, mà màn
+   * TV thì quay ra phía khách.
+   *
+   * So bằng ĐẶC ĐIỂM của thẻ chứ không so cả vật: thẻ trong lưới và thẻ đang
+   * chiếu là hai vật khác nhau trong bộ nhớ, dù cùng một nội dung.
+   */
+  const theDangChieu = useCallback((t: TheLuoi) => {
+    if (t.loai === "ban-do") return manBanDo?.ten === t.ten && !!manBanDo?.chiViTri === !!t.chiViTri;
+    if (t.loai === "trang") return manTrang?.duong === t.duong;
+    if (t.loai === "lien-ket") return manLienKet?.goc === t.goc;
+    if (t.loai === "chu") return !!chuTv && chuTv === t.chu;
+    return false;
+  }, [manBanDo, manTrang, manLienKet, chuTv]);
+
+  /** Có lớp phủ nào đang chiếm màn TV không — lúc đó không tấm ảnh nào đang hiện. */
+  const coLopPhu = !!(chuTv || manBanDo || manTrang || manLienKet || man3D);
+
   const theDaThemRef = useRef("");
   const theChuDaThemRef = useRef("");
   useEffect(() => {
@@ -2271,10 +2293,18 @@ export default function App() {
               // mình đang ở khúc nào của rổ.
               const conAnh = viTri === ANH_MOI_NHOM - 1 ? h.con : 0;
               const truocAnh = viTri === 0 ? h.truoc : 0;
+              // Ô thẻ xét theo thẻ ĐANG TRÊN TV, ô ảnh xét theo vị trí băng ảnh.
+              // Không dùng chung slideIdx cho cả hai: ô thẻ cũng có idx riêng
+              // trong băng, nên có lúc trùng slideIdx và sáng lên oan.
+              const theCuaO = theTrongLuoi[o.anh];
+              // Ô ẢNH chỉ xanh khi TV ĐANG CHIẾU ẢNH. Đang có lớp phủ mà ô ảnh
+              // vẫn xanh thì lưới sáng hai ô một lúc, mà chỉ một trong hai là
+              // thứ khách đang nhìn — viền xanh phải có đúng một nghĩa.
+              const dangChieu = theCuaO ? theDangChieu(theCuaO) : (!coLopPhu && o.idx === slideIdx);
               return (
                 <button
                   key={phim}
-                  className={`bc3-o khoi-${o.khoi} ${o.idx === slideIdx ? "dang-chieu" : ""}`}
+                  className={`bc3-o khoi-${o.khoi} ${dangChieu ? "dang-chieu" : ""}`}
                   title={`${o.ten} — phím ${phim}`
                     + (conAnh ? ` · còn ${conAnh} ảnh, bấm + để xem tiếp` : "")
                     + (truocAnh ? ` · đã qua ${truocAnh} ảnh, bấm − để lùi` : "")}
