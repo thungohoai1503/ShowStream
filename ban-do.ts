@@ -647,7 +647,11 @@ export async function duongDiTu(tenDen: string, nguoc = false): Promise<DuongDi 
  */
 const NOI_VE_DU_AN = /d[ựu]\s*án|ny'?ah|nyah|khu n[àa]y|ch[ỗo] n[àa]y|[ởo]\s*đây|b[êe]n em|b[êe]n m[ìi]nh/i;
 const HOI_CHO_NAO = /[ởo]\s*đ[âa]u|ch[ỗo] n[àa]o|n[ằa]m\s*đ[âa]u|v[ịi] tr[íi]|đ[ịi]a ch[ỉi]|to[ạa] l[ạa]c|ch[ỉi]\s*đ[ưu][ờo]ng|b[ảa]n đ[ồo]|map/i;
-/** Hỏi vị trí của MỘT LÔ là việc của mô hình 3D, không phải của bản đồ thành phố. */
+/**
+ * Hỏi vị trí của MỘT LÔ thì bản đồ thành phố không trả lời được: nó chỉ biết
+ * dự án nằm ở đâu trong thành phố, không biết lô 42 nằm chỗ nào trong dự án.
+ * Để sales chỉ tay trên sơ đồ phân lô thì hơn.
+ */
 const CO_SO_LO = /(?:l[ôo]|c[ăa]n|unit)\s*(?:s[ốo]\s*)?#?\s*\d{1,2}/i;
 
 export function hoiViTriDuAn(cau: string): boolean {

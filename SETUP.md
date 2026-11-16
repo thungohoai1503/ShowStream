@@ -237,24 +237,6 @@ viện gần nhất, không cần khách nêu tên. Khoảng cách trong file l�
 (đo bằng phép ma trận của OSRM), không phải đường chim bay: Phú Định nằm cạnh sông
 nên có chỗ gần chim bay mà phải vòng 12 km qua cầu.
 
-### Mô hình 3D — phím `*`
-
-Dự án **khác** Ny'ah Phú Định, nên tách riêng: không nằm trong lưới 9 ô, không
-tự lên khi khách hỏi tiện ích. Sales bấm `*` mới lên, bấm `*` lần nữa để tắt (Shift+8, hoặc `*` ở bàn phím số).
-TV luôn in tên dự án của mô hình để khách không nhầm.
-
-Đang mở mô hình rồi thì **nói tên hạng mục là camera bay tới** — "hồ bơi",
-"trung tâm bán hàng", "sân cầu lông", "khu vui chơi trẻ em", "Villa 03"… Việc
-so khớp làm ngay trong trình duyệt, không gọi AI nên không tốn tiền.
-
-Chép bản xuất 3D vào `3d/index.html` (xem `3d/DOC-TRUOC.md`). Máy nạp sẵn và ẩn
-đi ngay lúc mở màn chiếu, vì nạp mất khoảng nửa phút — chờ tới lúc khách hỏi mới
-nạp thì cả phòng ngồi nhìn màn hình chờ. Không có file thì phím `*` báo và không
-nạp gì cả.
-
-Trường học, trạm y tế, trung tâm thương mại lân cận có trong mô hình nhưng
-**không tự chiếu**: chúng là công trình xung quanh, không phải tiện ích dự án.
-
 ### Bảng theo dõi — `?man=admin`
 
 Chỗ ngồi xem: hội thoại, chủ đề máy nhận ra, ảnh đang chiếu. Không lái được, và

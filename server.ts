@@ -2976,8 +2976,6 @@ async function startServer() {
     "/thu-link.html",
     // Trang HTML tự dựng để chiếu lên TV (SSOT hoặc public/trang) — xem trang.ts
     "/trang/",
-    // Mô hình 3D khu đất — trang HTML tự chứa, phục vụ từ thư mục 3d/
-    "/3d/",
     // Trang bản đồ tự vẽ (public/ban-do.html)
     "/ban-do.html",
     // Logo dự án dùng làm ghim trên bản đồ (public/thuong-hieu/)
@@ -3882,16 +3880,6 @@ async function startServer() {
   }));
 
   /**
-   * Có mô hình 3D trong thư mục 3d/ hay không, và nó là dự án nào.
-   *
-   * Màn chiếu hỏi một lần lúc mở để quyết định có nạp sẵn khung 3D không — nạp
-   * một trang 82 MB khi thư mục trống thì chỉ tổ báo lỗi giữa buổi tiếp khách.
-   *
-   * Tên dự án đọc từ thẻ <title>, và nó BẮT BUỘC phải hiện trên TV: mô hình
-   * đang có là dự án khác (SD92 · Nhã Đạt · R04), không phải Ny'ah Phú Định.
-   * Lẫn hai dự án là khách tưởng tiện ích bên kia thuộc về dự án đang bán.
-   */
-  /**
    * Danh sách tiện ích quanh dự án, cho trang soát /tien-ich.html.
    *
    * File nằm ở thư mục gốc nên trình duyệt không tải thẳng được (bộ chặn file
@@ -3947,22 +3935,6 @@ async function startServer() {
     const tep = path.join(import.meta.dirname, "tien-ich-quanh-du-an.json");
     if (!fs.existsSync(tep)) return res.json({ ds: [] });
     res.type("application/json").send(fs.readFileSync(tep, "utf-8"));
-  });
-
-  app.get("/api/3d", (_req, res) => {
-    const tep = path.join(import.meta.dirname, "3d", "index.html");
-    if (!fs.existsSync(tep)) return res.json({ co: false });
-    let ten = "Mô hình 3D";
-    try {
-      // Chỉ đọc phần đầu: cả file là 82 MB, còn <title> nằm trong 1 KB đầu tiên.
-      const fd = fs.openSync(tep, "r");
-      const dem = Buffer.alloc(2048);
-      fs.readSync(fd, dem, 0, 2048, 0);
-      fs.closeSync(fd);
-      const m = dem.toString("utf-8").match(/<title>([^<]{1,120})<\/title>/i);
-      if (m) ten = m[1].trim();
-    } catch {}
-    res.json({ co: true, ten });
   });
 
   /**

@@ -142,10 +142,7 @@ function laPhimCuaUngDung(k: string): boolean {
     || k === "t" || k === "T" || k === "/"
     || k === "." || k === "Delete" || k === "Backspace" || k === "Decimal"
     // +/- lật tiếp rổ ảnh của hàng đang chiếu
-    || k === "+" || k === "=" || k === "-" || k === "_"
-    // * bật/tắt mô hình 3D. Trên bàn phím Việt là Shift+8, bàn phím số cũng cho
-    // ra đúng ký tự này — nên bấm kiểu nào cũng chạy.
-    || k === "*";
+    || k === "+" || k === "=" || k === "-" || k === "_";
 }
 
 export default function App() {
@@ -392,8 +389,8 @@ export default function App() {
      * TV thì khách cắm mặt đọc và sales đứng chờ.
      *
      * Con số thì ngược lại: "11,47 tỷ" đọc từ xa chính xác hơn nghe, và nghe xong
-     * khách cũng muốn nhìn lại cho chắc. Nên TV giữ đúng bốn thứ: ảnh, bản đồ,
-     * mô hình 3D, và màn số liệu.
+     * khách cũng muốn nhìn lại cho chắc. Nên TV giữ đúng ba thứ: ảnh, bản đồ,
+     * và màn số liệu.
      *
      * Câu trả lời đủ vẫn nằm ở MÀN SALE để sales đọc trước khi nói.
      */
@@ -418,7 +415,7 @@ export default function App() {
     setNhanSo(len ? (a.nhanSo ?? null) : null);
 
     /**
-     * Câu hỏi mới thì GỠ LUÔN bản đồ và mô hình 3D, y như gỡ chữ.
+     * Câu hỏi mới thì GỠ LUÔN bản đồ, y như gỡ chữ.
      *
      * Trước đây chỉ chữ mới tự gỡ, còn bản đồ phải bấm Esc. Mà khách hỏi sang
      * chuyện khác thì TV đã tự đổi ảnh bên dưới rồi — bản đồ treo đè lên thành
@@ -431,14 +428,13 @@ export default function App() {
      * Muốn xem lại thì bấm phím số của thẻ bản đồ — nó vẫn nằm trong lưới.
      */
     if (manBanDoRef.current) setManBanDo(null);
-    if (man3DRef.current) { setMan3D(null); setKq3D(null); }
 
     /**
-     * ĐỔI CHỦ ĐỀ thì dọn SẠCH mọi lớp phủ, không riêng bản đồ với mô hình 3D.
+     * ĐỔI CHỦ ĐỀ thì dọn SẠCH mọi lớp phủ, không riêng bản đồ.
      *
      * Chủ dự án báo ngày 13/11/2026: hỏi sang chủ đề khác mà TV vẫn treo nguyên
-     * màn của chủ đề trước. Đúng là vậy — chỉ bản đồ và mô hình 3D mới có dòng
-     * tự gỡ, thẻ trang và thẻ liên kết thì không, nên ảnh của chủ đề mới đổi ở
+     * màn của chủ đề trước. Đúng là vậy — chỉ bản đồ mới có dòng tự gỡ,
+     * thẻ trang và thẻ liên kết thì không, nên ảnh của chủ đề mới đổi ở
      * BÊN DƯỚI còn khách vẫn nhìn màn cũ.
      *
      * Gỡ ở ĐÂY được vì effect này chạy TRƯỚC mấy effect dựng lớp phủ của chính
@@ -885,19 +881,6 @@ export default function App() {
   const phanTichRef = useRef<Analysis | null>(null);
 
   /**
-   * MÔ HÌNH 3D — dự án KHÁC, tách hẳn khỏi Ny'ah Phú Định.
-   *
-   * null = TV không chiếu mô hình. Có giá trị = đang chiếu; `ten` rỗng là đứng ở
-   * góc toàn khu, có `ten` là trỏ tới hạng mục đó.
-   *
-   * KHÔNG chen vào lưới 9 ô và KHÔNG tự nhảy lên khi khách hỏi tiện ích: mô hình
-   * này là dự án SD92 · Nhã Đạt · R04, lẫn vào Ny'ah là khách tưởng tiện ích bên
-   * kia thuộc dự án đang bán. Chỉ lên khi sales chủ động bấm phím *.
-   *
-   * `luc` để bấm lại cùng một hạng mục vẫn bay lại — nếu không, đẩy đúng giá trị
-   * cũ thì màn chiếu coi như không có gì đổi và đứng im.
-   */
-  /**
    * THẺ trong lưới 9 ô.
    *
    * Mỗi ô vốn là một tấm ảnh. Nay ô có thể là một THẺ khác loại — hiện giờ là
@@ -912,26 +895,13 @@ export default function App() {
   useEffect(() => { manBanDoRef.current = manBanDo; }, [manBanDo]);
   const khungBanDoRef = useRef<HTMLIFrameElement | null>(null);
 
-  const [man3D, setMan3D] = useState<{ ten: string | null; luc: number } | null>(null);
-  const man3DRef = useRef<typeof man3D>(null);
-  useEffect(() => { man3DRef.current = man3D; }, [man3D]);
-  const dongDaLaiRef = useRef(0);
-  /** Có thư mục 3d/ không, và tên dự án để in lên TV */
-  const [co3D, setCo3D] = useState<{ co: boolean; ten?: string }>({ co: false });
-  const khung3DRef = useRef<HTMLIFrameElement | null>(null);
-  /** Kết quả trỏ gần nhất, do màn chiếu báo ngược về để sales biết đã trỏ được chưa */
-  const [kq3D, setKq3D] = useState<{ ok: boolean; ten?: string; lyDo?: string } | null>(null);
-  useEffect(() => {
-    fetch("/api/3d").then(r => r.json()).then(setCo3D).catch(() => {});
-  }, []);
-
   /**
    * Thẻ bản đồ về → thêm một HÀNG mới vào lưới, đúng cửa themNhom như chủ đề
    * thường. Băng chuyền giữ nguyên các chủ đề trước đó, sales vẫn quay lại được.
    */
   /**
    * Sales tự tay chọn ảnh (phím số, mũi tên, +/-, bấm vào ô) là nói "giờ nhìn
-   * ẢNH" → gỡ MỌI lớp phủ trên TV: chữ, số liệu, bản đồ, mô hình 3D.
+   * ẢNH" → gỡ MỌI lớp phủ trên TV: chữ, số liệu, bản đồ, trang, liên kết.
    *
    * Trước đây chỗ này chỉ gỡ chữ và số liệu, nên bấm phím số lúc đang chiếu bản
    * đồ thì TV đổi ảnh BÊN DƯỚI còn bản đồ vẫn treo đè lên: màn sale sáng ô số 2
@@ -945,7 +915,6 @@ export default function App() {
     if (manTrangRef.current) setManTrang(null);
     if (manLienKetRef.current) setManLienKet(null);
     if (manBanDoRef.current) setManBanDo(null);
-    if (man3DRef.current) { setMan3D(null); setKq3D(null); }
   }, []);
 
   /**
@@ -968,7 +937,7 @@ export default function App() {
   }, [manBanDo, manTrang, manLienKet, chuTv]);
 
   /** Có lớp phủ nào đang chiếm màn TV không — lúc đó không tấm ảnh nào đang hiện. */
-  const coLopPhu = !!(chuTv || manBanDo || manTrang || manLienKet || man3D);
+  const coLopPhu = !!(chuTv || manBanDo || manTrang || manLienKet);
 
   const theDaThemRef = useRef("");
   const theChuDaThemRef = useRef("");
@@ -995,7 +964,7 @@ export default function App() {
      * khách thấy một mớ. Màn số cho câu khoảng cách cũng không cần nữa — tiêu
      * đề bản đồ đã ghi sẵn số km.
      */
-    setChuTv(null); setDataTv(null); setMan3D(null); setKq3D(null);
+    setChuTv(null); setDataTv(null);
     setManBanDo(the);
   }, [latestAnalysis, khongLai]);
 
@@ -1017,8 +986,7 @@ export default function App() {
     const khoa = `${TIEN_TO_THE}trang:${tr.duong}`;
     setTheTrongLuoi(cu => ({ ...cu, [khoa]: the }));
     setBang(cu => themNhom(cu, the.ten, [khoa]));
-    setChuTv(null); setDataTv(null); setNhanSo(null);
-    setMan3D(null); setKq3D(null); setManBanDo(null);
+    setChuTv(null); setDataTv(null); setNhanSo(null); setManBanDo(null);
     setManTrang(the);
   }, [latestAnalysis, khongLai]);
 
@@ -1056,42 +1024,6 @@ export default function App() {
     const w = khungBanDoRef.current?.contentWindow as any;
     w?.veBanDo?.(manBanDo);
   }, [manBanDo, khongLai]);
-
-  /**
-   * MÀN CHIẾU ra lệnh cho mô hình.
-   *
-   * Gọi thẳng SS3D trong khung (cùng gốc nên gọi được), rồi BÁO NGƯỢC kết quả
-   * về bảng điều khiển. Mô hình nạp mất khoảng nửa phút, nên "chưa sẵn sàng"
-   * cũng là một kết cục phải báo — sales đang đứng trước khách cần biết là chờ
-   * thêm hay mô hình không có hạng mục đó.
-   */
-  useEffect(() => {
-    if (!khongLai) return;
-    const w = khung3DRef.current?.contentWindow as any;
-    const bao = (kq: any) => kenhRef.current?.gui({ loai: "3d-kq", ...kq });
-    if (!man3D) { w?.SS3D?.ve?.(); return; }
-    if (!w?.SS3D) { bao({ ok: false, lyDo: "chua-san-sang" }); return; }
-    if (!man3D.ten) { w.SS3D.ve(); bao({ ok: true, ten: "Toàn khu" }); return; }
-    bao(w.SS3D.tro(man3D.ten));
-  }, [man3D, khongLai]);
-
-  /**
-   * LÁI MÔ HÌNH BẰNG LỜI NÓI — chỉ khi mô hình ĐANG mở.
-   *
-   * Lấy thẳng câu vừa nói, không qua AI: tên hạng mục nằm sẵn trong file 3D và
-   * việc so khớp làm ngay trong trình duyệt, nên không tốn một xu nào và không
-   * phải chờ. Đang mở mô hình rồi thì trỏ tới hạng mục không còn là "nhảy dự án"
-   * nữa, nên chỗ này tự động được — khác với việc BẬT mô hình, vẫn phải bấm *.
-   */
-  useEffect(() => {
-    if (khongLai || !man3D) return;
-    const cuoi = [...dg.transcript].reverse().find(t => t.isFinal);
-    if (!cuoi || cuoi.at <= dongDaLaiRef.current) return;
-    dongDaLaiRef.current = cuoi.at;
-    const noi = cuoi.text.trim();
-    if (noi.length < 2) return;
-    setMan3D({ ten: noi, luc: Date.now() });
-  }, [dg.transcript, man3D, khongLai]);
 
   useEffect(() => { chuTvRef.current = chuTv; }, [chuTv]);
   /**
@@ -1131,7 +1063,6 @@ export default function App() {
       nhanSo,
       manTrang,
       manLienKet,
-      man3D,
       manBanDo,
       phanTich: latestAnalysis ?? null,
       tenChuDe: activeTopic?.name ?? null,
@@ -1147,7 +1078,7 @@ export default function App() {
       loiNoi: dg.transcript.slice(-40),
       cacPhanTich: dg.analyses.slice(0, 8),
     });
-  }, [khongLai, bang, slideIdx, chuTv, dataTv, nhanSo, manTrang, manLienKet, man3D, manBanDo, latestAnalysis, activeTopic, dg.analyzing, dg.transcript, dg.analyses]);
+  }, [khongLai, bang, slideIdx, chuTv, dataTv, nhanSo, manTrang, manLienKet, manBanDo, latestAnalysis, activeTopic, dg.analyzing, dg.transcript, dg.analyses]);
 
   /**
    * MÀN CHIẾU nhận và vẽ lại. Mở sau thì xin một lần cho khỏi phải chờ câu kế tiếp.
@@ -1185,7 +1116,6 @@ export default function App() {
         setNhanSo(typeof m.nhanSo === "string" ? m.nhanSo : null);
         setManTrang((m.manTrang as TheTrang) ?? null);
         setManLienKet((m.manLienKet as TheLienKet) ?? null);
-        setMan3D(m.man3D ?? null);
         setManBanDo(m.manBanDo ?? null);
         if (vaiTro === "admin") {
           setLoiNoiNhan(m.loiNoi || []);
@@ -1198,15 +1128,6 @@ export default function App() {
       }
       // Bảng điều khiển nghe tiếng "xin" của màn chiếu mới mở → đẩy lại ngay
       if (!khongLai && m?.loai === "xin") setBang(b => [...b]);
-
-      /**
-       * Màn chiếu báo ngược kết quả trỏ 3D.
-       *
-       * Phải có đường về: mô hình chỉ nằm ở màn chiếu, nên bảng điều khiển không
-       * tự biết hạng mục khách vừa nhắc có trong mô hình hay không. Không báo thì
-       * sales nói "nằm chỗ này ạ" trong khi TV đứng im.
-       */
-      if (!khongLai && m?.loai === "3d-kq") setKq3D({ ok: !!m.ok, ten: m.ten, lyDo: m.lyDo });
 
       /**
        * Bảng điều khiển mà NHẬN được tin "man" nghĩa là có bảng điều khiển THỨ HAI.
@@ -1338,12 +1259,12 @@ export default function App() {
    * Đưa một thẻ lên TV. Dùng chung cho bấm chuột và bấm phím số, nên hai đường
    * không bao giờ lệch nhau.
    *
-   * Gỡ hết mấy lớp phủ khác (chữ, số liệu, mô hình 3D): TV chỉ có một màn, hai
+   * Gỡ hết mấy lớp phủ khác (chữ, số liệu, bản đồ): TV chỉ có một màn, hai
    * thứ cùng phủ lên nhau thì khách thấy một mớ.
    */
   const hienThe = useCallback((the: TheLuoi) => {
     // Dọn sạch trước: TV chỉ có một màn, hai lớp phủ chồng nhau là khách thấy mớ
-    setChuTv(null); setDataTv(null); setNhanSo(null); setMan3D(null); setManBanDo(null);
+    setChuTv(null); setDataTv(null); setNhanSo(null); setManBanDo(null);
     setManTrang(null); setManLienKet(null);
     if (the.loai === "lien-ket") {
       setManLienKet(the);
@@ -1428,7 +1349,6 @@ export default function App() {
       if (laPhimGo) {
         if (chuTvRef.current) { setChuTv(null); setDataTv(null); setNhanSo(null); showToast("⬅ Đã gỡ số liệu khỏi TV"); return; }
         if (manBanDoRef.current) { setManBanDo(null); showToast("⬅ Đã gỡ bản đồ khỏi TV"); return; }
-        if (man3DRef.current) { setMan3D(null); setKq3D(null); showToast("⬅ Đã tắt mô hình 3D"); return; }
         /**
          * Gỡ LỚP PHỦ trước đã — bấm Esc lúc đang chiếu cái gì đó là muốn về với
          * ảnh, chứ không phải muốn thoát toàn màn hình.
@@ -1499,26 +1419,6 @@ export default function App() {
        * T = đưa câu trả lời lên TV. Chỉ cần cho nhóm nhạy cảm (giá, lãi suất,
        * bàn giao) — nhóm còn lại chữ tự lên. Bấm lại để gỡ xuống.
        */
-      /**
-       * * = bật/tắt mô hình 3D trên TV.
-       *
-       * PHẢI do sales bấm, không tự lên theo câu hỏi: mô hình là dự án khác, tự
-       * nhảy sang giữa lúc đang tư vấn Ny'ah là đúng kiểu gây nhầm lẫn cần tránh.
-       * Bật rồi thì lời sales lái camera (xem effect "lái mô hình bằng lời nói").
-       */
-      if (e.key === "*") {
-        e.preventDefault();
-        if (!co3D.co) { showToast("Chưa có mô hình 3D trong thư mục 3d/"); return; }
-        if (man3DRef.current) {
-          setMan3D(null); setKq3D(null);
-          showToast("⬅ Đã tắt mô hình 3D");
-        } else {
-          setMan3D({ ten: null, luc: Date.now() });
-          setKq3D(null);
-          showToast(`🏙 Mô hình 3D — ${co3D.ten || ""} (nói tên hạng mục để trỏ)`);
-        }
-        return;
-      }
       if (e.key === "t" || e.key === "T" || e.key === "/") {
         e.preventDefault();
         if (chuTvRef.current) { setChuTv(null); setDataTv(null); setNhanSo(null); showToast("⬅ Đã gỡ số liệu khỏi TV"); return; }
@@ -1727,7 +1627,7 @@ export default function App() {
       window.removeEventListener("blur", roiCuaSo);
       boNghe?.();
     };
-  }, [activeTopic, tvMode, slideIdx, goToSlide, showToast, bang, oAnh, co3D, theTrongLuoi, hienThe, veVoiAnh,
+  }, [activeTopic, tvMode, slideIdx, goToSlide, showToast, bang, oAnh, theTrongLuoi, hienThe, veVoiAnh,
       dg.listening, dg.startListening, dg.stopListening]);
 
   /**
@@ -1896,27 +1796,10 @@ export default function App() {
           * một đằng nhìn một nẻo.
           */}
         {/**
-          * KHUNG MÔ HÌNH 3D — nạp sẵn ngay từ đầu rồi ẩn đi.
-          *
-          * Nạp mất khoảng nửa phút (82 MB + dựng cảnh). Chờ tới lúc khách hỏi
-          * mới nạp thì cả phòng ngồi nhìn màn hình chờ. Đổi lại là tốn RAM suốt
-          * buổi — chấp nhận, vì trang chỉ vẽ lại khi có thay đổi (invalidate).
-          */}
-        {co3D.co && (
-          <iframe
-            ref={khung3DRef}
-            className={`tv-3d ${man3D ? "hien" : ""}`}
-            /* tv=1 → trang 3D tự ẩn bảng điều khiển của nó, chỉ chừa mô hình */
-            src="/3d/mo.html?tv=1"
-            title="Mô hình 3D"
-          />
-        )}
-        {/**
-          * KHUNG BẢN ĐỒ — chỉ dựng khi cần, khác với mô hình 3D phải nạp sẵn.
+          * KHUNG BẢN ĐỒ — chỉ dựng khi cần.
           *
           * Trang bản đồ nhẹ (vài chục tấm ảnh nền), tải xong trong khoảng một
-          * giây, nên nạp sẵn cả buổi chỉ tổ giữ bộ nhớ. Mô hình 3D thì ngược
-          * lại: 82 MB, nửa phút, nên nó nằm sẵn và chỉ ẩn đi.
+          * giây, nên nạp sẵn cả buổi chỉ tổ giữ bộ nhớ.
           */}
         {manBanDo && (
           <iframe
@@ -1934,8 +1817,7 @@ export default function App() {
         {/**
          * TRANG HTML chiếm nguyên khung TV.
          *
-         * Nạp khi cần rồi gỡ hẳn khi thôi — khác mô hình 3D (82 MB, nửa phút nạp
-         * nên phải giữ sẵn và chỉ ẩn đi). Trang tự dựng thì nhẹ, giữ lại chỉ tổ
+         * Nạp khi cần rồi gỡ hẳn khi thôi. Trang tự dựng thì nhẹ, giữ lại chỉ tổ
          * để một trang có đồng hồ hay hoạt ảnh chạy ngầm cả buổi.
          *
          * sandbox: trang trong SSOT do người khác soạn, có thể dán cả mã lạ vào.
@@ -1974,8 +1856,6 @@ export default function App() {
           </div>
         ))}
 
-        {/* Tên dự án của MÔ HÌNH — bắt buộc, vì nó là dự án khác Ny'ah Phú Định */}
-        {man3D && co3D.ten && <div className="tv-3d-nhan">{co3D.ten}</div>}
 
 
 
@@ -2154,7 +2034,7 @@ export default function App() {
             <button className="tv-nut" onClick={() => { goToSlide(slideIdx - 1, true); setAutoSlide(false); }} title="Ảnh trước">‹</button>
             <button className="tv-nut" onClick={() => { goToSlide(slideIdx + 1, true); setAutoSlide(false); }} title="Ảnh sau">›</button>
             {/* Chỉ hiện khi CÓ cái để gỡ: nút chết nằm đó chỉ tổ làm người ta thử bấm */}
-            {(chuTv || manTrang || manLienKet || manBanDo || man3D) && (
+            {(chuTv || manTrang || manLienKet || manBanDo) && (
               <button className="tv-nut" onClick={veVoiAnh} title="Gỡ lớp phủ, quay về ảnh">✕ gỡ</button>
             )}
           </div>
@@ -2434,15 +2314,15 @@ export default function App() {
              *
              * Thiếu nó thì sales bấm thẻ xong, màn của mình không đổi gì cả —
              * không biết TV đã lên chưa, cũng không biết gỡ xuống bằng cách nào.
-             * Bản đồ và mô hình 3D đã có dải này từ trước, hai thẻ mới thì chưa.
+             * Bản đồ đã có dải này từ trước, hai thẻ mới thì chưa.
              *
              * Với liên kết còn in luôn địa chỉ: nhắc bài hay bảo "copy link gửi
              * khách", mà chỗ copy được thì phải nằm ngay đây.
              */}
             {manLienKet && (
-              <div className="bc3-3d">
+              <div className="bc3-dai-bao">
                 <b>🔗 {manLienKet.ten}</b>
-                <div className="bc3-3d-kq">
+                <div className="bc3-dai-bao-kq">
                   {manLienKet.nhung
                     ? "đang chiếu trên TV — bấm "
                     : "trang không cho chiếu, mở bằng điện thoại — bấm "}
@@ -2453,9 +2333,9 @@ export default function App() {
             )}
 
             {manTrang && (
-              <div className="bc3-3d">
+              <div className="bc3-dai-bao">
                 <b>📄 {manTrang.ten}</b>
-                <div className="bc3-3d-kq">
+                <div className="bc3-dai-bao-kq">
                   đang chiếu trên TV ({manTrang.nguon === "ssot" ? "từ SSOT" : "trong dự án"})
                   — bấm <b>.</b> hoặc <b>Esc</b> để gỡ xuống
                 </div>
@@ -2463,34 +2343,16 @@ export default function App() {
             )}
 
             {manBanDo && (
-              <div className="bc3-3d">
+              <div className="bc3-dai-bao">
                 <b>{manBanDo.chiViTri
                   ? `📍 Vị trí ${manBanDo.tuDuAn}`
                   : `🗺 ${manBanDo.tuDuAn} → ${manBanDo.ten.split(",")[0]}`}</b>
-                <div className="bc3-3d-kq">
+                <div className="bc3-dai-bao-kq">
                   {manBanDo.chiViTri
                     ? manBanDo.ten
                     : `${String(manBanDo.km).replace(".", ",")} km đường bộ`}
                   {" — bấm "}<b>.</b> hoặc <b>Esc</b> để gỡ xuống
                 </div>
-              </div>
-            )}
-
-            {/* Mô hình 3D: dự án KHÁC, nên dải báo ghi rõ tên dự án */}
-            {man3D && (
-              <div className="bc3-3d">
-                <b>🏙 {co3D.ten || "Mô hình 3D"}</b> — bấm <b>*</b> để tắt
-                {kq3D && (
-                  <div className="bc3-3d-kq">
-                    {kq3D.ok
-                      ? `📍 Đang trỏ: ${kq3D.ten}`
-                      : kq3D.lyDo === "tham-chieu"
-                        ? `“${kq3D.ten}” là công trình lân cận, không thuộc dự án — không chiếu`
-                        : kq3D.lyDo === "chua-san-sang"
-                          ? "Mô hình đang nạp, chờ vài giây…"
-                          : "Mô hình không có hạng mục vừa nhắc"}
-                  </div>
-                )}
               </div>
             )}
 

@@ -35,7 +35,6 @@ slogan-nhap.txt
 # Mô hình 3D: bản xuất 82 MB của bên dựng, không đẩy lên git (git không hợp với
 # file nhị phân to, mà nó cũng được xuất lại thường xuyên). Trang nạp mo.html
 # và ghi chú thì VẪN theo dõi — đó mới là phần ShowStream viết ra.
-3d/index.html
 
 # Địa điểm đã tra được (tự dựng lại khi chạy, riêng từng máy)
 ban-do-cache.json
@@ -46,3 +45,6 @@ public/lib/
 .cert/
 # Nền bản đồ tải sẵn — 18 MB bản sao tải về, dựng lại bằng npm run tai:nen -- tai
 public/nen/
+
+# Mô hình 3D — tính năng đã gỡ 16/11/2026, thư mục giữ lại trên máy thôi
+3d/
