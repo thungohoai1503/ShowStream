@@ -470,30 +470,6 @@ bảng giá ghi diện tích bán và sàn sử dụng. Nên mọi chỗ máy đ
 Không đọc được tệp thì rổ hàng để RỖNG, máy trả lời "chưa tra được" — thà vậy
 còn hơn đọc một con số không ai bảo chứng.
 
-### Màn so sánh hai mẫu nhà
-
-Khách hỏi "Cosmo với Fusion khác gì nhau" → TV chia đôi **trên dưới**, mỗi nửa
-một mẫu, **hai nửa cùng một phòng**. Nhãn mẫu nhà ở cả hai nửa, tên phòng ghi
-một lần ngay đường cắt.
-
-Ghép cặp KHÔNG cần AI (`so-sanh.ts`): mỗi mẫu nhà trong SSOT có thư mục ảnh chia
-theo tầng rồi theo phòng, tên phòng trùng nhau giữa các mẫu, mà chủ đề con đặt
-tên `"Cosmo Gen 2 - Tầng 1 - phòng khách"` — so đoạn thứ ba là xong.
-
-Thứ tự ưu tiên khi khách hỏi chung chung: **phòng khách rồi bếp** — hai chỗ khách
-hỏi nhiều nhất và cũng là hai chỗ khác biệt thiết kế lộ rõ nhất. Xem `THU_TU_PHONG`.
-
-Một phép so sánh chiếm **đúng một hàng ba ô**, và ba ô là **ba phòng** chứ không
-phải ba ảnh rời. Ảnh trong ô chia đôi y hệt TV — liếc ô là biết TV đang hiện gì.
-Phòng đầu tự lên TV, bấm phím số của ô để đổi sang phòng khác.
-
-Phòng chỉ một mẫu có (Fusion có phòng học, Cosmo có phòng ngủ 3) thì **không ghép
-cặp** — chúng vẫn tới được khách qua đường thường: hỏi đúng tên phòng thì máy
-chiếu chủ đề phòng đó, một ảnh một phòng.
-
-Thử: `npm run test:so-sanh` (11 ca, chạy trên chủ đề thật từ `/api/topics`) và
-`npm run test:compare` (đi hết đường thật qua WS — cần AI còn hạn mức).
-
 ### Chế độ MỘT MÀN trên điện thoại — `?mot=1`
 
 Điện thoại vừa nghe vừa chiếu, không cần màn sale bên cạnh. Mở:
@@ -511,12 +487,8 @@ trong `.cert/` là tự mở thêm cổng 3443 (cổng 3000 vẫn chạy http nh
 laptop). Lần đầu điện thoại báo *"kết nối không riêng tư"* → Nâng cao → Tiếp tục;
 máy nhớ cho các lần sau. Chạy lại script khi đổi wifi hoặc máy đổi IP.
 
-Khác bản hai màn hai chỗ:
+Khác bản hai màn đúng một chỗ:
 
-- **Câu nhạy cảm (giá, lãi suất, bàn giao) TỰ HIỆN**, không chờ bấm duyệt. Một
-  màn thì người cầm máy cũng là người hỏi: không ưng thì hỏi lại câu khác, chứ
-  chờ duyệt trên chính cái máy mình đang cầm là thừa. Bản hai màn vẫn giữ chốt
-  duyệt — ở đó màn TV là của khách, không phải của sales.
 - **Dải nút chạm** ở mép dưới: nghe / ảnh trước / ảnh sau / gỡ lớp phủ. Vì không
   có phím Enter, Esc hay 1-9. Để mờ 55% và nhỏ — người cầm máy chạm trúng, khách
   ngồi đối diện nhìn vào thì chỉ thấy ảnh.

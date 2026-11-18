@@ -1614,6 +1614,19 @@ function napTrang(): void {
  * năm bảy link là vài giây — mà sales mở máy lên là muốn dùng ngay. Trong lúc
  * chưa hỏi xong, thẻ ghi "chưa kiểm tra được" chứ không đoán bừa là nhúng được.
  */
+/**
+ * THẺ LIÊN KẾT đang TẮT — chủ dự án chốt ngày 18/11/2026: "chưa cần thiết".
+ *
+ * Tắt ở ĐÂY, một chỗ, thay vì đi gỡ thẻ ở màn sale và khung nhúng trên TV:
+ * phần còn lại chạy tốt (đã đo: 5 link rút từ tài liệu, 1 cho nhúng, 4 chặn),
+ * chỉ là dự án chưa dùng tới. Đổi thành true là nó sống lại nguyên vẹn, không
+ * phải dựng lại gì cả.
+ *
+ * Tắt luôn cả việc hỏi header lúc khởi động: mỗi link một lượt gọi mạng cho
+ * một tính năng không ai thấy thì chỉ tổ làm chậm lúc mở máy.
+ */
+const BAT_THE_LIEN_KET = false;
+
 let khoLienKet: LienKet[] = [];
 
 /**
@@ -1635,6 +1648,7 @@ function theTrangGui(cau: string) {
 }
 
 function timLienKet(cau: string) {
+  if (!BAT_THE_LIEN_KET) return undefined;
   if (!khoLienKet.length) return undefined;
   const bocLai = khoLienKet.map(l => ({ ten: l.ten, nguon: "du-an" as const, tep: "", duong: l.goc }));
   const thay = timTrang(cau, bocLai);
@@ -1643,6 +1657,7 @@ function timLienKet(cau: string) {
   return l && { ten: l.ten, goc: l.goc, duong: l.nhungDuoc, nhung: l.nhung === true, lyDo: l.lyDo };
 }
 async function napLienKet(): Promise<void> {
+  if (!BAT_THE_LIEN_KET) { khoLienKet = []; return; }
   khoLienKet = rutLienKet(taiLieuBanHang.map(t => ({ ten: t.ten, chu: t.chu })));
   if (!khoLienKet.length) return;
   console.log(`🔗  Liên kết: ${khoLienKet.length} link từ tài liệu bán hàng — đang hỏi xem trang nào cho nhúng…`);
@@ -3810,7 +3825,6 @@ async function startServer() {
              * không ra được tấm ảnh nào. Còn trên TV thì mấy câu không có số là
              * thứ SALES NÓI thì hơn — xem chú thích ở chỗ đặt chuTv trong App.tsx.
              */
-            chuLenTv: answerOnly && !smart.outOfScope && !!duong.cau?.trim(),
             /**
              * Số liệu đã tách nhãn/giá trị → TV dựng MÀN DATA.
              *

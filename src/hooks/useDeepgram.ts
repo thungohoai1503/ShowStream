@@ -299,7 +299,6 @@ export function useDeepgram() {
               images: msg.images || undefined,
               phase: msg.phase || undefined,
               // Không có ảnh nhưng có câu trả lời → đưa chữ lên TV
-              chuLenTv: msg.chuLenTv || undefined,
               soLieu: Array.isArray(msg.soLieu) && msg.soLieu.length ? msg.soLieu : undefined,
               nhanSo: msg.nhanSo || undefined,
               the: msg.the?.loai === "ban-do" ? msg.the : undefined,

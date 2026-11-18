@@ -1414,24 +1414,3 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   overflow-wrap: anywhere;
   user-select: all;
 }
-
-/* Câu trả lời bằng chữ — CHỈ ở chế độ một màn (?mot=1).
-   Nằm ở đáy và chỉ chiếm phần dưới: người cầm máy vừa đọc được câu, vừa còn thấy
-   ảnh phía trên. Bản hai màn không có khối này — ở đó chữ là thứ sales NÓI. */
-.tv-chu-mot {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 11cqh);
-  z-index: 4;
-  padding: 2.4cqh 6cqw;
-  background: linear-gradient(0deg, rgba(0, 0, 0, 0.88) 60%, rgba(0, 0, 0, 0));
-  font-family: "Inter", system-ui, sans-serif;
-  font-size: 3.4cqw;
-  font-weight: 300;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.96);
-  text-align: center;
-  text-wrap: balance;
-  text-shadow: 0 0.1cqw 0.5cqw rgba(0, 0, 0, 0.6);
-}

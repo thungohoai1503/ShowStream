@@ -395,12 +395,16 @@ export default function App() {
      * Câu trả lời đủ vẫn nằm ở MÀN SALE để sales đọc trước khi nói.
      */
     /**
-     * MỘT MÀN thì CÂU CHỮ cũng phải hiện.
+     * MÀN CHỮ THUẦN đã gỡ hẳn ngày 18/11/2026, theo lệnh chủ dự án.
      *
-     * Luật "TV chỉ nhận con số" sinh ra cho bản hai màn: ở đó câu chữ là thứ
-     * sales đọc trên màn của mình rồi NÓI cho khách. Một màn thì không có màn
-     * nào khác — máy trả lời xong mà màn hình không đổi gì, người hỏi tưởng máy
-     * tìm không ra. Đúng cảnh đo được trên máy thật: "đang tìm…" rồi im.
+     * Nó từng sống sót ở MỘT MÀN với lý lẽ: điện thoại không có màn nào khác,
+     * máy trả lời xong mà màn hình đứng im thì người cầm máy tưởng tìm không
+     * ra. Lý lẽ đó đúng, nhưng dự án chưa cần tới nó — mà giữ một nhánh chỉ
+     * chạy ở một chế độ, lại không ai dùng, thì nó hỏng âm thầm cho tới lần có
+     * người mở điện thoại ra giữa buổi tiếp khách.
+     *
+     * Nay cả hai chế độ dùng CHUNG một luật: màn hình chỉ nhận CON SỐ. Câu trả
+     * lời đủ nằm ở màn sale để sales đọc trước khi nói.
      */
     /**
      * KHÔNG còn chốt "câu có tiền thì chờ sales bấm T".
@@ -409,7 +413,7 @@ export default function App() {
      * bắt bấm thêm một nhịp giữa lúc đang nói chỉ làm sales lúng túng. Máy chủ
      * cũng thôi gửi cờ duyetTruoc. Phím T nay chỉ để gọi lại hoặc gỡ xuống.
      */
-    const len = !a.outOfScope && !!a.answer && (!!so || (motMan && !!a.chuLenTv));
+    const len = !a.outOfScope && !!a.answer && !!so;
     setChuTv(len ? a.answer! : null);
     setDataTv(len ? so : null);
     setNhanSo(len ? (a.nhanSo ?? null) : null);
@@ -1866,15 +1870,10 @@ export default function App() {
          * 250 m2, sáu tầng" đọc từ xa trên màn 75 inch chỉ là một dải chữ. Tách
          * nhãn ra khỏi số, số cỡ lớn, mỗi dòng một chỉ tiêu.
          *
-         * KHÔNG kèm câu trả lời đủ ở dưới, và cũng KHÔNG còn màn chữ thuần: mấy
-         * câu không có số là thứ sales nói thì hơn — xem chú thích ở chỗ đặt
-         * chuTv. Câu trả lời đủ nằm ở màn sale.
+         * KHÔNG kèm câu trả lời đủ ở dưới: mấy câu không có số là thứ sales nói
+         * thì hơn — xem chú thích ở chỗ đặt chuTv. Câu trả lời đủ nằm ở màn
+         * sale, cả bản hai màn lẫn bản một màn.
          */}
-        {/* Một màn: câu trả lời bằng chữ, nằm dưới đáy để ảnh vẫn thấy được */}
-        {motMan && chuTv && !dataTv && (
-          <div className="tv-chu-mot" role="status">{chuTv}</div>
-        )}
-
         {dataTv && (
           <div className="tv-chu" role="status">
             {nhanSo && <div className="tv-data-chu-de">{nhanSo}</div>}

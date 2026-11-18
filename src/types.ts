@@ -139,8 +139,6 @@ export interface Analysis {
   images?: string[];
   /** "fast" = kết quả heuristic hiện tạm, "final" = Claude đã chốt */
   phase?: "fast" | "final";
-  /** Không có ảnh nhưng có câu trả lời → đưa CHỮ lên TV thay cho ảnh */
-  chuLenTv?: boolean;
   /** Con số đã tách nhãn/giá trị → TV dựng màn DATA thay cho màn chữ */
   soLieu?: SoLieu[];
   /** Nhãn in mờ trên đầu màn DATA — máy dựng từ chính câu hỏi, xem nhanManSo() */
