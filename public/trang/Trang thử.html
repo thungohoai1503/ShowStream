@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trang thử</title>
+<!--
+  TRANG THỬ — để kiểm tính năng "thẻ trang" và căn chỉnh TV.
+
+  Dựng theo đúng bốn điều trong public/trang/DOC-TRUOC.md:
+    · dọc 9:16, không bày cột ngang
+    · chữ to, mốc nhỏ nhất là 2% chiều cao khung
+    · tự chứa — không một dòng CSS, JS hay ảnh nào kéo từ internet
+    · nền đặt rõ ràng, không để trong suốt lộ ảnh nhà phía sau
+
+  Trang này cũng là cái thước: nó in ra khung đo được và mấy cỡ chữ mẫu, nên
+  đứng ở chỗ khách ngồi là biết TV chiếu đủ chưa và chữ bao nhiêu thì đọc nổi.
+
+  Xoá được bất cứ lúc nào — không phần nào của app cần tới nó.
+-->
+<style>
+  :root {
+    --muc: #0f1115;
+    --giay: #f5f1e8;
+    --mo: #8b8f98;
+    --nhan: #c8a24a;
+    --xanh: #4ca87a;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body { height: 100%; }
+  body {
+    /* Nền ĐẶT RÕ: để trong suốt là lộ ảnh nhà phía sau, chữ không đọc nổi */
+    background: var(--muc);
+    color: var(--giay);
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-weight: 300;
+    display: flex;
+    flex-direction: column;
+    gap: 2.1vh;
+    padding: 3.6vh 6vw;
+    overflow: hidden;
+  }
+
+  header { display: flex; flex-direction: column; gap: 1.1vh; }
+  .eyebrow {
+    font-size: 1.9vh;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--nhan);
+  }
+  h1 { font-size: 5.2vh; font-weight: 200; letter-spacing: -0.015em; }
+  .gach { height: 1px; background: rgba(245, 241, 232, 0.16); }
+
+  .khoi { display: flex; flex-direction: column; gap: 1.2vh; }
+  .ten-khoi {
+    font-size: 1.8vh;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--mo);
+  }
+
+  /* Bảng số đo — một cột, nhãn trên giá trị dưới, đọc từ xa dễ hơn hai cột */
+  .do { display: flex; flex-direction: column; gap: 1.3vh; }
+  .dong-do { display: flex; align-items: baseline; justify-content: space-between; gap: 3vw; }
+  .nhan-do { font-size: 2.4vh; color: var(--mo); }
+  .so-do {
+    font-size: 3.4vh;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--giay);
+  }
+  .so-do.khop { color: var(--xanh); }
+  .so-do.lech { color: var(--nhan); }
+
+  /* Thước cỡ chữ: đứng ở chỗ khách ngồi, xem đọc được tới dòng nào */
+  .thuoc { display: flex; flex-direction: column; gap: 0.9vh; }
+  .mau { display: flex; align-items: baseline; gap: 2.5vw; }
+  .mau .cao {
+    flex: 0 0 7vw;
+    font-size: 1.8vh;
+    color: var(--mo);
+    font-variant-numeric: tabular-nums;
+  }
+  .mau .chu { color: var(--giay); }
+  .m2 { font-size: 2vh; }
+  .m3 { font-size: 3vh; }
+  .m4 { font-size: 4vh; }
+  .m5 { font-size: 5vh; }
+
+  /* Ô màu — xem TV lên màu có đúng hay bị đẩy sang xanh/đỏ */
+  .mau-sac { display: flex; gap: 1.6vw; }
+  .o { flex: 1; height: 5.4vh; border-radius: 0.6vh; }
+
+  footer { margin-top: auto; display: flex; flex-direction: column; gap: 0.9vh; }
+  .dong-ho {
+    font-size: 4vh;
+    font-weight: 200;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+  }
+  .chu-thich { font-size: 2vh; color: var(--mo); line-height: 1.5; }
+</style>
+</head>
+<body>
+
+  <header>
+    <div class="eyebrow">ShowStream · trang thử</div>
+    <h1>Thẻ trang chạy được</h1>
+    <div class="gach"></div>
+  </header>
+
+  <section class="khoi">
+    <div class="ten-khoi">Khung máy đo được</div>
+    <div class="do">
+      <div class="dong-do">
+        <span class="nhan-do">Rộng × cao</span>
+        <span class="so-do" id="kich-thuoc">—</span>
+      </div>
+      <div class="dong-do">
+        <span class="nhan-do">Tỉ lệ</span>
+        <span class="so-do" id="ti-le">—</span>
+      </div>
+      <div class="dong-do">
+        <span class="nhan-do">So với 9:16</span>
+        <span class="so-do" id="so-khung">—</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="khoi">
+    <div class="ten-khoi">Thước cỡ chữ — đứng chỗ khách ngồi mà đọc</div>
+    <div class="thuoc">
+      <div class="mau"><span class="cao">2%</span><span class="chu m2">Lô 42 · Cosmo Gen 2 · 11,47 tỷ</span></div>
+      <div class="mau"><span class="cao">3%</span><span class="chu m3">Lô 42 · Cosmo Gen 2</span></div>
+      <div class="mau"><span class="cao">4%</span><span class="chu m4">11,47 tỷ</span></div>
+      <div class="mau"><span class="cao">5%</span><span class="chu m5">11,47 tỷ</span></div>
+    </div>
+  </section>
+
+  <section class="khoi">
+    <div class="ten-khoi">Màu — xem TV có đẩy lệch không</div>
+    <div class="mau-sac">
+      <div class="o" style="background:#f5f1e8"></div>
+      <div class="o" style="background:#c8a24a"></div>
+      <div class="o" style="background:#4ca87a"></div>
+      <div class="o" style="background:#8b8f98"></div>
+      <div class="o" style="background:#2a2e36"></div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="gach"></div>
+    <div class="dong-ho" id="dong-ho">—</div>
+    <p class="chu-thich">
+      Đồng hồ chạy nghĩa là JavaScript trong trang sống — thẻ trang không chỉ
+      chiếu ảnh tĩnh. Bấm <b>.</b> hoặc <b>Esc</b> ở màn sale để gỡ trang xuống.
+    </p>
+  </footer>
+
+<script>
+  /*
+   * Đo CHÍNH khung đang chiếu, không đoán theo màn hình: trang nằm trong iframe
+   * nên innerWidth/innerHeight ở đây là kích thước thật của khung TV cấp cho nó.
+   */
+  function do_khung() {
+    var w = window.innerWidth, h = window.innerHeight;
+    document.getElementById("kich-thuoc").textContent = w + " × " + h;
+
+    var ti = w / h;
+    document.getElementById("ti-le").textContent = ti.toFixed(3);
+
+    var chuan = 9 / 16;                       // 0.5625
+    var lech = Math.abs(ti - chuan) / chuan;  // lệch bao nhiêu phần
+    var o = document.getElementById("so-khung");
+    if (lech < 0.02) {
+      o.textContent = "đúng khung dọc";
+      o.className = "so-do khop";
+    } else {
+      o.textContent = "lệch " + Math.round(lech * 100) + "%";
+      o.className = "so-do lech";
+    }
+  }
+
+  function chay_dong_ho() {
+    var d = new Date();
+    var hai = function (n) { return n < 10 ? "0" + n : String(n); };
+    document.getElementById("dong-ho").textContent =
+      hai(d.getHours()) + ":" + hai(d.getMinutes()) + ":" + hai(d.getSeconds());
+  }
+
+  do_khung();
+  chay_dong_ho();
+  window.addEventListener("resize", do_khung);
+  setInterval(chay_dong_ho, 1000);
+</script>
+
+</body>
+</html>

@@ -8,7 +8,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import dotenv from "dotenv";
 import chokidar from "chokidar";
 import { WebSocketServer, WebSocket } from "ws";
-import http from "http";
+import http from "http";
 import https from "https";
 import os from "os";
 import { createRequire } from "module";
@@ -26,8 +26,8 @@ import { docSlogan, sloganCuaChuDe, demChu, SO_CHU_TOI_DA, TEP_SLOGAN } from "./
 import { layAnhVua, moBoNhoAnh, nauTruoc, DUOI_ANH } from "./image-cache.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
 import { duongDiTu, hoiViTriDuAn, theViTriDuAn, TEN_DU_AN } from "./ban-do.ts";
-import { chotQuangDuong, catTheoTu } from "./quang-duong.ts";
-import { quetTrang, timTrang, type TrangHtml } from "./trang.ts";
+import { chotQuangDuong, catTheoTu } from "./quang-duong.ts";
+import { quetTrang, timTrang, type TrangHtml } from "./trang.ts";
 import { rutLienKet, kiemNhung, nanLink, type LienKet } from "./lien-ket.ts";
 import { docBangGia, timLoChiTiet, dongChiTietLo, dongGiaTheoCau, type LoGia } from "./bang-gia.ts";
 const require = createRequire(import.meta.url);
@@ -1622,6 +1622,18 @@ let khoLienKet: LienKet[] = [];
  * Mượn đúng luật chữ của kho trang (timTrang) bằng cách bọc liên kết thành thứ
  * nó hiểu: cùng một cách so tên cho cả hai loại thẻ, sửa một chỗ là đúng cả hai.
  */
+/**
+ * Thẻ trang để GỬI ĐI — bỏ `tep`.
+ *
+ * timTrang trả về cả đường dẫn tuyệt đối trên đĩa, thứ chỉ máy chủ cần để đọc
+ * file. Gửi nguyên nó ra trình duyệt là chở theo cả đường thư mục của người
+ * dùng ("C:\Users\...\OneDrive - ...") lên tận TV, không ai cần mà vẫn đi.
+ */
+function theTrangGui(cau: string) {
+  const t = timTrang(cau, khoTrang);
+  return t && { ten: t.ten, nguon: t.nguon, duong: t.duong };
+}
+
 function timLienKet(cau: string) {
   if (!khoLienKet.length) return undefined;
   const bocLai = khoLienKet.map(l => ({ ten: l.ten, nguon: "du-an" as const, tep: "", duong: l.goc }));
@@ -3529,8 +3541,21 @@ async function startServer() {
            * user nói đúng câu đó và máy im re. Nó có tên nơi chốn là đủ coi như
            * câu hỏi: việc trả lời lại không tốn một lượt API nào (tra trong danh
            * sách 200 tiện ích sẵn có), nên cho qua chẳng mất gì.
+           *
+           * LỆNH MỞ TRANG và MỞ LIÊN KẾT cũng vậy, và đây là lỗi bắt được ngày
+           * 18/11/2026: cách gọi trang mà chính DOC-TRUOC.md dạy — "mở bảng tính
+           * trả góp" — bị bộ lọc nuốt sạch. Ba chữ, không chạm từ khóa dự án nào,
+           * không có dấu hỏi nào, nên nó bị xếp vào tiếng đệm y như "ờ" với "nè".
+           * Thả file vào kho rồi gọi tên mà máy im re, không một lời báo.
+           *
+           * Hai hàm dò dưới đây là luật chữ thuần (so tên file, so tên link đã
+           * rút từ tài liệu), không gọi AI cũng không gọi mạng — nên cho qua
+           * không tốn gì, đúng lý lẽ của nhánh nơi chốn ngay trên.
            */
-          if (isJunkUtterance(questionText) && !diaDiemTuCau(questionText)) {
+          if (isJunkUtterance(questionText)
+              && !diaDiemTuCau(questionText)
+              && !timTrang(questionText, khoTrang)
+              && !timLienKet(questionText)) {
             console.log(`[Bỏ qua] "${questionText.slice(0, 40)}" — không phải câu hỏi, không gọi API`);
             return;
           }
@@ -3577,7 +3602,7 @@ async function startServer() {
             ws.send(JSON.stringify({ type: "analysis", engine: "error", topic: ctx || "", summary: "", keywords: [], confidence: 0, knowledge: [], answer: lotFact, answerOnly: true, phase: "final",
               the: theKhiLoi,
               // Dò trang cũng là luật chữ, không dính gì AI — xem chú thích ở gói tin chính
-              theTrang: timTrang(questionText, khoTrang),
+              theTrang: theTrangGui(questionText),
               theLienKet: timLienKet(questionText),
               // Màn số của một lô cũng dựng bằng code từ bảng giá — AI chết thì
               // nó vẫn lên, y như thẻ bản đồ ngay trên.
@@ -3836,7 +3861,7 @@ async function startServer() {
              * mà thẻ trỏ vào file không có thì bấm ra khung trắng trước mặt khách.
              * Luật chữ chỉ ra được thứ đã quét thấy trên đĩa.
              */
-            theTrang: timTrang(questionText, khoTrang),
+            theTrang: theTrangGui(questionText),
             /**
              * THẺ LIÊN KẾT — câu hỏi gọi tên một link trong tài liệu.
              *
