@@ -120,6 +120,40 @@ for (const [a, b, mong] of CA_SO) {
   console.log(`${dat ? "OK" : "HONG"}  "${a}" ${mong ? "=" : "!="} "${b}"   (khoa: ${khoaSo(a)} / ${khoaSo(b)})`);
 }
 
+console.log("");
+console.log("-- Doc con so trong mot cau (layConSo) --");
+/**
+ * Bản CHÉP của layConSo trong server.ts.
+ *
+ * Chữ số dính liền sau một chữ cái là ĐƠN VỊ, không phải con số: "m2", "m3".
+ * Đọc nhầm thì "18 m2" ra HAI số, bộ lọc đòi cả số 2 phải nằm trong câu trả
+ * lời, và cả dòng bị vứt — màn số không dựng được, TV giữ nguyên ảnh của câu
+ * TRƯỚC. Nhìn từ ngoài y như "hỏi diện tích mà máy ra hình".
+ */
+const layConSo = (x: string): string[] =>
+  (x.match(/(?<!\p{L})\d+(?:[.,]\d+)*/gu) || []).map(khoaSo);
+
+const CA_DOC: [string, string[]][] = [
+  // Lỗi chủ dự án bắt được 20/11/2026 — AI gõ "m2" thay vì "m²"
+  ["18 m2", ["18"]],
+  ["21,5 m2", ["21.5"]],
+  ["250 m3", ["250"]],
+  // Dạng có dấu mũ vẫn phải y như cũ
+  ["18 m²", ["18"]],
+  ["43,75 m²", ["43.75"]],
+  // Số đứng riêng sau khoảng trắng thì KHÔNG được bỏ
+  ["Cosmo Gen 2", ["2"]],
+  ["6 tầng", ["6"]],
+  ["11,470 tỷ", ["11.47"]],
+  ["Trệt + 3 Lầu", ["3"]],
+];
+for (const [vao, mong] of CA_DOC) {
+  const ra = layConSo(vao);
+  const dat = JSON.stringify(ra) === JSON.stringify(mong);
+  if (!dat) hong++;
+  console.log(`${dat ? "OK" : "HONG"}  "${vao}" -> [${ra.join(", ")}]${dat ? "" : "  (mong [" + mong.join(", ") + "])"}`);
+}
+
 console.log(hong ? `\n${hong} ca HỎNG` : "\nTất cả đạt");
 console.log("Lưu ý: luật ở đây là BẢN CHÉP của server.ts — sửa bên kia thì sửa cả đây.");
 if (hong) process.exit(1);

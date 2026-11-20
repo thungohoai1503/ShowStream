@@ -2220,9 +2220,25 @@ const PHU_TOI_DA_KY_TU = 44;
  * BỎ SẠCH nếu không dòng nào có chữ số — "nhãn + chữ" không phải số liệu, đó là
  * câu trả lời bị chẻ ra làm nhiều mảnh, dựng lên màn data nhìn rất vô nghĩa.
  */
-/** Các con số trong một câu, bỏ dấu phân cách: "11,47 tỷ" → ["1147"] */
+/**
+ * Các con số trong một câu, bỏ dấu phân cách: "11,47 tỷ" → ["1147"]
+ *
+ * BỎ chữ số DÍNH LIỀN SAU MỘT CHỮ CÁI, vì đó là ĐƠN VỊ chứ không phải con số:
+ * "m2", "m3", "cm2". Không bỏ thì "18 m2" đọc ra HAI số — 18 và 2 — rồi bộ lọc
+ * đòi cả hai phải nằm trong câu trả lời, mà số 2 kia thì không bao giờ có.
+ *
+ * Lỗi này nuốt nguyên màn số liệu, và nuốt im lặng. Chủ dự án bắt được ngày
+ * 20/11/2026: hỏi "diện tích phòng khách của lô này là bao nhiêu", máy trả lời
+ * đúng — 18 m² phòng khách, 21,5 m² garage — nhưng log ghi "bỏ 2 dòng có số
+ * không nằm trong câu trả lời: Phòng khách 18 m2 | Garage 21,5 m2". Cả hai
+ * dòng bị vứt, màn số không dựng được, nên TV giữ nguyên tấm ảnh của câu
+ * TRƯỚC. Nhìn từ ngoài thì y như "hỏi diện tích mà máy ra hình".
+ *
+ * Chỗ hiểm là nó phụ thuộc AI gõ "m²" hay "m2" — cùng một câu hỏi, lần chạy
+ * được lần không, nên rất dễ tưởng là máy hên xui.
+ */
 function layConSo(s: string): string[] {
-  return (s.match(/\d+(?:[.,]\d+)*/g) || []).map(khoaSo);
+  return (s.match(/(?<!\p{L})\d+(?:[.,]\d+)*/gu) || []).map(khoaSo);
 }
 
 /**
@@ -3885,7 +3901,18 @@ async function startServer() {
             theLienKet: timLienKet(questionText),
             // Máy định chiếu ảnh mà không ra được ảnh nào → nói lý do. Còn "chỉ trả
             // lời bằng chữ" là chuyện bình thường (hỏi giá, hỏi diện tích), đừng báo.
-            ghiChu: duong.ghiChu || smart.ghiChu || ghiChuChiTietLo(questionText) || (smart.showImages && answerOnly ? "Không tìm được ảnh cho câu này" : undefined),
+            /**
+             * "Không tìm được ảnh" chỉ được nói khi THẬT SỰ không tìm được.
+             *
+             * Dòng nhắc này dựng từ hồi answerOnly chỉ xảy ra khi không chọn
+             * nổi tấm ảnh nào. Nay câu ĐO ĐẠC cũng ép answerOnly — máy CỐ Ý bỏ
+             * ảnh để nhường chỗ cho con số — nên nó báo nhầm: hỏi "diện tích
+             * phòng ngủ master", ảnh master có đủ trong SSOT mà màn sale vẫn ghi
+             * tìm không ra. Sales đọc dòng đó giữa buổi tiếp khách sẽ đi tìm
+             * người bổ sung một bộ ảnh vốn đã có sẵn.
+             */
+            ghiChu: duong.ghiChu || smart.ghiChu || ghiChuChiTietLo(questionText)
+              || (smart.showImages && answerOnly && !chiTraSo ? "Không tìm được ảnh cho câu này" : undefined),
             // Xén lại ngay trước khi gửi, KHÔNG chỉ lúc AI vừa trả lời: đáp án
             // lấy từ bộ nhớ đệm là bản lưu hồi còn cho 25 chữ mỗi dòng.
             goiY: smart.goiY ? xenNhacBai(smart.goiY) : undefined,
