@@ -164,12 +164,21 @@ const LOGO_DU_AN = '/thuong-hieu/logo-du-an.png';
 /**
  * Mức phóng cho thẻ CHỈ VỊ TRÍ — "dự án ở đâu".
  *
- * Không có tuyến đường thì không có gì để gióng khung theo, phải chọn tay. Mức
- * 15 cho thấy mấy khu phố quanh dự án cùng hai trục đường lớn: khách nhận ra
- * mình đang ở đâu trong thành phố. Sát hơn thì chỉ còn mấy con hẻm vô danh,
- * rộng hơn thì dự án thành một chấm giữa vùng xám.
+ * Không có tuyến đường thì không có gì để gióng khung theo, phải chọn tay.
+ *
+ * Lùi từ 14 xuống 13 ngày 20/11/2026: chủ dự án xem trên TV và nói "cận quá".
+ * Đúng vậy — ở mức 14 cả màn chỉ còn một rừng nhãn "KHU PHỐ 40", "KHU PHỐ 48",
+ * thứ không nói với khách điều gì cả, vì không ai định vị thành phố bằng số
+ * khu phố. Mức 13 đưa được Võ Văn Kiệt, Nguyễn Văn Linh và QL1 vào khung cùng
+ * với Phú Định, An Lạc, Bình Đông: khách nhìn một cái là biết dự án nằm đâu so
+ * với mấy trục họ đi hằng ngày.
+ *
+ * Còn lùi nữa (12) thì thấy tới Chợ Lớn, Bình Tân, Tân Phú — bao quát hơn thật,
+ * nhưng dự án teo thành một chấm. Muốn đổi thì sửa đúng số này.
+ *
+ * PHẢI LÀ SỐ NGUYÊN — xem chú thích ở veRaster.
  */
-const MUC_CHI_VI_TRI = 14;
+const MUC_CHI_VI_TRI = 13;
 
 /**
  * Đầu nào là DỰ ÁN. Khách hỏi ngược chiều ("từ sân bay về dự án") thì dự án nằm
@@ -224,8 +233,15 @@ function veRaster(du) {
   const ve = document.getElementById('ve');
 
   const W = khung.clientWidth, H = khung.clientHeight;
-  // Một điểm thì không gióng khung theo cái gì được — xem MUC_CHI_VI_TRI.
-  const z = du.chiViTri ? MUC_CHI_VI_TRI : chonMuc(du.diem, W, H);
+  /**
+   * Một điểm thì không gióng khung theo cái gì được — xem MUC_CHI_VI_TRI.
+   *
+   * LÀM TRÒN, vì ô nền của đường lui đánh số theo mức NGUYÊN. Đặt 12.5 thì địa
+   * chỉ ô thành ".../12.5/4609.999999999999/2720.png", máy chủ ô nền trả 400 và
+   * cả màn thành lưới ảnh vỡ. Bắt được lúc thử mức phóng ngày 20/11/2026 —
+   * nhánh vector nuốt mức lẻ ngon lành nên không có gì báo trước.
+   */
+  const z = du.chiViTri ? Math.round(MUC_CHI_VI_TRI) : chonMuc(du.diem, W, H);
   const p = du.diem.map(d => phang(d[0], d[1], z));
   const giua = {
     x: (Math.max(...p.map(q => q.x)) + Math.min(...p.map(q => q.x))) / 2,
@@ -423,6 +439,29 @@ function hienVector() {
 async function veVector(du) {
   await taiMapLibre();
   const khung = document.getElementById('khung');
+
+  /**
+   * `bando` có rồi mà THIẾU nguồn tuyến = lần dựng trước hỏng giữa chừng.
+   *
+   * Khối dựng bên dưới chỉ chạy khi `bando` còn trống. Nhưng nó gán `bando`
+   * TRƯỚC rồi mới chờ `style.load` — chờ quá CHO_TOI_DA là ném lỗi, lúc đó
+   * `bando` đã có mà `addSource('tuyen')` thì chưa kịp chạy. Từ đó về sau mọi
+   * lượt vẽ đều nhảy qua khối dựng rồi chết ở `getSource('tuyen').setData`:
+   *
+   *   [Bản đồ] nền vector hỏng, quay về ảnh ghép OSM:
+   *            Cannot read properties of undefined (reading 'setData')
+   *
+   * Hỏng KÉO DÀI tới khi tải lại trang, và hỏng về phía tốn kém nhất: ảnh ghép
+   * kéo từ tile.openstreetmap.org, tức đúng lúc mạng showroom yếu thì máy bỏ
+   * nền trong máy để ra mạng. Dẹp hẳn bản đồ cũ đi để lượt sau dựng lại từ đầu.
+   */
+  if (bando && !bando.getSource('tuyen')) {
+    console.warn('[Bản đồ] lần dựng trước hỏng giữa chừng — dựng lại từ đầu');
+    try { bando.remove(); } catch { /* đằng nào cũng bỏ */ }
+    document.getElementById('vector')?.remove();
+    bando = null;
+    daXinONen = daCoONen = false;
+  }
 
   if (!bando) {
     const hop = document.createElement('div');
