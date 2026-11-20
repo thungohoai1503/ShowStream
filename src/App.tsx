@@ -240,6 +240,13 @@ export default function App() {
   const [autoSlide, setAutoSlide] = useState(true);
   // v4: băng 3 chủ đề gần nhất, mỗi chủ đề 3 ảnh. Nhóm mới nhất ở đầu mảng (bên trái).
   const [bang, setBang] = useState<NhomAnh[]>([]);
+  /**
+   * Băng hiện tại, đọc được từ trong effect mà không phải khai vào danh sách
+   * phụ thuộc. Khai vào thì effect đổi chủ đề chạy lại mỗi lần băng nhúc nhích,
+   * mà chính nó lại sửa băng — vòng lặp.
+   */
+  const bangRef = useRef<NhomAnh[]>([]);
+  useEffect(() => { bangRef.current = bang; }, [bang]);
   // Nhịp đã chọn phải sống qua lần mở sau: TV Mode không có ô chọn, sales đặt ở
   // bảng điều khiển rồi mới bật TV — reset về mặc định là mất luôn lựa chọn đó.
   const [slideInterval, setSlideInterval] = useState(() => {
@@ -758,8 +765,7 @@ export default function App() {
    */
   useEffect(() => {
     if (khongLai) return;   // màn chiếu chỉ vẽ lại, không tự đổi chủ đề
-    if (!matchedTopic || matchedTopic.id === activeTopic?.id) return;
-    setActiveTopic(matchedTopic);
+    if (!matchedTopic) return;
     // Đưa chủ đề mới vào băng.
     //
     // anhChon là 3 tấm đã được chọn: người chọn qua chon.txt, hoặc server tự
@@ -795,6 +801,27 @@ export default function App() {
           ...nhomMoi[0],
           tatCa: topics.data?.topics.find(t => t.name === matchedTopic.name)?.images ?? matchedTopic.images,
         };
+    /**
+     * CÙNG chủ đề thì thôi — TRỪ KHI hàng của nó đã bị đẩy khỏi lưới.
+     *
+     * Chốt cũ chỉ so `matchedTopic.id === activeTopic?.id` rồi thoát. Ý đúng:
+     * hỏi lại chủ đề đang xem thì đừng giật về ảnh 1 giữa lúc sales đang
+     * thuyết minh một tấm.
+     *
+     * Nhưng lưới chỉ giữ 3 hàng (SO_NHOM_TOI_DA). Chủ dự án bắt được ngày
+     * 20/11/2026: đang xem Cosmo Gen 2, hỏi liền một mạch tám câu đường đi —
+     * mỗi thẻ bản đồ là một hàng, nên ba câu là hàng ảnh Cosmo bị đẩy ra. Tới
+     * lúc quay về "nói về cái mẫu nhà 5 m", máy nhận đúng Cosmo Gen 2 và trả
+     * lời đúng, mà `activeTopic` vẫn còn là Cosmo Gen 2 từ đời nào — chốt cũ
+     * thoát ngay, không ai dựng lại hàng. Lưới toàn thẻ bản đồ, không một tấm
+     * ảnh nhà nào, đúng lúc sales bắt đầu nói về mẫu nhà.
+     *
+     * Nên xét thứ thật sự quan trọng: hàng ấy CÒN trong lưới không.
+     */
+    const laChuDeDangXem = matchedTopic.id === activeTopic?.id;
+    if (laChuDeDangXem && bangRef.current.some(n => n.ten === nhom.ten)) return;
+
+    setActiveTopic(matchedTopic);
     setBang(cu => themNhom(cu, nhom.ten, nhom.anh, nhom.tatCa));
     setPrevSlideIdx(-1);
     setSlideIdx(0);
