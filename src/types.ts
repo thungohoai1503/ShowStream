@@ -119,7 +119,32 @@ export interface TheLienKet {
   lyDo?: string;
 }
 
-export type TheLuoi = TheBanDo | TheChu | TheTrang | TheLienKet;
+/**
+ * Thẻ ẢNH CỦA MỘT CĂN — dùng khi so sánh căn (so-sanh-lo.ts).
+ *
+ * Khác ô ảnh thường ở chỗ nó mang TÊN CĂN. Ảnh trong kho xếp theo mẫu nhà chứ
+ * không theo căn, nên lô 42 và lô 50 (cùng mẫu Cosmo Gen 2) ra đúng một tấm
+ * ảnh — thiếu nhãn căn thì cả sales lẫn khách không biết ô nào là căn nào.
+ * Trên TV nó là một lớp phủ: ảnh đầy khung, nhãn "Lô 42 · Cosmo Gen 2" ở trên.
+ */
+export interface TheLoAnh {
+  loai: "lo-anh";
+  ma: number;
+  mau: string;
+  anh: string;
+  /** Phòng đang so ("phòng ăn"), trống là ảnh mặt tiền */
+  phong?: string;
+  /** Lời nhắc khi phải lùi về ảnh khác: "chưa có ảnh phòng ăn — đang hiện mặt tiền" */
+  chuThich?: string;
+}
+
+export type TheLuoi = TheBanDo | TheChu | TheTrang | TheLienKet | TheLoAnh;
+
+/** Một hàng so sánh căn: tối đa 3 ô, mỗi căn một ô. */
+export interface HangSoSanh {
+  ten: string;
+  o: (TheLoAnh | TheChu)[];
+}
 
 export interface Analysis {
   topic: string;
@@ -151,6 +176,8 @@ export interface Analysis {
   theLienKet?: { ten: string; goc: string; duong: string; nhung: boolean; lyDo?: string };
   /** Lĩnh vực của câu hỏi ("Pháp lý", "Giá & thanh toán"…) — tên hàng cho thẻ chữ */
   linhVuc?: string;
+  /** So sánh căn — một hàng trong lưới, mỗi căn một ô. Xem so-sanh-lo.ts */
+  soSanh?: HangSoSanh;
   at: number;
 }
 

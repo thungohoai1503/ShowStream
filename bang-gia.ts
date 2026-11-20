@@ -31,6 +31,8 @@ export interface LoGia {
   /** Giá gói Air, đồng */
   air: number | null;
   conTrong: boolean;
+  /** Cột "Kết cấu & đặc điểm" — có câu "Phòng ngủ Master rộng 35m²" */
+  ketCau?: string;
 }
 
 /** Số trong ô bảng: "**57.24 m²**" → 57.24; "-" hay chữ thường → null. */
@@ -72,6 +74,7 @@ function cotTheoTen(dongTieuDe: string): Record<string, number> {
     else if (/chưa nt|chưa nội thất/.test(t)) ra.chuaNT = i;
     else if (/gói air/.test(t)) ra.air = i;
     else if (/tình trạng/.test(t)) ra.trang = i;
+    else if (/kết cấu/.test(t)) ra.ketCau = i;
   });
   return ra;
 }
@@ -100,6 +103,7 @@ export function docBangGia(cacTaiLieu: { ten: string; chu: string }[]): LoGia[] 
         chuaNT: tienTrongO(o[cot.chuaNT] ?? ""),
         air: cot.air === undefined ? null : tienTrongO(o[cot.air] ?? ""),
         conTrong: /còn trống|còn hàng/.test(trang),
+        ketCau: cot.ketCau === undefined ? undefined : (o[cot.ketCau] ?? "").replace(/\*/g, "").trim(),
       });
     }
     if (ds.length) return ds;

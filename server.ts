@@ -28,6 +28,7 @@ import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "
 import { duongDiTu, hoiViTriDuAn, theViTriDuAn, TEN_DU_AN } from "./ban-do.ts";
 import { chotQuangDuong, catTheoTu } from "./quang-duong.ts";
 import { quetTrang, timTrang, type TrangHtml } from "./trang.ts";
+import { dungSoSanh, docBangPhong, masterTuKetCau, type LoSoSanh, type PhongMau } from "./so-sanh-lo.ts";
 import { rutLienKet, kiemNhung, nanLink, type LienKet } from "./lien-ket.ts";
 import { docBangGia, timLoChiTiet, dongChiTietLo, dongGiaTheoCau, type LoGia } from "./bang-gia.ts";
 const require = createRequire(import.meta.url);
@@ -1688,6 +1689,60 @@ function napBangGia(): void {
 }
 
 /**
+ * SỐ ĐO PHÒNG theo MẪU NHÀ, rút từ datasheet trong pdf-md/.
+ *
+ * Tên tệp mở đầu bằng tên thư mục mẫu trong SSOT: "Mẫu nhà Cosmo Gen 2 chi
+ * tiết___…". Bỏ "Mẫu nhà" và "chi tiết" là ra đúng tiền tố tên chủ đề ảnh —
+ * "Cosmo Gen 2" — nên thẻ so sánh tìm được cả ảnh lẫn số bằng một cái tên.
+ *
+ * Hiện chỉ Cosmo Gen 2 có datasheet. Cosmo đời 1 thì không, nên so phòng sẽ
+ * lùi về con số duy nhất bảng giá ghi — xem dongPhong trong so-sanh-lo.ts.
+ */
+const BANG_PHONG = new Map<string, PhongMau[]>();
+function napBangPhong(): void {
+  BANG_PHONG.clear();
+  let tep: string[] = [];
+  try { tep = fs.readdirSync(PDF_MD_DIR).filter(f => f.endsWith(".md")); } catch { return; }
+  for (const f of tep) {
+    const mau = f.split("___")[0].replace(/^Mẫu nhà\s+/i, "").replace(/\s+chi tiết$/i, "").trim();
+    if (!mau) continue;
+    const ds = docBangPhong(fs.readFileSync(path.join(PDF_MD_DIR, f), "utf-8"));
+    if (ds.length) BANG_PHONG.set(mau, ds);
+  }
+  if (BANG_PHONG.size) {
+    console.log(`📐  Số đo phòng: ${[...BANG_PHONG].map(([m, d]) => `${m} (${d.length} phòng)`).join(", ")}`);
+  }
+}
+
+/**
+ * Một căn để SO SÁNH, gộp bảng giá và rổ hàng.
+ *
+ * MẪU NHÀ lấy BẢNG GIÁ TRƯỚC, rổ hàng sau. Hai nguồn vênh nhau ở lô 3: rổ hàng
+ * ghi "Cosmo v2" — và lotModelToBrand hiểu thành Gen 2 — còn bảng giá ghi
+ * "Cosmo", kết cấu "trệt + lửng + 2 lầu + sân thượng", sàn 175 m². Gen 2 là 6
+ * tầng, 250 m². Bảng giá đúng: lô 3 là Cosmo ĐỜI 1. Lấy rổ hàng thì thẻ so sánh
+ * chiếu nhầm ảnh Gen 2 cho lô 3. Bắt được ngày 20/11/2026 khi dựng so sánh.
+ */
+function layLoSoSanh(ma: number): LoSoSanh | null {
+  const rh = LOT_DATA.find(l => l.lot === ma);
+  const bg = bangGia.find(l => l.ma === ma);
+  if (!rh && !bg) return null;
+  const mau = lotModelToBrand(bg?.mau || rh?.model || "");
+  if (!mau) return null;
+  return {
+    ma,
+    mau,
+    datThuc: bg?.dat ?? undefined,
+    datGcn: rh && Number.isFinite(rh.landArea) ? rh.landArea : undefined,
+    sanSuDung: bg?.san ?? undefined,
+    sanGpxd: rh && rh.floorArea > 0 ? rh.floorArea : undefined,
+    giaChuaNT: bg?.chuaNT ?? undefined,
+    giaAir: bg?.air ?? undefined,
+    masterBangGia: masterTuKetCau(bg?.ketCau),
+  };
+}
+
+/**
  * MÀN SỐ CỦA MỘT LÔ — "hiển thị chi tiết lô 42".
  *
  * Số dựng bằng CODE từ bảng giá, không qua AI, nên câu lệnh này cho ra màn số
@@ -3084,6 +3139,7 @@ async function startServer() {
   napKichBan();
   // Bảng giá đọc SAU napKichBan vì cùng một lẽ với liên kết — xem chú thích dưới
   napBangGia();
+  napBangPhong();
   /**
    * Rút liên kết SAU napKichBan, và nằm NGOÀI nhánh SSOT.
    *
@@ -3352,6 +3408,12 @@ async function startServer() {
   interface ConversationMemory {
     utterances: { text: string; topic: string; at: number }[];
     transcript: { role: "khách" | "máy"; text: string }[];
+    /**
+     * Bộ căn đang so ("3 căn 42, 3 và 50"), để câu sau nói "trong 3 căn này"
+     * hay "căn 50 rộng nhất" còn biết là so với những căn nào.
+     * Mỗi màn sale một bộ — nhớ theo ổ cắm WS, như mọi thứ trong bộ nhớ này.
+     */
+    boSoSanh?: number[];
   }
   const memories = new WeakMap<WebSocket, ConversationMemory>();
   const UTTERANCE_WINDOW = 5;   // cho heuristic/RAG
@@ -3563,6 +3625,26 @@ async function startServer() {
           const mem = getMemory(ws);
           const questionText = latest || cmd.text;
 
+          /**
+           * SO SÁNH CĂN — dựng trước mọi thứ khác, bằng luật chữ, không cần AI.
+           *
+           * Dựng sớm vì ba chỗ phía dưới cần nó: bộ lọc tiếng đệm ("căn 3 với
+           * 50" chỉ bốn chữ, không chạm từ khóa dự án nào, sẽ bị nuốt), khoá bộ
+           * đệm câu trả lời, và dữ kiện đưa cho AI. Xem so-sanh-lo.ts.
+           */
+          const ss = dungSoSanh(questionText, mem.boSoSanh ?? [], layLoSoSanh,
+            mau => BANG_PHONG.get(mau), topicsData?.topics ?? []);
+          if (ss?.boMoi) mem.boSoSanh = ss.boMoi;
+          if (ss) console.log(`[So sánh] lô ${ss.can.join(" · ")} — ${ss.ten}`);
+          /**
+           * Khoá bộ đệm phải mang theo BỘ CĂN.
+           *
+           * "căn 50 rộng nhất" nghĩa là rộng nhất trong bộ đang so — bộ khác thì
+           * câu trả lời khác. Khoá chỉ có chữ thì lần sau, so bộ khác, máy trả
+           * lại nguyên câu của bộ cũ.
+           */
+          const cauKhoa = ss ? `${questionText} ⟨so sánh lô ${ss.can.join(",")}⟩` : questionText;
+
           // Lọc tiếng đệm TRƯỚC khi báo "đang phân tích" — khỏi nháy màn hình
           // vì một câu mà đằng nào cũng không gọi API
           /**
@@ -3584,6 +3666,7 @@ async function startServer() {
            * không tốn gì, đúng lý lẽ của nhánh nơi chốn ngay trên.
            */
           if (isJunkUtterance(questionText)
+              && !ss
               && !diaDiemTuCau(questionText)
               && !timTrang(questionText, khoTrang)
               && !timLienKet(questionText)) {
@@ -3596,7 +3679,7 @@ async function startServer() {
           // (chặn một câu miễn phí là mất trắng — nhất là lúc API chết, cache là
           // thứ duy nhất còn chạy). generateAnswer bên dưới sẽ lấy đúng mục này.
           const topicKey = ctx || "(chưa hiển thị gì)";
-          const coSanTrongCache = !!layCache(questionText, topicKey, duocDungCache(questionText));
+          const coSanTrongCache = !!layCache(cauKhoa, topicKey, duocDungCache(questionText));
 
           if (!coSanTrongCache) {
             ws.send(JSON.stringify({ type: "analyzing" }));
@@ -3611,10 +3694,10 @@ async function startServer() {
 
           // Tra bảng lô đưa vào làm dữ kiện — Claude vẫn là bên quyết định câu trả lời,
           // nhưng khỏi phải tự dò trong danh sách 50 lô (dễ đọc nhầm số)
-          const lotFact = lookupLotFact(questionText);
+          const lotFact = ss ? ss.dukien : lookupLotFact(questionText);
           const history = mem.transcript.map(m => `${m.role}: ${m.text}`);
           const q = lotFact ? `${questionText}\n\n[Dữ kiện tra được từ rổ hàng: ${lotFact}]` : questionText;
-          const smart = await generateAnswer(q, ctx || "(chưa hiển thị gì)", history, questionText);
+          const smart = await generateAnswer(q, ctx || "(chưa hiển thị gì)", history, cauKhoa);
 
           if (!smart) {
             // Claude lỗi/hết quota → giữ nguyên màn hình, đừng để TV trống
@@ -3628,8 +3711,8 @@ async function startServer() {
              * vì tôi đặt nhánh dự phòng NẰM TRONG nhánh AI. Đúng lúc cần nhất
              * thì nó không chạy.
              */
-            const theKhiLoi = await theBanDo(diaDiemTuCau(questionText))
-              ?? (hoiViTriDuAn(questionText) ? theViTriDuAn(diaChiDuAn()) : undefined);
+            const theKhiLoi = ss ? undefined : (await theBanDo(diaDiemTuCau(questionText))
+              ?? (hoiViTriDuAn(questionText) ? theViTriDuAn(diaChiDuAn()) : undefined));
             ws.send(JSON.stringify({ type: "analysis", engine: "error", topic: ctx || "", summary: "", keywords: [], confidence: 0, knowledge: [], answer: lotFact, answerOnly: true, phase: "final",
               the: theKhiLoi,
               // Dò trang cũng là luật chữ, không dính gì AI — xem chú thích ở gói tin chính
@@ -3638,11 +3721,15 @@ async function startServer() {
               // Màn số của một lô cũng dựng bằng code từ bảng giá — AI chết thì
               // nó vẫn lên, y như thẻ bản đồ ngay trên.
               nhanSo: nhanManSo(questionText, ctx || "", linhVucTuCau(questionText)),
-              soLieu: soLieuChiTietLo(questionText),
+              soLieu: ss ? undefined : soLieuChiTietLo(questionText),
+              // So sánh căn dựng từ bảng giá và rổ hàng — AI chết thì vẫn lên
+              soSanh: ss ? { ten: ss.ten, o: ss.o } : undefined,
               linhVuc: linhVucTuCau(questionText),
               // Hết ngân sách và AI lỗi là hai chuyện khác nhau — sales cần biết
               // đúng cái nào để xử: một cái chờ mai, một cái hỏi lại ngay.
-              ghiChu: theKhiLoi
+              ghiChu: ss
+                ? (ss.ghiChu || "AI không trả lời được, nhưng thẻ so sánh dựng từ bảng giá đã lên")
+                : theKhiLoi
                 ? (theKhiLoi.chiViTri
                   ? "AI không trả lời được, nhưng vị trí dự án thì máy tự biết — bản đồ đã lên TV"
                   : `AI không trả lời được, nhưng đường đi tra được — bản đồ đã lên TV (${theKhiLoi.km} km)`)
@@ -3760,6 +3847,14 @@ async function startServer() {
             aiTopic = null; aiImages = [];
           }
 
+          /**
+           * Câu SO SÁNH: hàng so sánh là thứ duy nhất lên lưới.
+           *
+           * Bỏ ảnh và chủ đề AI chọn — AI hay chọn một bộ ảnh của một mẫu, mà
+           * câu này nói về nhiều căn. Để nó lọt thì lưới có hai hàng tranh nhau
+           * và TV nhảy sang ảnh mẫu AI chọn thay vì căn đầu tiên.
+           */
+          if (ss) { aiTopic = null; aiImages = []; }
           const finalTopic = aiTopic || ctx || "";
           const knowledge = getTopicKnowledge(finalTopic);
           // Không chọn được ảnh nào → chỉ trả lời, giữ nguyên ảnh đang chiếu.
@@ -3825,7 +3920,7 @@ async function startServer() {
           ws.send(JSON.stringify({
             type: "analysis",
             engine: smart.engine,
-            topic: finalTopic,
+            topic: ss ? ss.ten : finalTopic,
             summary: finalTopic,
             keywords: [],
             confidence: 1,
@@ -3864,14 +3959,14 @@ async function startServer() {
              * câu hỏi nữa (xem CO_CON_SO).
              */
             /** Nhãn in mờ trên đầu màn DATA — xem nhanManSo(). */
-            nhanSo: nhanManSo(questionText, finalTopic, smart.linhVuc || linhVucTuCau(questionText)),
+            nhanSo: ss ? undefined : nhanManSo(questionText, finalTopic, smart.linhVuc || linhVucTuCau(questionText)),
             // Sales GỌI ĐÍCH DANH màn số ("hiển thị chi tiết lô 42") thì cho lên,
             // bất kể có ảnh mới hay có tra ra đường: họ đang định chỉ vào mấy con
             // số này cho khách xem, mà số thì dựng từ bảng giá nên luôn có.
             // Câu ĐO ĐẠC không còn kéo ảnh mới lên (xem hoiChiSo ở trên) nên nó
             // tự đi lọt luật nhường ảnh. Tra ra ĐƯỜNG ĐI thì vẫn nhường, vì bản
             // đồ chiếm màn và tiêu đề của nó đã ghi sẵn số km.
-            soLieu: soLieuChiTietLo(questionText)
+            soLieu: ss ? undefined : soLieuChiTietLo(questionText)
               ?? soLieuGia(questionText)
               ?? (theDuong || doiAnh ? undefined
                 : (!smart.outOfScope && CO_CON_SO.test(duong.cau || "")
@@ -3883,7 +3978,9 @@ async function startServer() {
              * bản đồ ngay khi sales bấm thẻ, không phải chờ tra lại giữa lúc
              * khách đang nhìn. Tra một lần, dùng cả hai màn.
              */
-            the: theDuong,
+            the: ss ? undefined : theDuong,
+            /** So sánh căn — một hàng, mỗi căn một ô. Xem so-sanh-lo.ts */
+            soSanh: ss ? { ten: ss.ten, o: ss.o } : undefined,
             /**
              * THẺ TRANG — câu hỏi gọi tên một trang HTML trong kho.
              *
@@ -3911,8 +4008,8 @@ async function startServer() {
              * tìm không ra. Sales đọc dòng đó giữa buổi tiếp khách sẽ đi tìm
              * người bổ sung một bộ ảnh vốn đã có sẵn.
              */
-            ghiChu: duong.ghiChu || smart.ghiChu || ghiChuChiTietLo(questionText)
-              || (smart.showImages && answerOnly && !chiTraSo ? "Không tìm được ảnh cho câu này" : undefined),
+            ghiChu: ss?.ghiChu || duong.ghiChu || smart.ghiChu || ghiChuChiTietLo(questionText)
+              || (smart.showImages && answerOnly && !chiTraSo && !ss ? "Không tìm được ảnh cho câu này" : undefined),
             // Xén lại ngay trước khi gửi, KHÔNG chỉ lúc AI vừa trả lời: đáp án
             // lấy từ bộ nhớ đệm là bản lưu hồi còn cho 25 chữ mỗi dòng.
             goiY: smart.goiY ? xenNhacBai(smart.goiY) : undefined,
@@ -4085,6 +4182,7 @@ async function startServer() {
     if (SSOT_DIR) taiLieuBanHang = await quetTaiLieu(SSOT_DIR, pdfParse);
     napKichBan();
     napBangGia();
+    napBangPhong();
     await napLienKet();
     loadCache();
     const d = rebuild();

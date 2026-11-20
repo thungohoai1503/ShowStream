@@ -305,6 +305,9 @@ export function useDeepgram() {
               theTrang: msg.theTrang?.duong ? msg.theTrang : undefined,
               theLienKet: msg.theLienKet?.duong ? msg.theLienKet : undefined,
               linhVuc: msg.linhVuc || undefined,
+              // So sánh căn — PHẢI chép ở đây: thiếu dòng này thì máy chủ gửi đủ
+              // mà màn sale không bao giờ thấy, đúng cái bẫy chép-từng-trường.
+              soSanh: Array.isArray(msg.soSanh?.o) && msg.soSanh.o.length ? msg.soSanh : undefined,
               at: Date.now(),
             },
             ...s.analyses,

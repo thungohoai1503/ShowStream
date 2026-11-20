@@ -1404,3 +1404,85 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
   overflow-wrap: anywhere;
   user-select: all;
 }
+
+/* ── SO SÁNH CĂN (so-sanh-lo.ts) ─────────────────────────────────────────────
+   Mỗi căn một ô, chung một hàng; TV chiếu từng căn một. */
+
+/* Nhãn số căn trên ô ảnh. Lô 42 và lô 50 cùng mẫu nên cùng MỘT tấm ảnh — nhãn
+   này là thứ duy nhất phân biệt hai ô, nên phải to và nằm giữa, không nép góc.
+   Nằm TRÊN chứ không dưới: đáy ô là chỗ tên hàng chữ to đè lên — đặt dưới thì
+   tên hàng "So sánh lô 42 · 3 · 50" che mất nhãn của hai ô đầu, chỉ còn đọc
+   được ô cuối. Bắt được lúc chụp màn sale thật. */
+.bc3-lo-nhan {
+  position: absolute;
+  left: 50%;
+  top: 0.5cqw;
+  transform: translateX(-50%);
+  padding: 0.2cqw 0.9cqw;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 1.5cqw;
+  font-weight: 700;
+  white-space: nowrap;
+  z-index: 2;
+}
+/* Phải lùi về ảnh khác (thiếu ảnh phòng) → viền vàng để sales biết ô này
+   không phải ảnh phòng vừa hỏi. Rê chuột lên là thấy lý do. */
+.bc3-lo-nhan.thieu { box-shadow: 0 0 0 0.15cqw #f5b301; }
+
+/* Thẻ số ghi rõ CĂN NÀO — ba thẻ số cạnh nhau mà không ghi thì chỉ thấy ba
+   con số trôi nổi. */
+.bc3-the-lo {
+  font-size: 0.8cqw;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.85;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* TV: ảnh một căn, đầy khung, trên nền mờ của chính nó. */
+.tv-lo-anh {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  overflow: hidden;
+  background: #000;
+  animation: tvChuHien 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.tv-lo-anh-nen {
+  position: absolute;
+  inset: -4%;
+  background-size: cover;
+  background-position: center;
+  filter: blur(2.2cqw) brightness(0.45);
+}
+.tv-lo-anh-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* Tên căn: cùng kiểu với tiêu đề bản đồ, để khách đọc quen một kiểu nhãn. */
+.tv-lo-anh-ten {
+  position: absolute;
+  top: 4cqh;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1.1cqh 3.4cqw;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(1cqw);
+  color: #fff;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 3.6cqw;
+  font-weight: 400;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-lo-anh { animation: none; }
+}
