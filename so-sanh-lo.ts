@@ -258,12 +258,26 @@ export function dongPhong(l: LoSoSanh, bangPhong: PhongMau[] | undefined, uuTien
       const p = PHONG.find(x => x.bang.test(r.ten));
       if (p && !theoKhoa.has(p.khoa)) theoKhoa.set(p.khoa, r);
     }
+    /**
+     * Khách hỏi ĐÍCH DANH một phòng mà mẫu này không có số đo phòng đó → thẻ
+     * TRỐNG, không lấy phòng khác lấp vào. Xem chú thích ở nhánh bảng giá dưới.
+     */
+    if (uuTien && !theoKhoa.has(uuTien)) return [];
     return thuTu
       .filter(k => theoKhoa.has(k))
       .slice(0, 6)
       .map(k => ({ nhan: hoaDau(theoKhoa.get(k)!.ten), giaTri: m2(theoKhoa.get(k)!.m2) }));
   }
-  if (l.masterBangGia != null) {
+  /**
+   * Bảng giá chỉ ghi được PHÒNG NGỦ MASTER — nên chỉ dùng khi khách hỏi master
+   * hoặc không hỏi phòng nào.
+   *
+   * Trước đây nhánh này trả master cho mọi câu. Chủ dự án hỏi "diện tích phòng
+   * khách lô 3 với lô 42" (20/11/2026): thẻ lô 42 ra phòng sinh hoạt 18 m²,
+   * còn thẻ lô 3 ra "Phòng ngủ master 35 m²" — khách hỏi một phòng, TV đặt
+   * cạnh nhau hai phòng khác nhau, nhìn như lô 3 có phòng khách gấp đôi.
+   */
+  if (l.masterBangGia != null && (!uuTien || uuTien === "master")) {
     return [{ nhan: "Phòng ngủ master", giaTri: m2(l.masterBangGia), phu: "theo bảng giá" }];
   }
   return [];
@@ -370,7 +384,7 @@ export function dungSoSanh(
       : dongPhong(l, phongCua(l.mau), phong?.khoa);
     const chu = soLieu.length
       ? `${nhanLo(l)}: ${soLieu.map(s => `${s.nhan.toLowerCase()} ${s.giaTri}${s.phu ? ` (${s.phu})` : ""}`).join(", ")}.`
-      : `${nhanLo(l)}: chưa có ${TEN_CHE_DO[che]} trong dữ liệu.`;
+      : `${nhanLo(l)}: chưa có ${che === "phong-so" && phong ? `số đo ${phong.ten}` : TEN_CHE_DO[che]} trong dữ liệu.`;
     return { loai: "chu" as const, chu, soLieu: soLieu.length ? soLieu : undefined, nhanSo: nhanLo(l), tenChuDe: ten };
   });
 

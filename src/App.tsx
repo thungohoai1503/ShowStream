@@ -1369,7 +1369,9 @@ export default function App() {
     setBang(cu => themNhom(cu, ss.ten, khoa));
     if (timerRef.current) clearInterval(timerRef.current);
     setAutoSlide(false);
-    hienThe(ss.o[0]);
+    // Lên thẻ ĐẦU TIÊN CÓ GÌ ĐỂ CHIẾU. Hỏi phòng khách lô 3 với lô 42: lô 3
+    // không có số đo phòng khách nên thẻ trống — đưa nó lên thì TV đứng im.
+    hienThe(ss.o.find(t => t.loai === "lo-anh" || !!t.soLieu?.length) ?? ss.o[0]);
   }, [latestAnalysis, khongLai, hienThe]);
 
 

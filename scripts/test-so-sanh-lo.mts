@@ -158,6 +158,21 @@ kiem("chế độ: \"phòng ăn đẹp\" → ảnh phòng", cheDo("phòng ăn c�
   kiem("chủ đề gộp: hỏi bếp thì lấy tệp tên \"bep\"", (k2.o[0] as any).anh === "x/bep_7.jpg", (k2.o[0] as any).anh);
 }
 
+{
+  // Hỏi ĐÍCH DANH một phòng mà mẫu không có số đo phòng đó → thẻ trống,
+  // KHÔNG lấy phòng khác lấp vào (lỗi bắt được 20/11/2026)
+  const k = dungSoSanh("diện tích phòng khách lô 3 với lô 42 cái nào rộng hơn", [], layLo, phongCua, CHU_DE)!;
+  const l3 = k.o.find(o => (o as any).nhanSo?.startsWith("Lô 3")) as any;
+  const l42 = k.o.find(o => (o as any).nhanSo?.startsWith("Lô 42")) as any;
+  kiem("hỏi phòng khách: lô 3 (không có số) KHÔNG hiện master thay vào", !l3?.soLieu, l3?.soLieu?.[0]?.nhan);
+  kiem("hỏi phòng khách: thẻ trống nói rõ thiếu phòng khách", /chưa có số đo phòng khách/.test(l3?.chu ?? ""), l3?.chu);
+  kiem("hỏi phòng khách: lô 42 dòng đầu là phòng sinh hoạt", l42?.soLieu?.[0]?.nhan === "Phòng sinh hoạt", l42?.soLieu?.[0]?.nhan);
+  const kb = dungSoSanh("so sánh diện tích bếp lô 42 với lô 50", [], layLo, phongCua, CHU_DE)!;
+  kiem("hỏi bếp: dòng đầu là bếp", (kb.o[0] as any).soLieu?.[0]?.nhan === "Bếp", (kb.o[0] as any).soLieu?.[0]?.nhan);
+  const km = dungSoSanh("phòng ngủ master lô 3 với lô 42 rộng bao nhiêu", [], layLo, phongCua, CHU_DE)!;
+  kiem("hỏi master: Gen 1 vẫn lùi về bảng giá", (km.o[0] as any).soLieu?.[0]?.giaTri === "35 m²");
+}
+
 kiem("đọc master từ cột kết cấu bảng giá",
   masterTuKetCau("Mẫu nhà phố cao cấp: Mặt tiền rộng 5m, Phòng ngủ Master rộng 35m². Kết cấu: ...") === 35);
 kiem("đọc bảng phòng datasheet: 9 dòng", PHONG["Cosmo Gen 2"].length === 9);
