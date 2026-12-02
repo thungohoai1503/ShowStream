@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDeepgram } from "./hooks/useDeepgram";
 import { useTopics } from "./hooks/useTopics";
+import { useDuAn } from "./hooks/useDuAn";
 import type { Topic, Analysis, SoLieu, TheBanDo, TheChu, TheLuoi, TheTrang, TheLienKet, TheLoAnh } from "./types";
 import { MAX_DISPLAY_IMAGES, NHIP_DOI_ANH, CAC_NHIP_DOI_ANH, KHOA_NHIP } from "../shared-config";
 import { LogoShowStream } from "./LogoShowStream";
@@ -148,6 +149,8 @@ function laPhimCuaUngDung(k: string): boolean {
 export default function App() {
   const dg = useDeepgram();
   const topics = useTopics();
+  /** Dự án đang chạy — ShowStream chạy nhiều dự án, mỗi lúc một (du-an.ts). */
+  const { duAn, dangChuyen, chuyen } = useDuAn();
   const thamSo = new URLSearchParams(location.search);
   /**
    * Có xoay nội dung 90 độ không.
@@ -528,24 +531,26 @@ export default function App() {
     return base;
   }, [latestAnalysis, topics.data]);
 
-  // Ảnh mở đầu: ngoại thất Cosmo Gen 2.
+  // Ảnh mở đầu: chủ đề dự án khai trong du-an/<mã>/du-an.json → anhMoDau
+  // (Ny'ah: ngoại thất Cosmo Gen 2). Trước đây "Cosmo Gen 2" viết cứng ở đây.
   // (Trước đây trỏ vào "vi_tri" — chủ đề cũ đã bị bỏ khi chuyển sang SSOT, nên
   //  màn hình mở lên trống trơn chứ không phải hiện sai chủ đề.)
   const defaultSetRef = useRef(false);
   useEffect(() => {
     if (khongLai) return;   // chờ bảng điều khiển đẩy sang, đừng tự chọn ảnh mở đầu
-    if (defaultSetRef.current || !topics.data?.topics.length) return;
+    if (defaultSetRef.current || !topics.data?.topics.length || !duAn) return;
     const list = topics.data.topics;
+    const tenMoDau = duAn.hienTai.anhMoDau?.[0] ?? "";
     // Ba tầng dự phòng — mỗi tầng chỉ dùng khi tầng trên không còn tồn tại,
     // để không bao giờ lặp lại cảnh màn hình mở lên trống trơn
     const withImages = (t: Topic) => t.images.length > 0;
     const def =
-      list.find(t => t.name === "Cosmo Gen 2" && withImages(t))                    // 1. đúng mẫu mong muốn
+      list.find(t => !!tenMoDau && t.name === tenMoDau && withImages(t))           // 1. đúng chủ đề dự án khai
       || list.find(t => t.name.split(" - ").length === 1 && withImages(t))         // 2. ngoại thất bất kỳ
       || list.find(withImages);                                                    // 3. bất kỳ chủ đề nào có ảnh
     if (def) {
-      if (def.name !== "Cosmo Gen 2") {
-        console.warn(`[Ảnh mở đầu] Không tìm thấy "Cosmo Gen 2", dùng tạm "${def.name}". Kiểm tra lại tên chủ đề trong SSOT.`);
+      if (tenMoDau && def.name !== tenMoDau) {
+        console.warn(`[Ảnh mở đầu] Không tìm thấy "${tenMoDau}", dùng tạm "${def.name}". Kiểm tra lại tên chủ đề trong SSOT.`);
       }
       setActiveTopic(def);
       // Ảnh mở đầu cũng theo lựa chọn đã chốt, để màn hình lúc chờ khách cũng là
@@ -556,7 +561,7 @@ export default function App() {
     } else {
       console.warn("[Ảnh mở đầu] Không có chủ đề nào chứa ảnh — kiểm tra thư mục SSOT.");
     }
-  }, [topics.data]);
+  }, [topics.data, duAn]);
 
   /**
    * v4: dải ảnh hiển thị = BĂNG CHỦ ĐỀ trải phẳng, không phải ảnh của một chủ đề.
@@ -1373,6 +1378,35 @@ export default function App() {
     // không có số đo phòng khách nên thẻ trống — đưa nó lên thì TV đứng im.
     hienThe(ss.o.find(t => t.loai === "lo-anh" || !!t.soLieu?.length) ?? ss.o[0]);
   }, [latestAnalysis, khongLai, hienThe]);
+
+  /**
+   * DỰ ÁN ĐỔI → dọn SẠCH màn hình rồi tải chủ đề của dự án mới.
+   *
+   * Không dọn thì lưới vẫn giữ ba hàng ảnh Ny'ah, TV vẫn chiếu tấm Ny'ah đang
+   * dở, ô nhắc bài vẫn là câu trả lời Ny'ah — trong khi sales đã sang CAG và
+   * đang mở miệng giới thiệu dự án kia.
+   *
+   * Lần nạp ĐẦU không tính là đổi: mở trang lên là nhận dự án đang chạy.
+   */
+  const maDuAnRef = useRef<string | null>(null);
+  useEffect(() => {
+    const ma = duAn?.hienTai.ma;
+    if (!ma) return;
+    if (maDuAnRef.current === null) { maDuAnRef.current = ma; return; }
+    if (maDuAnRef.current === ma) return;
+    maDuAnRef.current = ma;
+    topics.xoa();   // bỏ danh sách cũ TRƯỚC — xem chú thích ở useTopics.xoa
+    topics.refresh();
+    if (khongLai) return;   // TV / admin chỉ vẽ lại thứ màn sale đẩy sang
+    if (timerRef.current) clearInterval(timerRef.current);
+    setChuTv(null); setDataTv(null); setNhanSo(null);
+    setManBanDo(null); setManTrang(null); setManLienKet(null); setManLoAnh(null);
+    setBang([]); setTheTrongLuoi({}); setActiveTopic(null);
+    setSlideIdx(0); setPrevSlideIdx(-1);
+    defaultSetRef.current = false;
+    dg.clearTranscript();
+    showToast(`🔀 Đã chuyển sang dự án ${duAn!.hienTai.ten}`);
+  }, [duAn?.hienTai.ma]);
 
 
   // Keyboard nav
@@ -2236,6 +2270,31 @@ export default function App() {
             >
               {dg.listening ? "listening" : "mute"}
             </button>
+            {/* CHUYỂN DỰ ÁN — mỗi dự án một nút, nút đang chạy tô đậm. Chỉ hiện
+                khi có từ hai dự án trở lên. Nói "chuyển sang dự án …" cũng được. */}
+            {duAn && duAn.ds.length > 1 && (
+              <div className="chon-du-an" role="group" aria-label="Dự án đang chạy">
+                {duAn.ds.map(d => {
+                  const dangChay = d.ma === duAn.hienTai.ma;
+                  return (
+                    <button
+                      key={d.ma}
+                      className={`btn chon-du-an-nut${dangChay ? " dang-chay" : ""}`}
+                      disabled={dangChuyen || dangChay}
+                      aria-pressed={dangChay}
+                      title={dangChay ? "Dự án đang chạy" : `Chuyển sang dự án ${d.ten}`}
+                      onClick={async () => {
+                        showToast(`⏳ Đang chuyển sang ${d.ten}…`);
+                        const loi = await chuyen(d.ma);
+                        if (loi) showToast(`⚠ ${loi}`);
+                      }}
+                    >
+                      {d.ten}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             {/* Quét lại — trước đây chỉ có ở bảng admin. Nhưng người đứng trước
                 khách là sales, và người bỏ ảnh mới vào Drive cũng thường là họ.
                 Bắt mở thêm một cửa sổ admin chỉ để bấm một nút là thừa.

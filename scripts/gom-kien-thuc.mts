@@ -17,7 +17,9 @@ import { quetThreadHistory, laTapChat, TEP_KIEN_THUC } from "../kien-thuc-chung.
 // bản đầu viết "\1Ldq..." bị hiểu thành escape bát phân, esbuild từ chối dịch.
 const SSOT_BASE = "G:/.shortcut-targets-by-id/1LdqIsQd0Xkvy4B_qBCdVp2SVBHzhMprV";
 const GHI = process.argv.includes("--ghi");
-const DICH = path.join(import.meta.dirname, "..", TEP_KIEN_THUC);
+// Tệp dữ liệu nằm trong du-an/<mã>/ của dự án đang chạy (DU_AN=<mã> để chọn)
+import { tepDuAn } from "../du-an.ts";
+const DICH = tepDuAn(TEP_KIEN_THUC);
 
 if (GHI && fs.existsSync(DICH)) {
   console.log(`${TEP_KIEN_THUC} đã có rồi — không ghi đè.`);

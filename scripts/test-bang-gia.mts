@@ -11,7 +11,11 @@ import fs from "fs";
 import path from "path";
 import { docBangGia, timLoChiTiet, dongChiTietLo, dongGiaTheoCau, tien, type LoGia } from "../bang-gia.ts";
 
-const TEP = path.join(import.meta.dirname, "..", "tai-lieu-ban-hang.json");
+// Tệp dữ liệu nằm trong du-an/<mã>/ của dự án đang chạy (DU_AN=<mã> để chọn)
+import { tepDuAn } from "../du-an.ts";
+// Bài thử này kiểm bảng giá NY'AH — ghim dự án, đừng theo dự án máy đang chạy
+process.env.DU_AN ||= "nyah-phu-dinh";
+const TEP = tepDuAn("tai-lieu-ban-hang.json");
 let taiLieu: { ten: string; chu: string }[];
 try {
   taiLieu = JSON.parse(fs.readFileSync(TEP, "utf8")).ds;

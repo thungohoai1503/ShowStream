@@ -22,10 +22,13 @@ import path from "path";
 
 // Phải TRÙNG với TOA_DO_DU_AN trong ban-do.ts — sửa bên kia nhớ sửa cả đây,
 // lệch nhau thì quãng đường trong danh sách đo từ một chỗ, lúc vẽ lại từ chỗ khác.
-const TOA_DO = (process.env.TOA_DO_DU_AN || "10.7184437,106.6216662").split(",").map(Number);
+// Toạ độ lấy từ cấu hình dự án đang chạy — du-an/<mã>/du-an.json
+import { duAn, tepDuAn } from "../du-an.ts";
+if (!duAn().toaDo) { console.error(`${duAn().ten} chưa có toạ độ trong du-an.json — không lấy tiện ích được`); process.exit(1); }
+const TOA_DO = duAn().toaDo!;
 const BAN_KINH = Number(process.argv[2]) || 3000;
 const TOI_DA = Number(process.argv[3]) || 200;
-const TEP = path.join(import.meta.dirname, "..", "tien-ich-quanh-du-an.json");
+const TEP = tepDuAn("tien-ich-quanh-du-an.json");
 const DANH_TINH = "ShowStream/1.0 (showroom kiosk; explore@nhadat.company)";
 
 /**

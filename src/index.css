@@ -1486,3 +1486,32 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .tv-lo-anh { animation: none; }
 }
+
+/* ── CHUYỂN DỰ ÁN (du-an.ts) ─────────────────────────────────────────────────
+   Một cụm nút liền nhau, nút đang chạy tô đậm. Liếc là biết đang ở dự án nào —
+   nói nhầm tên dự án trước mặt khách thì không gỡ lại được. */
+.chon-du-an {
+  display: inline-flex;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.chon-du-an .chon-du-an-nut {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.62);
+  font-weight: 500;
+}
+.chon-du-an .chon-du-an-nut + .chon-du-an-nut { border-left: 1px solid rgba(255, 255, 255, 0.18); }
+.chon-du-an .chon-du-an-nut.dang-chay {
+  background: #16a34a;
+  color: #fff;
+  font-weight: 700;
+  opacity: 1;
+  cursor: default;
+}
+.chon-du-an .chon-du-an-nut:not(.dang-chay):hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); color: #fff; }
+.chon-du-an .chon-du-an-nut:disabled:not(.dang-chay) { opacity: 0.5; cursor: wait; }
+.chon-du-an .chon-du-an-nut:focus-visible { outline: 2px solid #4ade80; outline-offset: -2px; }

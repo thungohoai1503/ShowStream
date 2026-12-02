@@ -156,9 +156,16 @@ export function moKhoTaiLieu(thuMuc: string) {
  * Có nhớ theo dấu vân tay của cả bộ file (đường dẫn + thời điểm sửa + dung
  * lượng): không đổi thì đọc lại từ đĩa, khỏi phải trích PDF 12 MB mỗi lần khởi động.
  */
+/**
+ * @param boQuaThem  mẫu đường dẫn (tương đối với SSOT) KHÔNG được đọc làm kiến
+ *   thức bán hàng — lấy từ boQuaTaiLieu trong cấu hình dự án. Thư mục CAG để
+ *   chung tài liệu yêu cầu kỹ thuật NỘI BỘ (Blender, máy render, phân công…)
+ *   với tư liệu dự án; đọc vào thì AI đem chuyện đó kể cho khách.
+ */
 export async function quetTaiLieu(
   goc: string,
   boDocPdf: (b: Buffer) => Promise<{ text: string }>,
+  boQuaThem: RegExp[] = [],
 ): Promise<TaiLieu[]> {
   const dsFile: { p: string; rel: string; mt: number; kt: number }[] = [];
   (function di(d: string) {
@@ -169,9 +176,11 @@ export async function quetTaiLieu(
       if (e.isDirectory()) { di(p); continue; }
       if (!DUOI_DOC.has(path.extname(e.name).toLowerCase())) continue;
       if (BO_QUA.test(e.name)) continue;
+      const rel = path.relative(goc, p);
+      if (boQuaThem.some(m => m.test(rel) || m.test(rel.replace(/\\/g, "/")))) continue;
       try {
         const st = fs.statSync(p);
-        dsFile.push({ p, rel: path.relative(goc, p), mt: st.mtimeMs, kt: st.size });
+        dsFile.push({ p, rel, mt: st.mtimeMs, kt: st.size });
       } catch {}
     }
   })(goc);

@@ -17,10 +17,17 @@
  *     án cũ thì ảnh mới không bao giờ được chiếu.
  */
 import fs from "fs";
-import path from "path";
 import crypto from "crypto";
+import { tepDuAn } from "./du-an.ts";
 
-const FILE = path.join(import.meta.dirname, "answer-cache.json");
+/**
+ * Mỗi DỰ ÁN một bộ đệm riêng, nằm trong du-an/<mã>/.
+ *
+ * Chung một tệp thì hỏi "giá bao nhiêu" ở dự án CAG có thể trả lại nguyên câu
+ * trả lời của Ny'ah — khoá chỉ có câu hỏi và chủ đề, không có tên dự án. Hỏi
+ * lại đường dẫn mỗi lần (không chốt lúc nạp mô-đun) để chuyển dự án là đổi tệp.
+ */
+const FILE = () => tepDuAn("answer-cache.json");
 
 export interface CachedAnswer {
   answer: string;
@@ -56,7 +63,7 @@ function khoa(question: string, topicName: string): string {
 export function napAnswerCache(catalog: string) {
   catalogHash = crypto.createHash("sha1").update(catalog).digest("hex").slice(0, 16);
   try {
-    const d = JSON.parse(fs.readFileSync(FILE, "utf-8"));
+    const d = JSON.parse(fs.readFileSync(FILE(), "utf-8"));
     if (d.catalogHash === catalogHash && d.entries) {
       entries = d.entries;
       console.log(`[Cache trả lời] ${Object.keys(entries).length} câu sẵn có (miễn phí, trả lời tức thì)`);
@@ -72,7 +79,7 @@ export function napAnswerCache(catalog: string) {
 
 function luu() {
   try {
-    fs.writeFileSync(FILE, JSON.stringify({ catalogHash, entries }, null, 1), "utf-8");
+    fs.writeFileSync(FILE(), JSON.stringify({ catalogHash, entries }, null, 1), "utf-8");
   } catch (e: any) {
     console.warn(`[Cache trả lời] Không ghi được file: ${e.message?.slice(0, 80)}`);
   }

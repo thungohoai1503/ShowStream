@@ -1,0 +1,21 @@
+{
+  "ma": "nyah-phu-dinh",
+  "ten": "Ny'ah Phú Định",
+  "moTa": "dự án nhà phố Ny'ah Phú Định",
+  "goiTen": ["ny'?ah", "nyah", "phu dinh", "phú định"],
+  "ssot": { "maLoiTat": "1LdqIsQd0Xkvy4B_qBCdVp2SVBHzhMprV", "tenThuMuc": "ShowStream" },
+  "toaDo": [10.7184437, 106.6216662],
+  "roHang": { "thuMuc": "Chi tiết 50 lô đất bán", "tep": "^RH\\s*v(\\d+)\\.xlsx$" },
+  "kichBan": [
+    { "tep": "kich-ban-ban-hang.md", "ten": "Kịch bản tư vấn 15 phút — Cosmo Gen 2" },
+    { "tep": "hoi-thoai-mau.md", "ten": "Hội thoại mẫu tại nhà bán hàng — Cosmo Gen 2" }
+  ],
+  "mauNhaGoiY": [
+    { "thread": "Mẫu nhà Cosmo Gen 2 chi tiết", "msg": "_msg_ Ảnh trong ngoài mẫu Cosmo Gen 2", "brand": "Cosmo Gen 2", "dauHieu": ["cosmo", "gen 2"] },
+    { "thread": "Mẫu nhà Cosmo thế hệ thứ nhất", "msg": "_msg_ Ảnh Cosmo ngoài trong", "brand": "Cosmo Gen 1", "dauHieu": ["cosmo", "thứ nhất"] },
+    { "thread": "Mẫu nhà Fusion Gen 5 chi tiết", "msg": "_msg_ Ảnh trong ngoài Fusion Gen 5", "brand": "Fusion Gen 5", "dauHieu": ["fusion", "gen 5"] },
+    { "thread": "Mẫu nhà Fusion Gen 4 chi tiết", "msg": "_msg_ Ảnh Ngoài Trong Fusion Gen 4", "brand": "Fusion Gen 4", "dauHieu": ["fusion", "gen 4"] },
+    { "thread": "Cầu thang xoắn Fusion Gen 5", "msg": "_msg_ Hình ảnh cầu thang xoắn", "brand": "Cầu thang xoắn", "dauHieu": ["cầu thang xoắn"] }
+  ],
+  "anhMoDau": ["Cosmo Gen 2"]
+}

@@ -48,3 +48,6 @@ public/nen/
 
 # Mô hình 3D — tính năng đã gỡ 16/11/2026, thư mục giữ lại trên máy thôi
 3d/
+
+# Dự án đang chạy — riêng từng máy (du-an.ts)
+du-an/dang-chay.txt

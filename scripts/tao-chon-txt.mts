@@ -17,7 +17,9 @@ import path from "path";
 import { TEP_CHON } from "../chon-anh.ts";
 
 const GHI = process.argv.includes("--ghi");
-const DICH = path.join(import.meta.dirname, "..", TEP_CHON);
+// Tệp dữ liệu nằm trong du-an/<mã>/ của dự án đang chạy (DU_AN=<mã> để chọn)
+import { tepDuAn } from "../du-an.ts";
+const DICH = tepDuAn(TEP_CHON);
 
 if (GHI && fs.existsSync(DICH)) {
   console.log(`${TEP_CHON} đã có rồi — không ghi đè.`);

@@ -13,23 +13,27 @@
  * thì khớp (8,2 so với 8,0 km) nên vẫn dùng được.
  */
 import fs from "fs";
-import path from "path";
+import { duAn, tepDuAn } from "./du-an.ts";
 
 /**
- * Toạ độ dự án GHIM CỨNG, không bao giờ đi tra theo tên.
+ * Toạ độ dự án GHIM CỨNG trong cấu hình dự án, không bao giờ đi tra theo tên.
  *
  * Tra "Ny'ah Phú Định" trên Nominatim ra một ông tên Đinh Văn Phu ở Tây Ninh,
  * cách đây 90 km. Dự án mới, chưa có trên bản đồ mở — mà sai điểm xuất phát thì
  * mọi quãng đường sau đó đều sai, lại sai một cách êm ru không ai phát hiện.
- * Số dưới đây lấy từ chính trang Google Maps của dự án (phần !3d!4d trong
- * link chủ dự án gửi), nên là điểm Google đang ghim cho "Ny'ah Phú Định" —
- * khớp với bản đồ khách tự tra ở nhà. Điểm đoán ban đầu lệch 493 m.
+ * Toạ độ Ny'ah trong du-an/nyah-phu-dinh/du-an.json lấy từ chính trang Google
+ * Maps của dự án (phần !3d!4d trong link chủ dự án gửi). Điểm đoán ban đầu lệch
+ * 493 m.
+ *
+ * Dự án CHƯA CÓ toạ độ (toaDo: null) thì TẮT HẲN thẻ bản đồ, không đoán: một
+ * tấm bản đồ đo từ sai điểm xuất phát còn hại hơn không có bản đồ.
+ *
+ * `let` chứ không `const`: chuyển dự án là đổi — xem datDuAnBanDo. Xuất ra
+ * bằng `export { … }` nên bên nhập đọc được giá trị MỚI (liên kết sống của ES).
  */
-const TOA_DO_DU_AN = (() => {
-  const t = (process.env.TOA_DO_DU_AN || "10.7184437,106.6216662").split(",");
-  return { lat: Number(t[0]), lon: Number(t[1]) };
-})();
-const TEN_DU_AN = process.env.TEN_DU_AN_NGAN || "Ny'ah Phú Định";
+let TOA_DO_DU_AN: { lat: number; lon: number } = { lat: 0, lon: 0 };
+let CO_TOA_DO = false;
+let TEN_DU_AN = "";
 
 /** Nominatim yêu cầu khai báo danh tính và tối đa 1 lượt/giây. */
 const DANH_TINH = "ShowStream/1.0 (showroom kiosk; explore@nhadat.company)";
@@ -39,7 +43,8 @@ let lanTraCuoi = 0;
 /** Khung bao TP.HCM (trái,trên,phải,dưới) — chỉ tìm trong phạm vi này. */
 const VUNG_TPHCM = "106.20,11.35,107.25,10.25";
 
-const TEP_NHO = path.join(import.meta.dirname, "ban-do-cache.json");
+/** Mỗi dự án một sổ nhớ: cùng câu "chợ gần nhất" ở hai dự án là hai cái chợ. */
+const TEP_NHO = () => tepDuAn("ban-do-cache.json");
 
 interface DiaDiem { ten: string; lat: number; lon: number }
 export interface DuongDi {
@@ -60,9 +65,8 @@ export interface DuongDi {
  * trường, chợ, sân bay) nên tra lần hai là phí cả giây chờ trước mặt khách.
  */
 let nho: Record<string, DiaDiem | null> = {};
-try { nho = JSON.parse(fs.readFileSync(TEP_NHO, "utf-8")); } catch { /* chưa có */ }
 function ghiNho() {
-  try { fs.writeFileSync(TEP_NHO, JSON.stringify(nho, null, 1), "utf-8"); } catch { /* đĩa đầy thì thôi */ }
+  try { fs.writeFileSync(TEP_NHO(), JSON.stringify(nho, null, 1), "utf-8"); } catch { /* đĩa đầy thì thôi */ }
 }
 
 const chuanHoa = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
@@ -255,14 +259,6 @@ function xaDuAn(lat: number, lon: number): number {
 interface TuyenSan { ten: string; km: number; diem: [number, number][]; den: [number, number] }
 const BO_QUA_TUYEN_SAN = process.env.BO_QUA_TUYEN_SAN === "1";
 let tuyenSan: Record<string, TuyenSan> = {};
-if (!BO_QUA_TUYEN_SAN) {
-  try {
-    const d = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "tuyen-san.json"), "utf-8"));
-    tuyenSan = d?.ds || {};
-    const so = Object.keys(tuyenSan).length;
-    if (so) console.log(`[Bản đồ] ${so} câu hỏi đã có tuyến đo sẵn — vẽ ngay, khỏi chờ mạng`);
-  } catch { /* chưa chạy tao:tuyen-san bao giờ */ }
-}
 
 /**
  * Danh sách tiện ích quanh dự án, lấy sẵn về máy (npm run tao:tien-ich).
@@ -277,11 +273,47 @@ if (!BO_QUA_TUYEN_SAN) {
  */
 interface TienIch { ten: string; loai: string; lat: number; lon: number; xa: number }
 let quanhDay: TienIch[] = [];
-try {
-  const d = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "tien-ich-quanh-du-an.json"), "utf-8"));
-  quanhDay = Array.isArray(d?.ds) ? d.ds : [];
-  if (quanhDay.length) console.log(`[Bản đồ] ${quanhDay.length} tiện ích quanh dự án có sẵn — tra tại chỗ, khỏi hỏi mạng`);
-} catch { /* chưa chạy tao:tien-ich bao giờ */ }
+
+/**
+ * NẠP LẠI mọi thứ của bản đồ theo dự án đang chạy: toạ độ, tên, sổ nhớ, tuyến
+ * đo sẵn, tiện ích quanh dự án, và cách khách gọi tên dự án.
+ *
+ * Gọi lúc khởi động và MỖI LẦN chuyển dự án. Thiếu bước này thì chuyển sang
+ * CAG mà bản đồ vẫn đo từ Phú Định, vẫn tra trong 200 tiện ích quanh Phú Định.
+ */
+export function datDuAnBanDo(): void {
+  const d = duAn();
+  TEN_DU_AN = d.ten;
+  CO_TOA_DO = Array.isArray(d.toaDo) && d.toaDo.length === 2;
+  TOA_DO_DU_AN = CO_TOA_DO ? { lat: d.toaDo![0], lon: d.toaDo![1] } : { lat: 0, lon: 0 };
+  NOI_VE_DU_AN = dungNoiVeDuAn(d.goiTen);
+
+  nho = {};
+  try { nho = JSON.parse(fs.readFileSync(TEP_NHO(), "utf-8")); } catch { /* chưa có */ }
+
+  tuyenSan = {};
+  if (!BO_QUA_TUYEN_SAN && CO_TOA_DO) {
+    try {
+      tuyenSan = JSON.parse(fs.readFileSync(tepDuAn("tuyen-san.json"), "utf-8"))?.ds || {};
+      const so = Object.keys(tuyenSan).length;
+      if (so) console.log(`[Bản đồ] ${so} câu hỏi đã có tuyến đo sẵn — vẽ ngay, khỏi chờ mạng`);
+    } catch { /* chưa chạy tao:tuyen-san cho dự án này */ }
+  }
+
+  quanhDay = [];
+  if (CO_TOA_DO) {
+    try {
+      const j = JSON.parse(fs.readFileSync(tepDuAn("tien-ich-quanh-du-an.json"), "utf-8"));
+      quanhDay = Array.isArray(j?.ds) ? j.ds : [];
+      if (quanhDay.length) console.log(`[Bản đồ] ${quanhDay.length} tiện ích quanh dự án có sẵn — tra tại chỗ, khỏi hỏi mạng`);
+    } catch { /* chưa chạy tao:tien-ich cho dự án này */ }
+  } else {
+    console.log(`[Bản đồ] ${d.ten} chưa có toạ độ — tắt thẻ bản đồ cho dự án này`);
+  }
+}
+
+/** Dự án đang chạy có bản đồ không (có toạ độ chưa). */
+export function coBanDo(): boolean { return CO_TOA_DO; }
 
 /**
  * Nhãn loại có mâu thuẫn với chính cái tên không — TIN TÊN HƠN TIN NHÃN.
@@ -592,6 +624,8 @@ async function timDiaDiem(ten: string): Promise<DiaDiem | null> {
  *   phải đảo, không thì bản đồ nói ngược hẳn ý khách vừa hỏi.
  */
 export async function duongDiTu(tenDen: string, nguoc = false): Promise<DuongDi | null> {
+  // Chưa có toạ độ dự án thì không đo: đo từ (0, 0) là ra tuyến giữa biển
+  if (!CO_TOA_DO) return null;
   const san = tuyenSan[chuanHoa(tenDen)];
   if (san) {
     console.log(`[Bản đồ] "${tenDen}" → ${san.ten} · ${san.km} km (tuyến đo sẵn)`);
@@ -645,7 +679,16 @@ export async function duongDiTu(tenDen: string, nguoc = false): Promise<DuongDi 
  * tra ra nơi chốn nào trong câu — "chỉ đường từ dự án tới chợ Bến Thành" là câu
  * đo đường, tuyến đường mới là thứ khách cần chứ không phải một cái ghim.
  */
-const NOI_VE_DU_AN = /d[ựu]\s*án|ny'?ah|nyah|khu n[àa]y|ch[ỗo] n[àa]y|[ởo]\s*đây|b[êe]n em|b[êe]n m[ìi]nh/i;
+/**
+ * Câu có nói về DỰ ÁN không: "dự án", "khu này", "bên em" — cộng các cách gọi
+ * TÊN của dự án đang chạy ("Ny'ah", "CAG"), lấy từ goiTen trong cấu hình.
+ * Trước đây "ny'?ah|nyah" viết cứng ở đây, nên hỏi "CAG ở đâu" không ra gì.
+ */
+const NOI_VE_CHUNG = String.raw`d[ựu]\s*án|khu n[àa]y|ch[ỗo] n[àa]y|[ởo]\s*đây|b[êe]n em|b[êe]n m[ìi]nh`;
+function dungNoiVeDuAn(goiTen: string[]): RegExp {
+  return new RegExp([NOI_VE_CHUNG, ...goiTen].join("|"), "i");
+}
+let NOI_VE_DU_AN = dungNoiVeDuAn([]);
 const HOI_CHO_NAO = /[ởo]\s*đ[âa]u|ch[ỗo] n[àa]o|n[ằa]m\s*đ[âa]u|v[ịi] tr[íi]|đ[ịi]a ch[ỉi]|to[ạa] l[ạa]c|ch[ỉi]\s*đ[ưu][ờo]ng|b[ảa]n đ[ồo]|map/i;
 /**
  * Hỏi vị trí của MỘT LÔ thì bản đồ thành phố không trả lời được: nó chỉ biết
@@ -655,6 +698,7 @@ const HOI_CHO_NAO = /[ởo]\s*đ[âa]u|ch[ỗo] n[àa]o|n[ằa]m\s*đ[âa]u|v[�
 const CO_SO_LO = /(?:l[ôo]|c[ăa]n|unit)\s*(?:s[ốo]\s*)?#?\s*\d{1,2}/i;
 
 export function hoiViTriDuAn(cau: string): boolean {
+  if (!CO_TOA_DO) return false;
   if (CO_SO_LO.test(cau)) return false;
   return NOI_VE_DU_AN.test(cau) && HOI_CHO_NAO.test(cau);
 }

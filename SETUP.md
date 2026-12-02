@@ -496,6 +496,43 @@ Khác bản hai màn đúng một chỗ:
 Màn hình được giữ thức bằng Wake Lock trong lúc đang nghe, xin khoá lúc chạm nút
 nghe (trình duyệt chỉ cho xin sau một cử chỉ của người dùng).
 
+### Nhiều dự án — nút chuyển trên màn sale
+
+ShowStream chạy nhiều dự án, **mỗi lúc một dự án**. Đổi bằng cụm nút trên thanh
+đầu màn sale, hoặc nói *"chuyển sang dự án CAG"*. Màn sale dọn sạch lưới và lớp
+phủ, TV đổi theo. Máy nhớ dự án đang chạy (`du-an/dang-chay.txt`, riêng từng
+máy), nên khởi động lại vẫn giữ.
+
+Vì sao không nạp chung: "lô 42" của dự án này và "lô 42" của dự án kia là hai lô
+khác nhau. Nạp chung thì mỗi câu hỏi phải đoán khách đang nói dự án nào.
+
+Mỗi dự án là **một thư mục** `du-an/<mã>/`:
+
+| Tệp | Là gì |
+|---|---|
+| `du-an.json` | tên, cách khách gọi tên, chỗ tìm SSOT, toạ độ, rổ hàng, kịch bản, mô hình 3D, tài liệu không được đọc |
+| còn lại | dữ liệu riêng: kiến thức chung, slogan, chọn ảnh, tiện ích quanh dự án, tuyến đo sẵn, các bộ đệm |
+
+Thêm dự án là thêm một thư mục, không sửa code.
+
+| Dự án | SSOT trên Drive | Hiện có |
+|---|---|---|
+| Ny'ah Phú Định | ShowStream — Ny'ah Phú Định (SSOT) | đủ: ảnh, tài liệu, rổ hàng, bảng giá, bản đồ |
+| CAG | Urban Walk app | mới có mô hình 3D — nói *"mở mô hình 3D"* |
+
+Mấy khoá trong `du-an.json` cần biết:
+
+- `toaDo: null` → **tắt hẳn thẻ bản đồ** cho dự án đó. Không đoán: bản đồ đo từ
+  sai điểm xuất phát còn hại hơn không có bản đồ.
+- `boQuaTaiLieu` → tài liệu trong SSOT **không được đọc** làm kiến thức. Thư mục
+  CAG để chung tài liệu yêu cầu kỹ thuật nội bộ (Blender, máy render…) với tư
+  liệu dự án — đọc vào thì AI đem chuyện đó kể cho khách.
+- `moHinh3D` → tệp HTML 3D trong SSOT, lên kho trang với tên dễ gọi.
+
+Các script tạo dữ liệu (`tao:tien-ich`, `tao:tuyen-san`, `tao:slogan`…) chạy cho
+dự án đang chạy; muốn chạy cho dự án khác thì đặt `DU_AN=<mã>`. Ghi đè chỗ tìm
+SSOT bằng `SSOT_DIR_<MÃ>` trong `.env` (ví dụ `SSOT_DIR_CAG`).
+
 ### Thẻ TRANG — chiếu một trang HTML tự dựng lên TV
 
 Thả file `.html` vào `public/trang/` (đi theo gói cài đặt) hoặc vào SSOT trên

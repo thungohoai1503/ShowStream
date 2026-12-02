@@ -1,0 +1,13 @@
+{
+  "ma": "cag",
+  "ten": "CAG",
+  "moTa": "dự án CAG",
+  "goiTen": ["\\bcag\\b", "c a g", "urban walk"],
+  "ssot": { "maLoiTat": "13rbeIoaYNr1W2yS8cLkBSwQT5qofmXIH", "tenThuMuc": "Urban Walk app" },
+  "boQuaTaiLieu": ["urban-walk-yeu-cau\\.md$", "(^|[\\\\/])_thread\\.md$"],
+  "toaDo": null,
+  "moHinh3D": {
+    "tep": "Xuất HTML thô từ ChatGPT v2/v2 mã nguồn 3D HTML thô xuất từ ChatGPT/CAG- 3D HTML v2.html",
+    "tenGoi": "Mô hình 3D"
+  }
+}

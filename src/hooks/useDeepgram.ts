@@ -248,6 +248,15 @@ export function useDeepgram() {
 
   // ── Handle server messages (shared by both engines) ──
   const handleServerMessage = useCallback((msg: any) => {
+    /**
+     * Máy chủ báo DỰ ÁN ĐÃ ĐỔI (bấm nút, nói lệnh, hoặc một màn sale khác
+     * chuyển). Phát thành sự kiện cửa sổ để useDuAn bắt — hook này chỉ lo
+     * giọng nói, không nên ôm luôn việc dọn màn hình theo dự án.
+     */
+    if (msg.type === "du-an") {
+      window.dispatchEvent(new CustomEvent("showstream:du-an", { detail: msg }));
+      return;
+    }
     if (msg.type === "stt-config") {
       serverEngineRef.current = msg.engine || "webspeech";
       setState((s) => ({ ...s, sttEngine: sttEngineRef.current }));

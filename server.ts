@@ -25,9 +25,10 @@ import { docKienThucChung, TEP_KIEN_THUC } from "./kien-thuc-chung.ts";
 import { docSlogan, sloganCuaChuDe, demChu, SO_CHU_TOI_DA, TEP_SLOGAN } from "./slogan.ts";
 import { layAnhVua, moBoNhoAnh, nauTruoc, DUOI_ANH } from "./image-cache.ts";
 import { napAnswerCache, layCache, luuCache, xoaAnswerCache, soCauDaLuu } from "./answer-cache.ts";
-import { duongDiTu, hoiViTriDuAn, theViTriDuAn, TEN_DU_AN } from "./ban-do.ts";
+import { duongDiTu, hoiViTriDuAn, theViTriDuAn, TEN_DU_AN, datDuAnBanDo, coBanDo } from "./ban-do.ts";
 import { chotQuangDuong, catTheoTu } from "./quang-duong.ts";
 import { quetTrang, timTrang, type TrangHtml } from "./trang.ts";
+import { duAn, dsDuAn, chonDuAn, thuMucDuAn, tepDuAn, duAnDuocGoi, type CauHinhDuAn, type MauNhaGoiY } from "./du-an.ts";
 import { dungSoSanh, docBangPhong, masterTuKetCau, type LoSoSanh, type PhongMau } from "./so-sanh-lo.ts";
 import { rutLienKet, kiemNhung, nanLink, type LienKet } from "./lien-ket.ts";
 import { docBangGia, timLoChiTiet, dongChiTietLo, dongGiaTheoCau, type LoGia } from "./bang-gia.ts";
@@ -56,66 +57,77 @@ dotenv.config();
  *   SSOT_DIR   trỏ THẲNG vào thư mục "ShowStream — …(SSOT)".
  *   SSOT_BASE  trỏ vào thư mục CHA, máy tự tìm thư mục bắt đầu bằng "ShowStream".
  */
-const MA_LOI_TAT_SSOT = "1LdqIsQd0Xkvy4B_qBCdVp2SVBHzhMprV";
-
-/** Thư mục con bắt đầu bằng "ShowStream" — chịu được việc người ta đổi tên nó. */
-function timThuMucShowStream(cha: string): string {
+/** Thư mục con bắt đầu bằng `tienTo` — chịu được việc người ta đổi đuôi tên nó. */
+function timThuMucTheoTen(cha: string, tienTo: string): string {
   try {
-    const ten = fs.readdirSync(cha).find(i => i.startsWith("ShowStream"));
+    const ten = fs.readdirSync(cha).find(i => i.startsWith(tienTo));
     return ten ? path.join(cha, ten) : "";
   } catch { return ""; }
 }
 
 /**
- * Quét ổ đĩa tìm SSOT. Trả về đường dẫn rỗng nếu không thấy (chưa cài Drive,
- * chưa đăng nhập đúng tài khoản, hoặc Drive chưa kịp tạo lối tắt).
+ * Tìm SSOT của MỘT DỰ ÁN. Trả rỗng nếu không thấy.
  *
- * Mỗi chữ ổ chỉ tốn một lệnh kiểm tra thư mục, chạy một lần lúc khởi động.
+ * Mỗi dự án khai trong du-an/<mã>/du-an.json: mã lối tắt Drive + tiền tố tên
+ * thư mục. Ny'ah là "ShowStream…", CAG là "Urban Walk app".
+ *
+ * Biến môi trường ghi đè, theo thứ tự:
+ *   SSOT_DIR_<MÃ>  trỏ THẲNG vào thư mục SSOT của dự án đó (MÃ viết hoa,
+ *                  gạch ngang thành gạch dưới: SSOT_DIR_NYAH_PHU_DINH)
+ *   SSOT_DIR / SSOT_BASE  cách khai CŨ — chỉ áp cho dự án đầu tiên (Ny'ah), để
+ *                  máy đã khai từ trước khỏi phải sửa .env
  */
-function doSSOT(): string {
-  const chiDinh = process.env.SSOT_DIR?.trim();
+function doSSOT(d: CauHinhDuAn): string {
+  const bien = "SSOT_DIR_" + d.ma.toUpperCase().replace(/[^A-Z0-9]/g, "_");
+  const laDauTien = dsDuAn()[0]?.ma === d.ma;
+  const chiDinh = (process.env[bien] || (laDauTien ? process.env.SSOT_DIR : "") || "").trim();
   if (chiDinh) {
     if (fs.existsSync(chiDinh)) return path.resolve(chiDinh);
-    console.warn(`⚠️  SSOT_DIR trong .env trỏ vào chỗ không có: ${chiDinh}`);
+    console.warn(`⚠️  ${process.env[bien] ? bien : "SSOT_DIR"} trong .env trỏ vào chỗ không có: ${chiDinh}`);
     return "";
   }
-  const khai = process.env.SSOT_BASE?.trim();
+  const khai = laDauTien ? process.env.SSOT_BASE?.trim() : "";
   if (khai) {
-    const duoc = timThuMucShowStream(khai);
+    const duoc = timThuMucTheoTen(khai, d.ssot.tenThuMuc);
     if (duoc) return duoc;
-    console.warn(`⚠️  SSOT_BASE trong .env không có thư mục nào tên ShowStream…: ${khai}`);
+    console.warn(`⚠️  SSOT_BASE trong .env không có thư mục nào tên ${d.ssot.tenThuMuc}…: ${khai}`);
     return "";
   }
   const o = "CDEFGHIJKLMNOPQRSTUVWXYZAB".split("");   // C: trước, ổ mạng hay nằm cuối
-  // Vòng 1: đúng mã lối tắt của thư mục SSOT — chắc chắn không nhận nhầm.
-  for (const chu of o) {
-    const cha = `${chu}:/.shortcut-targets-by-id/${MA_LOI_TAT_SSOT}`;
-    const duoc = timThuMucShowStream(cha);
-    if (duoc) {
-      console.log(`[SSOT] Tìm thấy ở ổ ${chu}: — không cần khai SSOT_DIR trong .env`);
-      return duoc;
+  // Vòng 1: đúng mã lối tắt của thư mục — chắc chắn không nhận nhầm.
+  if (d.ssot.maLoiTat) {
+    for (const chu of o) {
+      const duoc = timThuMucTheoTen(`${chu}:/.shortcut-targets-by-id/${d.ssot.maLoiTat}`, d.ssot.tenThuMuc);
+      if (duoc) {
+        console.log(`[SSOT] ${d.ten}: tìm thấy ở ổ ${chu}:`);
+        return duoc;
+      }
     }
   }
   // Vòng 2: mã lối tắt đổi (thư mục được chia sẻ lại, hoặc chuyển chủ sở hữu)
-  // thì quét mọi lối tắt trên ổ đó tìm thư mục tên ShowStream…
+  // thì quét mọi lối tắt trên ổ đó tìm thư mục đúng tên.
   for (const chu of o) {
     const goc = `${chu}:/.shortcut-targets-by-id`;
     let ma: string[] = [];
     try { ma = fs.readdirSync(goc); } catch { continue; }
     for (const m of ma) {
-      const duoc = timThuMucShowStream(path.join(goc, m));
+      const duoc = timThuMucTheoTen(path.join(goc, m), d.ssot.tenThuMuc);
       if (duoc) {
-        console.warn(`[SSOT] Tìm thấy ở ổ ${chu}: nhưng MÃ LỐI TẮT đã đổi: ${m} (mã cũ ${MA_LOI_TAT_SSOT}). Vẫn chạy được; sửa MA_LOI_TAT_SSOT trong server.ts cho lần sau tìm nhanh hơn.`);
+        console.warn(`[SSOT] ${d.ten}: tìm thấy ở ổ ${chu}: nhưng MÃ LỐI TẮT đã đổi: ${m} (khai trong du-an.json: ${d.ssot.maLoiTat}). Vẫn chạy được; sửa du-an/${d.ma}/du-an.json cho lần sau tìm nhanh hơn.`);
         return duoc;
       }
     }
   }
-  console.warn("⚠️  Không tìm thấy SSOT trên ổ nào. Kiểm: Google Drive Desktop đã chạy chưa, đã đăng nhập đúng tài khoản chưa, đã mở thư mục ShowStream một lần chưa. Hoặc khai thẳng SSOT_DIR trong .env.");
+  console.warn(`⚠️  Không tìm thấy SSOT của ${d.ten} trên ổ nào. Kiểm: Google Drive Desktop đã chạy chưa, thư mục "${d.ssot.tenThuMuc}" đã được chia sẻ cho tài khoản này và đã mở một lần chưa.`);
   return "";
 }
 
-const SSOT_DIR = doSSOT();
-const SSOT_BASE = SSOT_DIR ? path.dirname(SSOT_DIR) : "";
+/**
+ * SSOT của DỰ ÁN ĐANG CHẠY. `let`: chuyển dự án là đổi — xem napDuAn.
+ * Mọi chỗ dùng đều đọc lúc chạy, không chốt lúc khởi động.
+ */
+let SSOT_DIR = "";
+let SSOT_BASE = "";
 /**
  * Bản đồ: thư mục nào trong SSOT là mẫu nhà nào.
  *
@@ -135,13 +147,8 @@ const SSOT_BASE = SSOT_DIR ? path.dirname(SSOT_DIR) : "";
  */
 const SSOT_DO_NHIP = Number(process.env.SSOT_DO_NHIP ?? 15000);
 
-const SSOT_MODELS: { thread: string; msg: string; brand: string; dauHieu: string[] }[] = [
-  { thread: "Mẫu nhà Cosmo Gen 2 chi tiết", msg: "_msg_ Ảnh trong ngoài mẫu Cosmo Gen 2", brand: "Cosmo Gen 2", dauHieu: ["cosmo", "gen 2"] },
-  { thread: "Mẫu nhà Cosmo thế hệ thứ nhất", msg: "_msg_ Ảnh Cosmo ngoài trong", brand: "Cosmo Gen 1", dauHieu: ["cosmo", "thứ nhất"] },
-  { thread: "Mẫu nhà Fusion Gen 5 chi tiết", msg: "_msg_ Ảnh trong ngoài Fusion Gen 5", brand: "Fusion Gen 5", dauHieu: ["fusion", "gen 5"] },
-  { thread: "Mẫu nhà Fusion Gen 4 chi tiết", msg: "_msg_ Ảnh Ngoài Trong Fusion Gen 4", brand: "Fusion Gen 4", dauHieu: ["fusion", "gen 4"] },
-  { thread: "Cầu thang xoắn Fusion Gen 5", msg: "_msg_ Hình ảnh cầu thang xoắn", brand: "Cầu thang xoắn", dauHieu: ["cầu thang xoắn"] },
-];
+/** Gợi ý thư mục mẫu nhà của dự án đang chạy (du-an.json → mauNhaGoiY). */
+const goiYMauNha = (): MauNhaGoiY[] => duAn().mauNhaGoiY ?? [];
 
 /** Thư mục thread của một mẫu: tên cũ, hoặc thư mục khớp hết dấu hiệu */
 function timThreadSSOT(model: { thread: string; dauHieu: string[] }): string | null {
@@ -204,14 +211,14 @@ function tenMauNha(thuMuc: string): string {
  * thư mục khó rút gọn (Cosmo "thế hệ thứ nhất" → "Cosmo Gen 1"). Mẫu nào không
  * khai thì lấy tên rút từ thư mục.
  */
-function khamPhaMauNha(): typeof SSOT_MODELS {
+function khamPhaMauNha(): MauNhaGoiY[] {
   if (!SSOT_DIR) return [];
   const daKhai = new Set<string>();
-  for (const m of SSOT_MODELS) {
+  for (const m of goiYMauNha()) {
     const d = timThreadSSOT(m);
     if (d) daKhai.add(path.basename(d));
   }
-  const ra: typeof SSOT_MODELS = [];
+  const ra: MauNhaGoiY[] = [];
   try {
     for (const e of fs.readdirSync(SSOT_DIR, { withFileTypes: true })) {
       if (!e.isDirectory() || daKhai.has(e.name)) continue;
@@ -228,7 +235,7 @@ function khamPhaMauNha(): typeof SSOT_MODELS {
 }
 
 /** Danh sách mẫu nhà đang dùng — bảng khai tay cộng phần tự tìm thấy */
-let mauNhaHienTai: typeof SSOT_MODELS = SSOT_MODELS;
+let mauNhaHienTai: MauNhaGoiY[] = [];
 
 function resolveSSOTDir(topic: Topic): string | null {
   if (!SSOT_DIR) return null;
@@ -290,12 +297,15 @@ function timTepRoHang(): string | null {
       const p = path.join(d, e.name);
       if (e.isDirectory()) quet(p, sau + 1);
       else {
-        const m = e.name.match(/^RH\s*v(\d+)\.xlsx$/i);
+        const m = e.name.match(mauTep);
         if (m) ds.push({ p, v: Number(m[1]) });
       }
     }
   };
-  const thuMucLo = path.join(SSOT_DIR, "Chi tiết 50 lô đất bán");
+  const rh = duAn().roHang;
+  if (!rh) return null;
+  const mauTep = new RegExp(rh.tep, "i");
+  const thuMucLo = path.join(SSOT_DIR, rh.thuMuc);
   quet(fs.existsSync(thuMucLo) ? thuMucLo : SSOT_DIR, 0);
   ds.sort((a, b) => b.v - a.v);
   return ds[0]?.p ?? null;
@@ -309,7 +319,8 @@ function napRoHang(): void {
   const tep = timTepRoHang();
   if (!tep) {
     LOT_DATA = [];
-    console.warn("⚠️  Không thấy tệp rổ hàng (RH v*.xlsx) trong SSOT — câu hỏi về lô đất sẽ không có dữ kiện tra");
+    if (duAn().roHang) console.warn(`⚠️  Không thấy tệp rổ hàng trong SSOT của ${duAn().ten} — câu hỏi về lô đất sẽ không có dữ kiện tra`);
+    else console.log(`🏠  ${duAn().ten} chưa khai rổ hàng — chưa có dữ kiện lô`);
     return;
   }
   const bang = docXlsx(tep);
@@ -355,8 +366,9 @@ function getLotInfo(): string {
     + lines.join("\n");
 }
 
-const CACHE_FILE = path.join(import.meta.dirname, "topics-cache.json");
-const KNOWLEDGE_FILE = path.join(import.meta.dirname, "knowledge-base.json");
+/** Hai bộ đệm này thuộc về DỰ ÁN — chủ đề và kiến thức của mỗi dự án một khác. */
+const CACHE_FILE = () => tepDuAn("topics-cache.json");
+const KNOWLEDGE_FILE = () => tepDuAn("knowledge-base.json");
 const IMG_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"]);
 const VISION_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 
@@ -434,12 +446,12 @@ async function retryGemini<T>(fn: () => Promise<T>, maxRetries = 3): Promise<T> 
 let cache: Record<string, TopicCache> = {};
 function loadCache() {
   try {
-    if (fs.existsSync(CACHE_FILE))
-      cache = JSON.parse(fs.readFileSync(CACHE_FILE, "utf-8"));
+    if (fs.existsSync(CACHE_FILE()))
+      cache = JSON.parse(fs.readFileSync(CACHE_FILE(), "utf-8"));
   } catch { cache = {}; }
 }
 function saveCache() {
-  try { fs.writeFileSync(CACHE_FILE, JSON.stringify(cache, null, 2), "utf-8"); } catch {}
+  try { fs.writeFileSync(CACHE_FILE(), JSON.stringify(cache, null, 2), "utf-8"); } catch {}
 }
 
 // ─── Knowledge base (unified index) ───
@@ -448,12 +460,12 @@ let knowledgeBase: Record<string, KnowledgeEntry[]> = {};
 let taiLieuBanHang: TaiLieu[] = [];
 function loadKnowledgeBase() {
   try {
-    if (fs.existsSync(KNOWLEDGE_FILE))
-      knowledgeBase = JSON.parse(fs.readFileSync(KNOWLEDGE_FILE, "utf-8"));
+    if (fs.existsSync(KNOWLEDGE_FILE()))
+      knowledgeBase = JSON.parse(fs.readFileSync(KNOWLEDGE_FILE(), "utf-8"));
   } catch { knowledgeBase = {}; }
 }
 function saveKnowledgeBase() {
-  try { fs.writeFileSync(KNOWLEDGE_FILE, JSON.stringify(knowledgeBase, null, 2), "utf-8"); } catch {}
+  try { fs.writeFileSync(KNOWLEDGE_FILE(), JSON.stringify(knowledgeBase, null, 2), "utf-8"); } catch {}
 }
 
 // ─── AI clients ───
@@ -683,7 +695,8 @@ async function analyzeFolder(topicPath: string, dir: string): Promise<VisionData
  * lại bỏ đi, và vì bản dịch không bao giờ tồn tại nên lần sau lại làm lại từ
  * đầu — vừa mất tiền OCR vừa không được gì.
  */
-const PDF_MD_DIR = path.join(import.meta.dirname, "pdf-md");
+/** Bản .md dịch từ PDF — của DỰ ÁN (datasheet Cosmo Gen 2 là của Ny'ah). */
+const PDF_MD_DIR = () => tepDuAn("pdf-md");
 
 /**
  * Đường dẫn bản .md của một PDF.
@@ -696,7 +709,7 @@ function duongDanMdCuaPdf(pdfPath: string): string {
     ? path.relative(SSOT_DIR, pdfPath)
     : path.basename(pdfPath);
   const phang = tuongDoi.replace(/[\\/]/g, "__").replace(/\.pdf$/i, "") + ".md";
-  return path.join(PDF_MD_DIR, phang);
+  return path.join(PDF_MD_DIR(), phang);
 }
 
 async function convertPdfToMd(pdfPath: string): Promise<string | null> {
@@ -754,7 +767,7 @@ Không bỏ sót thông tin. Nếu có bảng giá, số liệu thì giữ nguy�
     const filename = path.basename(pdfPath, ".pdf");
     const title = filename.replace(/[-_]/g, " ").replace(/\b\w/g, c => c.toUpperCase());
     const md = `# ${title}\n\n${text}`;
-    fs.mkdirSync(PDF_MD_DIR, { recursive: true });
+    fs.mkdirSync(PDF_MD_DIR(), { recursive: true });
     fs.writeFileSync(mdPath, md, "utf-8");
     console.log(`[PDF] ${path.basename(pdfPath)} → ${path.basename(mdPath)} (${text.length} chars)`);
     return mdPath;
@@ -810,6 +823,17 @@ function readKnowledgeSSOT() {
       if (e.isDirectory()) { di(fp, nhanh || e.name); continue; }
       if (!e.name.toLowerCase().endsWith(".md")) continue;
       if (BO_QUA_MD.test(e.name)) continue;
+      /**
+       * Tài liệu NỘI BỘ của dự án — KHÔNG vào kiến thức của AI.
+       *
+       * Đây là đường đọc THỨ HAI, tách khỏi quetTaiLieu. Lần đầu tôi chỉ chặn ở
+       * quetTaiLieu, và log lúc chuyển sang CAG vẫn ghi "urban-walk-yeu-cau.md
+       * (8830 ký tự)" — tài liệu yêu cầu kỹ thuật (Blender, máy render, phân
+       * công) lọt thẳng vào lệnh cho AI qua đường này. Hai đường đọc, hai chỗ
+       * chặn, dùng chung một danh sách.
+       */
+      const rel = path.relative(SSOT_DIR, fp).split(path.sep).join("/");
+      if (boQuaTaiLieu().some(m => m.test(rel))) continue;
       let content = "";
       try { content = fs.readFileSync(fp, "utf-8").trim(); } catch { continue; }
       if (!content) continue;
@@ -853,10 +877,8 @@ function readKnowledgeSSOT() {
  * thêm một dòng ở đây, khỏi phải sửa logic. Tất cả đều đã được đối chiếu và sửa
  * số liệu trước khi đưa vào — xem phần chú thích cuối mỗi file.
  */
-export const CAC_TEP_KICH_BAN = [
-  { tep: "kich-ban-ban-hang.md", ten: "Kịch bản tư vấn 15 phút — Cosmo Gen 2" },
-  { tep: "hoi-thoai-mau.md", ten: "Hội thoại mẫu tại nhà bán hàng — Cosmo Gen 2" },
-];
+/** Kịch bản bán hàng của dự án đang chạy (du-an.json → kichBan). */
+export const CAC_TEP_KICH_BAN = (): { tep: string; ten: string }[] => duAn().kichBan ?? [];
 
 /**
  * Nạp kịch bản bán hàng do người soạn, trong THƯ MỤC DỰ ÁN.
@@ -869,13 +891,13 @@ export const CAC_TEP_KICH_BAN = [
  * lên thành hai ba bản trong prompt.
  */
 function napKichBan() {
-  const dangGiu = new Set(CAC_TEP_KICH_BAN.map(k => k.tep));
+  const dangGiu = new Set(CAC_TEP_KICH_BAN().map(k => k.tep));
   taiLieuBanHang = taiLieuBanHang.filter(d => !dangGiu.has(d.nguon));
-  for (const k of CAC_TEP_KICH_BAN) {
+  for (const k of CAC_TEP_KICH_BAN()) {
     try {
       // Bỏ phần <!-- --> trước khi nạp: đó là ghi chú cho NGƯỜI sửa file — nguồn
       // gốc, danh sách chỗ đã sửa và vì sao — không phải nội dung cho máy đọc.
-      const chu = fs.readFileSync(path.join(import.meta.dirname, k.tep), "utf-8")
+      const chu = fs.readFileSync(tepDuAn(k.tep), "utf-8")
         .replace(/<!--[\s\S]*?-->/g, "").trim();
       if (!chu) continue;
       taiLieuBanHang.push({ ten: k.ten, chu, nguon: k.tep });
@@ -888,7 +910,7 @@ function napKichBan() {
 }
 
 function readKnowledgeDuAn() {
-  const thuMuc = import.meta.dirname;
+  const thuMuc = thuMucDuAn();
 
   const chung = docKienThucChung(thuMuc);
   if (chung) {
@@ -902,10 +924,10 @@ function readKnowledgeDuAn() {
   }
 
   let tep: string[] = [];
-  try { tep = fs.readdirSync(PDF_MD_DIR).filter(f => f.toLowerCase().endsWith(".md")); } catch { /* chưa dịch PDF nào */ }
+  try { tep = fs.readdirSync(PDF_MD_DIR()).filter(f => f.toLowerCase().endsWith(".md")); } catch { /* chưa dịch PDF nào */ }
   for (const f of tep) {
     let noi = "";
-    try { noi = fs.readFileSync(path.join(PDF_MD_DIR, f), "utf-8").trim(); } catch { continue; }
+    try { noi = fs.readFileSync(path.join(PDF_MD_DIR(), f), "utf-8").trim(); } catch { continue; }
     if (!noi) continue;
     const tieuDe = noi.match(/^#\s+(.+)/m);
     (knowledgeBase["du-an/datasheet"] ||= []).push({
@@ -996,7 +1018,7 @@ function scanSSOT(): Topic[] {
 
   // Khám phá lại mỗi lần quét: thêm thư mục mẫu nhà vào Drive là lần quét kế
   // tiếp thấy ngay, không phải sửa code rồi khởi động lại.
-  mauNhaHienTai = [...SSOT_MODELS, ...khamPhaMauNha()];
+  mauNhaHienTai = [...goiYMauNha(), ...khamPhaMauNha()];
   for (const model of mauNhaHienTai) {
     const threadDir = timThreadSSOT(model);
     const msgDir = threadDir ? timMsgSSOT(threadDir, model.msg) : null;
@@ -1204,7 +1226,7 @@ async function chonAnhChoMoiChuDe() {
   if (!topicsData) return;
   // chon-anh.txt nằm ở thư mục DỰ ÁN, không phải cạnh ảnh: thư mục SSOT trên
   // Google Drive là chỉ đọc, đã thử ghi và nhận EPERM.
-  const bangTay = docChonTay(path.join(import.meta.dirname, TEP_CHON));
+  const bangTay = docChonTay(tepDuAn(TEP_CHON));
   let tay = 0, may = 0;
   for (const t of topicsData.topics) {
     if (t.images.length <= 3) { t.anhChon = t.images; continue; }
@@ -1245,7 +1267,7 @@ async function soanSloganNhap() {
   const c = claude();
   if (!c) return;
 
-  const duong = path.join(import.meta.dirname, TEP_SLOGAN_NHAP);
+  const duong = tepDuAn(TEP_SLOGAN_NHAP);
   let daNhap = "";
   try { daNhap = fs.readFileSync(duong, "utf8"); } catch {}
 
@@ -1264,7 +1286,7 @@ async function soanSloganNhap() {
       }
       const noiDung: any[] = [{
         type: "text",
-        text: `Viết MỘT câu slogan tiếng Việt cho chủ đề "${t.name}" của dự án nhà phố Ny'ah Phú Định.
+        text: `Viết MỘT câu slogan tiếng Việt cho chủ đề "${t.name}" của ${duAn().moTa}.
 
 Câu này hiện ở đáy màn TV 75 inch cho khách xem, dưới ảnh đang chiếu.
 
@@ -1335,7 +1357,7 @@ ${cau}
 
 function ganSlogan() {
   if (!topicsData) return;
-  const bang = docSlogan(path.join(import.meta.dirname, TEP_SLOGAN));
+  const bang = docSlogan(tepDuAn(TEP_SLOGAN));
   let co = 0;
   for (const t of topicsData.topics) {
     t.caption = sloganCuaChuDe(t.name, bang);
@@ -1413,8 +1435,10 @@ function rebuild(): TopicsData {
 function warnDeadTopicRefs() {
   if (!topicsData) return;
   const names = topicsData.topics.map(t => t.name);
+  // Ảnh mở đầu nay lấy từ cấu hình dự án — kiểm đúng tên dự án đang chạy khai,
+  // không kiểm "Cosmo Gen 2" cho mọi dự án (CAG không có mẫu Cosmo nào).
   const refs: { ten: string; kieu: "exact" | "prefix"; dungO: string }[] = [
-    { ten: "Cosmo Gen 2", kieu: "exact", dungO: "ảnh mở đầu trên TV (App.tsx)" },
+    ...(duAn().anhMoDau ?? []).slice(0, 1).map(ten => ({ ten, kieu: "exact" as const, dungO: `ảnh mở đầu (du-an/${duAn().ma}/du-an.json)` })),
     // "Vị trí" và "Ngoại thất" đã bỏ khỏi danh sách này: khối code dùng chúng
     // đã được xoá, nên không còn gì để cảnh báo. Thêm mục mới vào đây mỗi khi
     // viết cứng một tên chủ đề, để nó không âm thầm chết như lần trước.
@@ -1539,7 +1563,7 @@ function buildCatalog(): string {
     }
   }
   // 2. Rổ hàng 50 lô
-  parts.push(`\n# RỔ HÀNG 50 LÔ ĐẤT NY'AH PHÚ ĐỊNH (RH v12)\n${getLotInfo()}`);
+  if (LOT_DATA.length) parts.push(`\n# RỔ HÀNG ${LOT_DATA.length} LÔ ĐẤT ${duAn().ten.toUpperCase()}\n${getLotInfo()}`);
   // 3. Toàn bộ kiến thức dự án (.md + PDF đã OCR)
   // Câu rào không thừa: một phần kiến thức nay rút từ log chat, nơi người ta có
   // viết những câu ra lệnh cho trợ lý khác. Người duyệt đã lọc, nhưng nói rõ
@@ -1602,6 +1626,21 @@ function hoiCaTang(cau: string): boolean {
 let khoTrang: TrangHtml[] = [];
 function napTrang(): void {
   khoTrang = quetTrang(SSOT_DIR, import.meta.dirname);
+  /**
+   * MÔ HÌNH 3D của dự án lên kho trang với tên DỄ GỌI ("Mô hình 3D"), thay cho
+   * tên tệp xuất từ ChatGPT ("CAG- 3D HTML v2") — không ai đứng trước khách mà
+   * nói "mở CAG gạch ngang 3D HTML v2". Bản mang tên tệp thì gỡ đi, kẻo hai thẻ.
+   */
+  const m3 = duAn().moHinh3D;
+  if (m3 && SSOT_DIR) {
+    const tep = path.join(SSOT_DIR, m3.tep);
+    if (fs.existsSync(tep)) {
+      khoTrang = khoTrang.filter(t => path.resolve(t.tep) !== path.resolve(tep));
+      khoTrang.push({ ten: m3.tenGoi, nguon: "ssot", tep, duong: `/trang/ssot/${encodeURIComponent(path.basename(tep))}` });
+    } else {
+      console.warn(`⚠️  Mô hình 3D khai trong du-an/${duAn().ma}/du-an.json không có trong SSOT: ${m3.tep}`);
+    }
+  }
   if (khoTrang.length) {
     const ten = khoTrang.map(t => `${t.ten} (${t.nguon})`).join(", ");
     console.log(`📄  Trang HTML: ${khoTrang.length} — ${ten}`);
@@ -1684,7 +1723,8 @@ function napBangGia(): void {
     const trong = bangGia.filter(l => l.conTrong).length;
     console.log(`💵  Bảng giá: ${bangGia.length} lô (${trong} còn trống) — ${bangGia.map(l => "#" + l.ma).join(", ")}`);
   } else {
-    console.warn("⚠️  Không đọc được bảng giá chi tiết trong tài liệu — câu hỏi chi tiết một lô sẽ không có giá");
+    if (taiLieuBanHang.length) console.warn("⚠️  Không đọc được bảng giá chi tiết trong tài liệu — câu hỏi chi tiết một lô sẽ không có giá");
+    else console.log(`💵  ${duAn().ten} chưa có tài liệu bán hàng — chưa có bảng giá`);
   }
 }
 
@@ -1702,11 +1742,11 @@ const BANG_PHONG = new Map<string, PhongMau[]>();
 function napBangPhong(): void {
   BANG_PHONG.clear();
   let tep: string[] = [];
-  try { tep = fs.readdirSync(PDF_MD_DIR).filter(f => f.endsWith(".md")); } catch { return; }
+  try { tep = fs.readdirSync(PDF_MD_DIR()).filter(f => f.endsWith(".md")); } catch { return; }
   for (const f of tep) {
     const mau = f.split("___")[0].replace(/^Mẫu nhà\s+/i, "").replace(/\s+chi tiết$/i, "").trim();
     if (!mau) continue;
-    const ds = docBangPhong(fs.readFileSync(path.join(PDF_MD_DIR, f), "utf-8"));
+    const ds = docBangPhong(fs.readFileSync(path.join(PDF_MD_DIR(), f), "utf-8"));
     if (ds.length) BANG_PHONG.set(mau, ds);
   }
   if (BANG_PHONG.size) {
@@ -1933,7 +1973,7 @@ function lookupLotFact(text: string): string | null {
     if (!lot) {
       // Rổ hàng rỗng (không đọc được tệp SSOT) thì ĐỪNG nói "không có lô này"
       if (!LOT_DATA.length) return null;
-      return `Không có lô số ${m[1]} trong rổ hàng (dự án chỉ có lô 1-50).`;
+      return `Không có lô số ${m[1]} trong rổ hàng (dự án chỉ có lô ${Math.min(...LOT_DATA.map(l => l.lot))}-${Math.max(...LOT_DATA.map(l => l.lot))}).`;
     }
     /**
      * Nói kèm THƯỚC ĐO, không để con số trần.
@@ -2602,7 +2642,7 @@ async function callClaudeCached(cl: Anthropic, systemPrompt: string, userMsg: st
  *                  nhất, đáp án đã tra sẵn bằng code rồi.
  */
 async function generateAnswer(question: string, topicName: string, conversation: string[] = [], cauGoc?: string): Promise<SmartAnswer | null> {
-  const systemPrompt = `Bạn là trợ lý bán hàng bất động sản dự án Ny'ah Phú Định, hiển thị trên TV showroom. Khách nói chuyện với sales, hệ thống nghe và bạn trả lời + chọn hình ảnh minh họa.
+  const systemPrompt = `Bạn là trợ lý bán hàng bất động sản ${duAn().moTa}, hiển thị trên TV showroom. Khách nói chuyện với sales, hệ thống nghe và bạn trả lời + chọn hình ảnh minh họa.
 
 QUY TẮC TRẢ LỜI — VIẾT CHO MÀN HÌNH TV, KHÔNG PHẢI ĐOẠN VĂN:
 - **TỐI ĐA 20 CHỮ. Một câu duy nhất.** Khách chỉ liếc mắt qua màn hình; sales sẽ nói chi tiết bằng miệng.
@@ -2612,16 +2652,22 @@ QUY TẮC TRẢ LỜI — VIẾT CHO MÀN HÌNH TV, KHÔNG PHẢI ĐOẠN VĂN:
 - BỎ câu hỏi ngược ("anh/chị muốn xem thêm không?") — chiếm chỗ mà không mang thông tin.
 - Nhiều số liệu thì gộp thành khoảng hoặc nêu con số tiêu biểu, ĐỪNG liệt kê hết.
 - Chỉ dựa trên dữ liệu bên dưới, không bịa. Không có thông tin thì viết đúng: "Chưa có thông tin này."
-- Giá tiền format dễ đọc (ví dụ: 11.47 tỷ)
+- Giá tiền format dễ đọc (ví dụ: X,XX tỷ)
 
-VÍ DỤ ĐỘ DÀI ĐÚNG:
-- "Bồn tắm nằm ở phòng tắm master tầng 4, cạnh cửa sổ." (11 chữ)
-- "Cosmo Gen 2: 4 phòng ngủ, 3 phòng tắm, 6 tầng có thang máy." (14 chữ)
-- "Lô 50 giá 11.47 tỷ gói Air, 11.8 tỷ gói Max." (12 chữ)
-- "Sàn Cosmo Gen 2 từ 186 đến 249 m², phổ biến 217 m²." (13 chữ)
+VÍ DỤ ĐỘ DÀI ĐÚNG — chữ in hoa (MẪU A, N, X, Y, Z) là CHỖ TRỐNG, không phải dữ liệu:
+- "Bồn tắm nằm ở phòng tắm master, cạnh cửa sổ." (9 chữ)
+- "MẪU A: X phòng ngủ, Y phòng tắm, Z tầng có thang máy." (12 chữ)
+- "Lô N giá X,XX tỷ chưa nội thất, Y,YY tỷ gói Air." (12 chữ)
+- "Sàn MẪU A từ X đến Y m², phổ biến Z m²." (11 chữ)
 - So sánh 2 mẫu: bỏ chữ "Gen" nếu vẫn rõ, dùng dấu ; ngăn hai vế —
-  "Cosmo 5m, 4 phòng ngủ; Fusion 4m, 3 phòng ngủ; đều 6 tầng có thang máy." (15 chữ)
-SAI (quá dài): "Dạ Cosmo Gen 2 có 4 phòng ngủ ạ: phòng ngủ ông bà ở tầng 2 lửng, Master Suite ở tầng 4... Anh/chị muốn xem chi tiết không ạ?"
+  "MẪU A rộng X m, Y phòng ngủ; MẪU B rộng Z m, W phòng ngủ." (14 chữ)
+SAI (quá dài): "Dạ MẪU A có X phòng ngủ ạ: phòng ngủ ông bà ở tầng 2 lửng, Master Suite ở tầng 4... Anh/chị muốn xem chi tiết không ạ?"
+
+SỐ LIỆU CHỈ LẤY TỪ DỮ LIỆU BÊN DƯỚI. Mọi tên và số trong các ví dụ của lệnh này
+là CHỖ TRỐNG để chỉ cách viết, KHÔNG phải thông tin dự án. Dữ liệu không có con số
+khách hỏi (giá, diện tích, số phòng, số tầng…) thì trả lời đúng một câu "Chưa có
+thông tin này." — tuyệt đối không mượn số trong ví dụ, không ước lượng, không lấy
+số của dự án khác.
 
 QUY TẮC CHỌN HÌNH ẢNH CHIẾU LÊN TV:
 - "topic": tên CHÍNH XÁC từ thư viện nếu có hình minh họa phù hợp, ngược lại null
@@ -2652,7 +2698,7 @@ KHÁCH GỌI TÊN MẪU NHÀ / TẦNG / PHÒNG KHÁC VỚI THỨ ĐANG CHIẾU:
 
 NGOÀI PHẠM VI:
 - "outOfScope": true khi câu nói KHÔNG liên quan gì tới dự án (bitcoin, bóng đá, thời tiết...).
-  Lúc đó answer viết ngắn kiểu "Em chỉ có thông tin về dự án Ny'ah Phú Định.", topic = null.
+  Lúc đó answer viết ngắn kiểu "Em chỉ có thông tin về ${duAn().moTa}.", topic = null.
 - Khách nói chuyện phiếm nhưng vẫn về nhà cửa/dự án thì KHÔNG phải ngoài phạm vi.
 
 NHẮC BÀI CHO SALES — trường "goiY":
@@ -2662,7 +2708,7 @@ Chỉ SALES thấy, khách KHÔNG thấy.
 ĐÂY LÀ Ý CHÍNH ĐỂ SALES LIẾC QUA, KHÔNG PHẢI CÂU ĐỂ ĐỌC NGUYÊN VĂN.
 Sales tự diễn đạt theo cách của mình, nên viết gọn như ghi chú:
 - Vào thẳng ý. BỎ "dạ", "ạ", "em", "anh/chị", câu mời, câu chào.
-- Con số để trần cũng được, miễn đúng và gọn: "Lô 50: 11.47 tỷ Air, 11.8 Max".
+- Con số để trần cũng được, miễn đúng và gọn: "Lô N: X,XX tỷ chưa NT, Y,YY tỷ Air".
 - Một dòng một ý. Đừng gộp hai ý vào một dòng rồi phải cắt bớt chữ.
 
 CÂN NHẮC TRƯỚC KHI VIẾT. Tự hỏi: khách vừa nói gì, và sales cần nắm gì để nói
@@ -2713,13 +2759,13 @@ Tây". Máy tự tra đường rồi dựng một thẻ bản đồ cho sales.
   đi thật rồi hiện lên thẻ bản đồ; bạn đoán một con số khác là hai chỗ trên cùng
   màn hình đá nhau, mà sales thì đọc theo bạn. Nói "gần", "ngay cạnh" thì được.
 - ĐỪNG NÓI THỜI GIAN ĐI ĐƯỜNG ("mất 8 phút", "đi bộ 10 phút"). Không nguồn nào
-  đo được: đo thử Phú Định → Chợ Rẫy ra 10 phút trong khi thực tế 22 phút.
+  đo được: đo thử một tuyến nội thành ra 10 phút trong khi thực tế 22 phút.
   Mọi mệnh đề có chữ "phút" đều bị máy cắt bỏ trước khi lên màn hình.
 - Khách hỏi "X GẦN NHẤT" / "gần đây có X nào không" thì điền ĐÚNG LOẠI ("chợ",
   "bệnh viện", "siêu thị"), ĐỪNG đoán tên một nơi cụ thể. Máy có sẵn danh sách
   200 tiện ích quanh dự án, nó biết chỗ nào gần nhất — còn đoán tên thì sai:
-  hỏi "chợ gần nhất" mà đoán "Chợ Bình Tây" là chỉ sang một cái chợ cách 6 km
-  trong khi chợ Phú Định cách 600 m.
+  hỏi "chợ gần nhất" mà đoán tên một cái chợ nổi tiếng là có thể chỉ sang một
+  chỗ cách 6 km, trong khi có chợ chỉ cách 600 m.
 - Để "" khi khách hỏi thứ BÊN TRONG dự án (hồ bơi, nhà mẫu, tầng 3) — mấy thứ đó
   đã có ảnh và có mô hình, không phải việc của bản đồ.
 - Để "" khi câu không hỏi khoảng cách.
@@ -2734,12 +2780,13 @@ CHỈ điền khi CHÍNH CÂU HỎI là về con số — giá, diện tích, s�
 phí, khoảng cách, thời gian. Khách muốn XEM (ảnh, mẫu nhà, tầng, phòng) thì để
 [] dù câu trả lời có nhắc số: màn số liệu sẽ che mất tấm ảnh khách vừa xin xem.
   * "lô 50 bao nhiêu tiền" → có soLieu.
-  * "cho xem mẫu Cosmo Gen 2" → soLieu [], dù answer có nói "6 tầng".
+  * "cho xem MẪU A" → soLieu [], dù answer có nói "Z tầng".
 
-- Mỗi dòng: {"nhan":"Giá bán","giaTri":"8,981 tỷ","phu":"chưa nội thất"}
+- Mỗi dòng: {"nhan":"Giá bán","giaTri":"X,XXX tỷ","phu":"chưa nội thất"}
   * "nhan" — thứ đang đo, tối đa 22 ký tự. Đừng viết hoa cả chữ.
-  * "giaTri" — con số KÈM ĐƠN VỊ, đúng cách người ta đọc lên: "8,981 tỷ",
-    "250 m2", "6 tầng", "0 đồng", "5 x 9 m". Đừng tách số khỏi đơn vị.
+  * "giaTri" — con số KÈM ĐƠN VỊ, đúng cách người ta đọc lên: "X,XXX tỷ",
+    "XXX m2", "X tầng", "0 đồng", "A x B m" (chữ in hoa là chỗ trống). Đừng tách
+    số khỏi đơn vị.
   * "phu" — ghi chú ngắn nếu con số cần điều kiện ("gói Air", "tạm tính").
     Không cần thì bỏ hẳn trường này.
 - DÒNG ĐẦU TIÊN phải là CHÍNH CON SỐ KHÁCH VỪA HỎI. Hỏi "phí quản lý bao nhiêu"
@@ -2905,6 +2952,91 @@ function broadcast(msg: any) {
 }
 
 // ─── Server ───
+/** Mẫu đường dẫn tài liệu KHÔNG được đọc của dự án đang chạy (du-an.json → boQuaTaiLieu). */
+const boQuaTaiLieu = (): RegExp[] => (duAn().boQuaTaiLieu ?? []).map(m => new RegExp(m, "i"));
+
+/**
+ * NẠP MỘT DỰ ÁN — mọi thứ phụ thuộc dự án. Gọi lúc khởi động và mỗi lần chuyển.
+ *
+ * XOÁ SẠCH dữ liệu của dự án cũ TRƯỚC khi nạp. Không xoá thì dự án mới thiếu
+ * tệp nào là phần đó còn nguyên của dự án cũ: CAG chưa có rổ hàng, mà LOT_DATA
+ * vẫn giữ 50 lô Ny'ah, hỏi "lô 42 giá bao nhiêu" là đọc giá Ny'ah cho khách CAG.
+ * loadCache/loadKnowledgeBase cũng chỉ GHI ĐÈ khi có tệp, không có thì để yên.
+ */
+async function napDuAn(): Promise<void> {
+  const d = duAn();
+  console.log(`🏗️  Dự án đang chạy: ${d.ten} (du-an/${d.ma})`);
+  SSOT_DIR = doSSOT(d);
+  SSOT_BASE = SSOT_DIR ? path.dirname(SSOT_DIR) : "";
+  taiLieuBanHang = []; LOT_DATA = []; bangGia = []; cache = {}; knowledgeBase = {};
+  topicsData = null; khoTrang = []; mauNhaHienTai = [];
+  datDuAnBanDo();
+  moKhoTaiLieu(thuMucDuAn());
+  // Nạp tài liệu bán hàng TRƯỚC rebuild: buildCatalog() đọc chúng để dựng prompt,
+  // nạp sau thì lượt hỏi đầu tiên không có gì để gợi ý cho sales.
+  napTrang();
+  if (SSOT_DIR) {
+    napRoHang();
+    taiLieuBanHang = await quetTaiLieu(SSOT_DIR, pdfParse, boQuaTaiLieu());
+    const kt = taiLieuBanHang.reduce((s, d) => s + d.chu.length, 0);
+    console.log(`📄  Tài liệu bán hàng: ${taiLieuBanHang.length} file, ${kt.toLocaleString()} ký tự`);
+  }
+  /**
+   * Kịch bản bán hàng do người soạn, nằm trong THƯ MỤC DỰ ÁN.
+   *
+   * Vào cùng rổ taiLieuBanHang chứ không vào knowledgeBase: đây là LỜI để nói,
+   * không phải sự kiện để tra. Prompt tách hai mục riêng, và phần nhắc bài cho
+   * sales rút từ mục tài liệu bán hàng.
+   *
+   * Không đặt trong SSOT được vì ổ G: chỉ đọc. Cũng đúng hơn về bản chất: bản
+   * này đã SỬA số liệu so với bản gốc, nên nó là tài sản của dự án phần mềm,
+   * đi theo mã và theo git.
+   */
+  napKichBan();
+  // Bảng giá đọc SAU napKichBan vì cùng một lẽ với liên kết — xem chú thích dưới
+  napBangGia();
+  napBangPhong();
+  /**
+   * Rút liên kết SAU napKichBan, và nằm NGOÀI nhánh SSOT.
+   *
+   * Hai lý do, cả hai đều bắt được khi đọc lại thứ tự:
+   *   - Kịch bản bán hàng nằm trong thư mục dự án và vào cùng rổ taiLieuBanHang,
+   *     nhưng nó được nạp SAU. Rút link trước thì link viết trong kịch bản bị bỏ
+   *     sót — mà đó đúng là chỗ dễ nhất để thêm link cho một trang tự dựng.
+   *   - Không có SSOT (ổ Drive chưa gắn) thì vẫn phải rút được link từ kịch bản.
+   *
+   * Không await: hỏi header mỗi link một lượt gọi mạng, máy chủ phải lên ngay.
+   */
+  napLienKet();
+  loadCache();
+  loadKnowledgeBase();
+  rebuild();
+}
+
+/** Nấu sẵn ảnh thu nhỏ và dịch PDF của dự án đang chạy — chạy nền, không chặn. */
+function nauAnhDuAn(): void {
+  if (!SSOT_DIR) return;
+  const batDau = Date.now();
+  const thuMuc = SSOT_DIR;
+  nauTruoc(thuMuc)
+    .then(({ lam, bo }) => console.log(
+      `[Ảnh] Nấu sẵn xong: ${lam} tấm thu nhỏ, ${bo} tấm giữ nguyên (${((Date.now() - batDau) / 1000).toFixed(0)}s)`))
+    .catch(e => console.warn("[Ảnh] Nấu sẵn lỗi:", e?.message));
+  // OCR các file PDF sẵn có thành .md — chỉ trong SSOT, cùng nguồn với .md
+  convertAllPdfs(thuMuc).then(n => {
+    if (n > 0) { console.log(`[PDF] Converted ${n} PDF(s) to .md`); rebuild(); }
+  }).catch(() => {});
+}
+
+/** Dự án đang chạy + danh sách, cho màn sale dựng nút chuyển. */
+function thongTinDuAn() {
+  const d = duAn();
+  return {
+    hienTai: { ma: d.ma, ten: d.ten, coBanDo: coBanDo(), anhMoDau: d.anhMoDau ?? [], coSSOT: !!SSOT_DIR },
+    ds: dsDuAn().map(x => ({ ma: x.ma, ten: x.ten })),
+  };
+}
+
 async function startServer() {
   const app = express();
   const server = http.createServer(app);
@@ -3115,46 +3247,7 @@ async function startServer() {
   // Mở sổ điểm ảnh TRƯỚC rebuild: rebuild gọi chonAnhChoMoiChuDe, mà hàm đó cần
   // sổ điểm để khỏi chấm lại cả kho mỗi lần khởi động.
   moSoDiem(import.meta.dirname);
-  moKhoTaiLieu(import.meta.dirname);
-  // Nạp tài liệu bán hàng TRƯỚC rebuild: buildCatalog() đọc chúng để dựng prompt,
-  // nạp sau thì lượt hỏi đầu tiên không có gì để gợi ý cho sales.
-  napTrang();
-  if (SSOT_DIR) {
-    napRoHang();
-    taiLieuBanHang = await quetTaiLieu(SSOT_DIR, pdfParse);
-    const kt = taiLieuBanHang.reduce((s, d) => s + d.chu.length, 0);
-    console.log(`📄  Tài liệu bán hàng: ${taiLieuBanHang.length} file, ${kt.toLocaleString()} ký tự`);
-  }
-  /**
-   * Kịch bản bán hàng do người soạn, nằm trong THƯ MỤC DỰ ÁN.
-   *
-   * Vào cùng rổ taiLieuBanHang chứ không vào knowledgeBase: đây là LỜI để nói,
-   * không phải sự kiện để tra. Prompt tách hai mục riêng, và phần nhắc bài cho
-   * sales rút từ mục tài liệu bán hàng.
-   *
-   * Không đặt trong SSOT được vì ổ G: chỉ đọc. Cũng đúng hơn về bản chất: bản
-   * này đã SỬA số liệu so với bản gốc, nên nó là tài sản của dự án phần mềm,
-   * đi theo mã và theo git.
-   */
-  napKichBan();
-  // Bảng giá đọc SAU napKichBan vì cùng một lẽ với liên kết — xem chú thích dưới
-  napBangGia();
-  napBangPhong();
-  /**
-   * Rút liên kết SAU napKichBan, và nằm NGOÀI nhánh SSOT.
-   *
-   * Hai lý do, cả hai đều bắt được khi đọc lại thứ tự:
-   *   - Kịch bản bán hàng nằm trong thư mục dự án và vào cùng rổ taiLieuBanHang,
-   *     nhưng nó được nạp SAU. Rút link trước thì link viết trong kịch bản bị bỏ
-   *     sót — mà đó đúng là chỗ dễ nhất để thêm link cho một trang tự dựng.
-   *   - Không có SSOT (ổ Drive chưa gắn) thì vẫn phải rút được link từ kịch bản.
-   *
-   * Không await: hỏi header mỗi link một lượt gọi mạng, máy chủ phải lên ngay.
-   */
-  napLienKet();
-  loadCache();
-  loadKnowledgeBase();
-  rebuild();
+  await napDuAn();
   // Nấu sẵn ảnh thu nhỏ, chạy nền để không chặn lúc mở máy. Không có bước này
   // thì tấm nào cũng bị thu nhỏ ngay lần đầu chiếu — khách ngồi trước màn hình
   // phải chờ đúng vào lúc không được chờ.
@@ -3163,18 +3256,7 @@ async function startServer() {
     ? `💰  Trần chi tiêu AI ${TRAN_NGAY}$/ngày — hôm nay đã dùng ${daTieu().do.toFixed(2)}$`
     : `💰  Chi tiêu AI hôm nay ${daTieu().do.toFixed(2)}$ — KHÔNG đặt trần (đặt TRAN_CHI_TIEU_NGAY trong .env để bật lại)`);
   moBoNhoAnh(path.join(import.meta.dirname, ".img-cache"));
-  if (SSOT_DIR) {
-    const batDau = Date.now();
-    nauTruoc(SSOT_DIR)
-      .then(({ lam, bo }) => console.log(
-        `[Ảnh] Nấu sẵn xong: ${lam} tấm thu nhỏ, ${bo} tấm giữ nguyên (${((Date.now() - batDau) / 1000).toFixed(0)}s)`))
-      .catch(e => console.warn("[Ảnh] Nấu sẵn lỗi:", e?.message));
-  }
-  // OCR các file PDF sẵn có thành .md — chỉ trong SSOT, cùng nguồn với .md
-  Promise.all((SSOT_DIR ? [SSOT_DIR] : []).map(d => convertAllPdfs(d))).then(counts => {
-    const n = counts.reduce((a, b) => a + b, 0);
-    if (n > 0) { console.log(`[PDF] Converted ${n} PDF(s) to .md`); rebuild(); }
-  }).catch(() => {});
+  nauAnhDuAn();
   // ── Auto-learn on startup: analyze topics missing vision keywords ──
   (async () => {
     if (!topicsData) return;
@@ -3223,11 +3305,22 @@ async function startServer() {
    * thức. Bắt khởi động lại server sau mỗi lần sửa một dòng là cách chắc chắn
    * khiến không ai buồn duyệt nữa.
    */
+  /**
+   * BỘ THEO DÕI của dự án đang chạy. Chuyển dự án thì DỌN bộ cũ rồi dựng bộ
+   * mới — để nguyên thì máy vẫn canh SSOT Ny'ah trong lúc đang chạy CAG, và
+   * một ảnh Ny'ah mới thả vào là quét lại, đổ chủ đề Ny'ah vào giữa buổi CAG.
+   */
+  let donCanh: (() => void)[] = [];
+  function datCanh(): void {
+    for (const f of donCanh) { try { f(); } catch { /* đằng nào cũng bỏ */ } }
+    donCanh = [];
   {
-    const canh = [TEP_KIEN_THUC, TEP_SLOGAN, ...CAC_TEP_KICH_BAN.map(k => k.tep)]
-      .map(t => path.join(import.meta.dirname, t));
+    const canh = [TEP_KIEN_THUC, TEP_SLOGAN, ...CAC_TEP_KICH_BAN().map(k => k.tep)]
+      .map(t => tepDuAn(t));
     let hen: ReturnType<typeof setTimeout> | undefined;
-    chokidar.watch(canh, { ignoreInitial: true }).on("all", (_su, fp) => {
+    const w0 = chokidar.watch(canh, { ignoreInitial: true });
+    donCanh.push(() => { clearTimeout(hen); void w0.close(); });
+    w0.on("all", (_su, fp) => {
       // Trình soạn thảo hay ghi làm nhiều nhịp; gom lại rồi nạp một lần.
       clearTimeout(hen);
       hen = setTimeout(() => {
@@ -3341,6 +3434,7 @@ async function startServer() {
       .on("change", onchange)
       .on("unlink", doiAnh)
       .on("unlinkDir", doiAnh);
+    donCanh.push(() => { void watcher.close(); });
     console.log(`[Watch] Theo dõi tài liệu: ${sourceDir}`);
 
     /**
@@ -3382,7 +3476,7 @@ async function startServer() {
     let vanTayCu = vanTaySSOT();
     const nhip = SSOT_DO_NHIP > 0 ? SSOT_DO_NHIP : 30000;
     console.log(`[Watch] Đọc cây thư mục SSOT mất ${Date.now() - dauTien}ms`);
-    setInterval(() => {
+    const henQuet = setInterval(() => {
       const batDau = Date.now();
       const moi = vanTaySSOT();
       const mat = Date.now() - batDau;
@@ -3399,8 +3493,11 @@ async function startServer() {
         .then(({ lam }) => { if (lam) console.log(`[Watch] Nấu sẵn thêm ${lam} tấm thu nhỏ`); })
         .catch(e => console.warn("[Watch] Nấu ảnh lỗi:", e?.message));
     }, nhip).unref?.();
+    donCanh.push(() => clearInterval(henQuet));
     console.log(`[Watch] Tự quét SSOT mỗi ${Math.round(nhip / 1000)} giây`);
   }
+  } // datCanh
+  datCanh();
 
   // ── Conversation Memory ──
   // utterances: dùng cho matching topic (ngắn, chỉ cần vài lượt gần nhất)
@@ -3416,6 +3513,32 @@ async function startServer() {
     boSoSanh?: number[];
   }
   const memories = new WeakMap<WebSocket, ConversationMemory>();
+
+  /**
+   * CHUYỂN DỰ ÁN — nạp lại toàn bộ, dựng lại bộ theo dõi, báo mọi màn hình.
+   *
+   * Xoá luôn BỘ NHỚ HỘI THOẠI của mọi màn sale: còn giữ thì câu "trong 3 căn
+   * này" ở dự án mới vẫn hiểu là ba căn của dự án cũ, và lịch sử hỏi đáp Ny'ah
+   * lọt vào lệnh cho AI lúc đang tư vấn CAG.
+   */
+  let dangChuyen = false;
+  async function chuyenDuAn(ma: string): Promise<void> {
+    if (ma === duAn().ma) return;
+    if (dangChuyen) throw new Error("Đang chuyển dự án, chờ vài giây rồi thử lại");
+    dangChuyen = true;
+    try {
+      chonDuAn(ma);
+      await napDuAn();
+      datCanh();
+      nauAnhDuAn();
+      for (const c of clients) memories.delete(c);
+      broadcast({ type: "du-an", ...thongTinDuAn() });
+      broadcast({ type: "topics-updated", data: topicsData });
+      console.log(`🔀  Đã chuyển sang ${duAn().ten}: ${topicsData?.total ?? 0} chủ đề, ${topicsData?.totalImages ?? 0} ảnh`);
+    } finally {
+      dangChuyen = false;
+    }
+  }
   const UTTERANCE_WINDOW = 5;   // cho heuristic/RAG
   const TRANSCRIPT_WINDOW = 40; // cho AI — ~20 lượt hỏi đáp, đủ 1 phiên tư vấn
 
@@ -3624,6 +3747,25 @@ async function startServer() {
           cmd.text = autocorrectSpeech(cmd.text);
           const mem = getMemory(ws);
           const questionText = latest || cmd.text;
+
+          /**
+           * "Chuyển sang dự án CAG" — lệnh, không phải câu hỏi. Xử lý TRƯỚC mọi
+           * thứ khác và không gọi AI: nó là việc của máy, không cần ai trả lời.
+           */
+          const duAnGoi = duAnDuocGoi(questionText);
+          if (duAnGoi) {
+            const goi = (ghiChu: string, answer: string | null) => ws.send(JSON.stringify({
+              type: "analysis", engine: "du-an", topic: "", summary: "", keywords: [], confidence: 1,
+              knowledge: [], answer, answerOnly: true, phase: "final", ghiChu,
+            }));
+            try {
+              await chuyenDuAn(duAnGoi.ma);
+              goi(`Đã chuyển sang dự án ${duAnGoi.ten}`, `Đã chuyển sang dự án ${duAnGoi.ten}.`);
+            } catch (e: any) {
+              goi(e?.message || "Không chuyển được dự án", null);
+            }
+            return;
+          }
 
           /**
            * SO SÁNH CĂN — dựng trước mọi thứ khác, bằng luật chữ, không cần AI.
@@ -4008,7 +4150,17 @@ async function startServer() {
              * tìm không ra. Sales đọc dòng đó giữa buổi tiếp khách sẽ đi tìm
              * người bổ sung một bộ ảnh vốn đã có sẵn.
              */
-            ghiChu: ss?.ghiChu || duong.ghiChu || smart.ghiChu || ghiChuChiTietLo(questionText)
+            /**
+             * "Không có chủ đề X" chỉ nói khi màn hình THẬT SỰ đứng im. AI hay đặt
+             * topic là tên trang ("Mô hình 3D") hay tên tài liệu bảng giá — thẻ
+             * trang, màn chi tiết lô, bảng giá vẫn lên đúng, mà sales đọc lời nhắc
+             * lại tưởng máy hỏng.
+             */
+            ghiChu: ss?.ghiChu || duong.ghiChu
+              || (smart.ghiChu?.startsWith("Không có chủ đề")
+                  && (theTrangGui(questionText) || soLieuChiTietLo(questionText) || soLieuGia(questionText))
+                  ? undefined : smart.ghiChu)
+              || ghiChuChiTietLo(questionText)
               || (smart.showImages && answerOnly && !chiTraSo && !ss ? "Không tìm được ảnh cho câu này" : undefined),
             // Xén lại ngay trước khi gửi, KHÔNG chỉ lúc AI vừa trả lời: đáp án
             // lấy từ bộ nhớ đệm là bản lưu hồi còn cho 25 chữ mỗi dòng.
@@ -4095,7 +4247,7 @@ async function startServer() {
   });
 
   app.get("/api/tien-ich", (_req, res) => {
-    const tep = path.join(import.meta.dirname, "tien-ich-quanh-du-an.json");
+    const tep = tepDuAn("tien-ich-quanh-du-an.json");
     if (!fs.existsSync(tep)) return res.json({ ds: [] });
     res.type("application/json").send(fs.readFileSync(tep, "utf-8"));
   });
@@ -4170,6 +4322,18 @@ async function startServer() {
     res.json(topicsData);
   });
 
+  /** Dự án đang chạy và danh sách — màn sale dựng nút chuyển từ đây. */
+  app.get("/api/du-an", (_req, res) => res.json(thongTinDuAn()));
+  /** Chuyển dự án: { ma: "cag" }. Trả về như GET khi xong. */
+  app.post("/api/du-an", async (req, res) => {
+    try {
+      await chuyenDuAn(String(req.body?.ma || ""));
+      res.json(thongTinDuAn());
+    } catch (e: any) {
+      res.status(400).json({ loi: e?.message || String(e) });
+    }
+  });
+
   app.post("/api/rescan", async (_req, res) => {
     napTrang();
     /**
@@ -4179,7 +4343,7 @@ async function startServer() {
      * liệu trong SSOT xong bấm nút thì không có thẻ nào mới, phải khởi động
      * lại máy chủ — đúng lúc đang tiếp khách thì không ai dám.
      */
-    if (SSOT_DIR) taiLieuBanHang = await quetTaiLieu(SSOT_DIR, pdfParse);
+    if (SSOT_DIR) taiLieuBanHang = await quetTaiLieu(SSOT_DIR, pdfParse, boQuaTaiLieu());
     napKichBan();
     napBangGia();
     napBangPhong();
@@ -4306,9 +4470,14 @@ async function startServer() {
   // express.static thì phục vụ TẤT CẢ. Route dưới đây chỉ nhận đúng đuôi ảnh.
   //
   // Nó cũng là chỗ thu nhỏ ảnh về khung 2160×3840 — xem image-cache.ts.
-  if (SSOT_DIR) {
-    const gocAnh = path.resolve(SSOT_DIR);
+  /**
+   * Đăng ký LUÔN, và đọc SSOT_DIR lúc có yêu cầu — không chốt lúc khởi động.
+   * Chốt thì chuyển sang CAG mà /images vẫn phát ảnh trong SSOT Ny'ah.
+   */
+  {
     app.get("/images/*", async (req, res) => {
+      if (!SSOT_DIR) return res.sendStatus(404);
+      const gocAnh = path.resolve(SSOT_DIR);
       const tuongDoi = decodeURIComponent(String((req.params as Record<string, string>)[0] || ""));
       if (!DUOI_ANH.has(path.extname(tuongDoi).toLowerCase())) return res.sendStatus(404);
 

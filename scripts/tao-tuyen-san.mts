@@ -18,9 +18,13 @@ import path from "path";
 // Script này GHI kho, nên nó phải đọc thẳng từ mạng — bật cờ trước khi nạp
 // ban-do.ts, không thì nó đọc lại chính cái nó vừa ghi.
 process.env.BO_QUA_TUYEN_SAN = "1";
-const { duongDiTu, GHIM_TAY, quanhDay, TOA_DO_DU_AN } = await import("../ban-do.ts");
+// ban-do.ts không tự nạp lúc import nữa: phải gọi datDuAnBanDo() cho dự án đang chạy
+const BanDo = await import("../ban-do.ts");
+BanDo.datDuAnBanDo();
+const { duongDiTu, GHIM_TAY, quanhDay, TOA_DO_DU_AN } = BanDo;
+const { tepDuAn } = await import("../du-an.ts");
 
-const TEP = path.join(import.meta.dirname, "..", "tuyen-san.json");
+const TEP = tepDuAn("tuyen-san.json");
 const chuanHoa = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
 /**
