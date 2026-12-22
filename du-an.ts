@@ -62,10 +62,33 @@ export interface CauHinhDuAn {
   /** Chủ đề mở đầu, thử lần lượt — tên chủ đề trong SSOT */
   anhMoDau?: string[];
   /**
-   * Mô hình 3D — tệp HTML trong SSOT, đường dẫn tương đối. Hiện lên kho trang
-   * với tên dễ gọi `tenGoi` ("mô hình 3D"), không phải tên tệp xuất từ ChatGPT.
+   * Mô hình 3D — tệp HTML, đường dẫn tương đối. Hiện lên kho trang với tên dễ
+   * gọi `tenGoi` ("mô hình 3D"), không phải tên tệp xuất từ ChatGPT.
+   * `ssot`: thư mục chứa tệp, khi nó KHÔNG nằm trong SSOT của dự án (CAG: mô
+   * hình ở thư mục Urban Walk app, tài liệu ở Villa Ny'ah SSOT). Bỏ trống =
+   * tương đối với SSOT của dự án.
    */
-  moHinh3D?: { tep: string; tenGoi: string };
+  moHinh3D?: { tep: string; tenGoi: string; ssot?: { maLoiTat?: string; tenThuMuc: string } };
+  /**
+   * Đọc NHẬT KÝ thread Tablen (thread_history.md) làm kiến thức — đã gột tên,
+   * email, số điện thoại người viết (nhat-ky.ts). Bật cho dự án để nội dung
+   * trong tin nhắn thread chứ không trong tệp .md riêng (Villa Ny'ah). Thread
+   * nội bộ phải chặn bằng boQuaTaiLieu. Mặc định tắt.
+   */
+  docNhatKy?: boolean;
+  /**
+   * Thẻ "dự án ở đâu": mốc [vĩ độ, kinh độ] phải LỌT KHUNG cùng dự án. Có thì
+   * bản đồ tự lùi xa vừa đủ chứa dự án và các mốc này; không có thì phóng cố
+   * định quanh dự án (MUC_CHI_VI_TRI trong public/ban-do.html).
+   * Villa Ny'ah (22/12/2026): chủ dự án muốn nhìn bao quát "hướng về QL1A" —
+   * dự án nằm ở vùng ven, khách định vị bằng trục lớn họ quen đi.
+   */
+  khungViTri?: [number, number][];
+  /**
+   * Mở ShowStream lên là THẺ VỊ TRÍ DỰ ÁN đứng đầu (phím 1) và chiếu luôn lên
+   * TV; hàng ảnh mở đầu nằm dưới. Cần có toaDo. Villa Ny'ah, 22/12/2026.
+   */
+  moDauViTri?: boolean;
 }
 
 const GOC = path.join(import.meta.dirname, "du-an");

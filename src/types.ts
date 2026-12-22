@@ -60,6 +60,8 @@ export interface TheBanDo {
    * chỉ một điểm, và `ten` là ĐỊA CHỈ chứ không phải tên nơi đến.
    */
   chiViTri?: boolean;
+  /** Thẻ chỉ vị trí: mốc phải lọt khung cùng dự án (vd. QL1A) — khungViTri trong du-an.json */
+  khung?: [number, number][];
 }
 
 /**

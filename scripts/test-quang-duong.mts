@@ -55,7 +55,7 @@ const CA: Ca[] = [
     cau: "Chợ ngay cạnh, đi bộ 5 phút là tới.",
     hoi: "chợ gần nhất bao xa",
     the: { ten: "Chợ Phú Định", km: 0.3 },
-    mongDoi: { cau: "Chợ ngay cạnh là tới 300 m.", so: "300 m" },
+    mongDoi: { cau: "Chợ Phú Định cách dự án 300 m.", so: "300 m" },
   },
   {
     ten: "Không đo được → bỏ cả câu có số, nhắc sales",
@@ -87,6 +87,27 @@ const CA: Ca[] = [
     cau: "Mẫu nhà chuẩn mặt tiền 5 m, dài 9 m, sàn sử dụng 250 m².",
     hoi: "nhà rộng bao nhiêu mét",
     mongDoi: { cau: "Mẫu nhà chuẩn mặt tiền 5 m, dài 9 m, sàn sử dụng 250 m²." },
+  },
+  {
+    ten: "GẦN ĐÂY CÓ CHỢ: máy bịa tên chợ khác thẻ → dựng lại câu từ thẻ",
+    cau: "Có chợ Phước Lý gần dự án, tiện mua sắm hàng ngày.",
+    hoi: "gần đây có chợ không",
+    the: { ten: "Chợ Long Thượng (chợ gần nhất)", km: 1.3 },
+    mongDoi: { cau: "Chợ Long Thượng cách dự án 1,3 km.", so: "1,3 km" },
+  },
+  {
+    ten: "GẦN NHẤT: máy nói ĐÚNG tên trên thẻ thì giữ câu của máy",
+    cau: "Chợ Long Thượng là chợ gần dự án nhất, cách khoảng 2 km.",
+    hoi: "chợ gần nhất ở đâu",
+    the: { ten: "Chợ Long Thượng (chợ gần nhất)", km: 1.3 },
+    mongDoi: { cau: "Chợ Long Thượng là chợ gần dự án nhất, cách khoảng 1,3 km.", so: "1,3 km" },
+  },
+  {
+    ten: "Tên dài: câu đọc cho khách giữ ĐỦ tên, chỉ ô số liệu mới cắt",
+    cau: "Trường THCS Phước Lý ngay gần dự án.",
+    hoi: "trường học gần nhất ở đâu",
+    the: { ten: "Trường Trung học cơ sở Tân Quý Tây (trường học gần nhất)", km: 3.6 },
+    mongDoi: { cau: "Trường Trung học cơ sở Tân Quý Tây cách dự án 3,6 km.", so: "3,6 km" },
   },
   {
     ten: "Câu không dính gì tới đường đi thì để yên",

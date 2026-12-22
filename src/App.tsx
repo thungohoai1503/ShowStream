@@ -572,7 +572,28 @@ export default function App() {
       setActiveTopic(def);
       // Ảnh mở đầu cũng theo lựa chọn đã chốt, để màn hình lúc chờ khách cũng là
       // ba tấm đẹp nhất chứ không phải ba tấm đầu thư mục.
-      setBang(themNhom([], def.name, def.anhChon?.length ? def.anhChon : capImages(def).images));
+      // Kèm CẢ RỔ (def.images) như hàng gọi bằng lời — thiếu là phím +/− ở hàng
+      // mở đầu chỉ lật được 3 ô rồi báo "hết ảnh" (bắt 22/12/2026, chủ đề 21 ảnh).
+      const hangAnh = (b: NhomAnh[]) =>
+        themNhom(b, def.name, def.anhChon?.length ? def.anhChon : capImages(def).images, def.images);
+      const theVT = duAn.hienTai.theMoDau;
+      if (theVT) {
+        /**
+         * Dự án khai moDauViTri (Villa Ny'ah): THẺ VỊ TRÍ đứng đầu, giữ phím 1,
+         * và lên TV ngay; hàng ảnh nằm dưới (phím 4–6).
+         *
+         * Dựng thẻ TRƯỚC để nó nhận khối số 0, rồi mới thêm hàng ảnh — themNhom
+         * luôn chen hàng mới lên đầu, nên sau đó đảo lại cho thẻ đứng trên.
+         */
+        const khoa = `${TIEN_TO_THE}ban-do:${theVT.ten}`;
+        setTheTrongLuoi(cu => ({ ...cu, [khoa]: theVT }));
+        const b = hangAnh(themNhom([], `Vị trí ${theVT.tuDuAn}`, [khoa]));
+        setBang([...b.slice(1), b[0]]);
+        setChuTv(null); setDataTv(null); setManLoAnh(null);
+        setManBanDo(theVT);
+      } else {
+        setBang(hangAnh([]));
+      }
       setSlideIdx(0);
       defaultSetRef.current = true;
     } else {

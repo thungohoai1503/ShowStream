@@ -721,6 +721,8 @@ export function theViTriDuAn(diaChi?: string) {
     km: 0,
     diem: [d],
     tuDauDen: { tu: d, den: d },
+    // Mốc phải lọt khung cùng dự án (QL1A cho Villa Ny'ah) — xem du-an.ts
+    ...(duAn().khungViTri?.length ? { khung: duAn().khungViTri } : {}),
   };
 }
 

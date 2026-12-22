@@ -241,8 +241,11 @@ function veRaster(du) {
    * cả màn thành lưới ảnh vỡ. Bắt được lúc thử mức phóng ngày 20/11/2026 —
    * nhánh vector nuốt mức lẻ ngon lành nên không có gì báo trước.
    */
-  const z = du.chiViTri ? Math.round(MUC_CHI_VI_TRI) : chonMuc(du.diem, W, H);
-  const p = du.diem.map(d => phang(d[0], d[1], z));
+  // Thẻ vị trí có MỐC (khungViTri, vd. QL1A) → khung lấy cả dự án lẫn mốc
+  const dsKhung = du.chiViTri && du.khung?.length ? [du.diem[0], ...du.khung] : null;
+  const z = dsKhung ? chonMuc(dsKhung, W, H)
+    : du.chiViTri ? Math.round(MUC_CHI_VI_TRI) : chonMuc(du.diem, W, H);
+  const p = (dsKhung || du.diem).map(d => phang(d[0], d[1], z));
   const giua = {
     x: (Math.max(...p.map(q => q.x)) + Math.min(...p.map(q => q.x))) / 2,
     y: (Math.max(...p.map(q => q.y)) + Math.min(...p.map(q => q.y))) / 2,
@@ -565,6 +568,22 @@ async function veVector(du) {
   }
 
   bando.resize();
+  if (du.chiViTri && du.khung?.length) {
+    /**
+     * Có MỐC thì lùi xa vừa đủ chứa dự án + mốc, chừa lề rộng hơn thẻ đường đi
+     * (18%) để quanh mốc còn thấy đường phố, không cụt sát mép.
+     * Villa Ny'ah 22/12/2026: "zoom xa hơn tí, nhìn bao quát hướng về QL1A".
+     */
+    const bo = du.khung.reduce((b, d) => b.extend([d[1], d[0]]),
+      new maplibregl.LngLatBounds([dau.duAn[1], dau.duAn[0]], [dau.duAn[1], dau.duAn[0]]));
+    const padDoc = Math.max(90, Math.round(khung.clientHeight * 0.18));
+    const padNgang = Math.max(80, Math.round(khung.clientWidth * 0.18));
+    bando.fitBounds(bo, {
+      padding: { top: padDoc, bottom: padDoc, left: padNgang, right: padNgang },
+      duration: 0, maxZoom: MUC_CHI_VI_TRI
+    });
+    return true;
+  }
   if (du.chiViTri) {
     bando.jumpTo({ center: [dau.duAn[1], dau.duAn[0]], zoom: MUC_CHI_VI_TRI });
     return true;
@@ -679,6 +698,24 @@ window.addEventListener('resize', () => {
   }, 200);
 });
 window.veBanDo = du => { duCuoi = du; return veMotTuyen(du); };
+
+/**
+ * Theo dõi CỠ THÂN TRANG, không chỉ sự kiện resize của cửa sổ.
+ *
+ * Bắt ngày 22/12/2026: thẻ vị trí Villa Ny'ah lên TV ngay lúc mở app, khi khung
+ * còn chưa xếp xong cỡ. Bản đồ dựng ở cỡ tạm, khung giãn ra sau mà sự kiện
+ * resize không tới, nên TV chỉ vẽ một góc, còn lại là nền tối. Trước đây bản đồ
+ * chỉ lên sau câu hỏi, lúc khung đã yên, nên chưa ai gặp.
+ */
+if (window.ResizeObserver) {
+  let coCu = '';
+  new ResizeObserver(() => {
+    const co = `${document.body.clientWidth}x${document.body.clientHeight}`;
+    if (co === coCu) return;
+    coCu = co;
+    window.dispatchEvent(new Event('resize'));
+  }).observe(document.body);
+}
 
 // Mở thẳng bằng URL để thử: ?du=<json>
 try {

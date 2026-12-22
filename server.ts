@@ -32,6 +32,7 @@ import { duAn, dsDuAn, chonDuAn, thuMucDuAn, tepDuAn, duAnDuocGoi, type CauHinhD
 import { dungSoSanh, docBangPhong, masterTuKetCau, type LoSoSanh, type PhongMau } from "./so-sanh-lo.ts";
 import { rutLienKet, kiemNhung, nanLink, type LienKet } from "./lien-ket.ts";
 import { docBangGia, timLoChiTiet, dongChiTietLo, dongGiaTheoCau, type LoGia } from "./bang-gia.ts";
+import { lamSachNhatKy } from "./nhat-ky.ts";
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
 
@@ -93,6 +94,12 @@ function doSSOT(d: CauHinhDuAn): string {
     console.warn(`⚠️  SSOT_BASE trong .env không có thư mục nào tên ${d.ssot.tenThuMuc}…: ${khai}`);
     return "";
   }
+  return timTheoLoiTat(d.ssot, d.ten, `du-an/${d.ma}/du-an.json`);
+}
+
+/** Tìm một thư mục Drive đã đồng bộ về máy, theo mã lối tắt rồi theo tên. */
+function timTheoLoiTat(ref: { maLoiTat?: string; tenThuMuc: string }, ten: string, khaiO: string): string {
+  const d = { ssot: ref, ten, ma: "" };
   const o = "CDEFGHIJKLMNOPQRSTUVWXYZAB".split("");   // C: trước, ổ mạng hay nằm cuối
   // Vòng 1: đúng mã lối tắt của thư mục — chắc chắn không nhận nhầm.
   if (d.ssot.maLoiTat) {
@@ -113,7 +120,7 @@ function doSSOT(d: CauHinhDuAn): string {
     for (const m of ma) {
       const duoc = timThuMucTheoTen(path.join(goc, m), d.ssot.tenThuMuc);
       if (duoc) {
-        console.warn(`[SSOT] ${d.ten}: tìm thấy ở ổ ${chu}: nhưng MÃ LỐI TẮT đã đổi: ${m} (khai trong du-an.json: ${d.ssot.maLoiTat}). Vẫn chạy được; sửa du-an/${d.ma}/du-an.json cho lần sau tìm nhanh hơn.`);
+        console.warn(`[SSOT] ${d.ten}: tìm thấy ở ổ ${chu}: nhưng MÃ LỐI TẮT đã đổi: ${m} (khai trong du-an.json: ${d.ssot.maLoiTat}). Vẫn chạy được; sửa ${khaiO} cho lần sau tìm nhanh hơn.`);
         return duoc;
       }
     }
@@ -833,7 +840,8 @@ function readKnowledgeSSOT() {
       const fp = path.join(dir, e.name);
       if (e.isDirectory()) { di(fp, nhanh || e.name); continue; }
       if (!e.name.toLowerCase().endsWith(".md")) continue;
-      if (BO_QUA_MD.test(e.name)) continue;
+      const laNhatKy = BO_QUA_MD.test(e.name);
+      if (laNhatKy && !duAn().docNhatKy) continue;
       /**
        * Tài liệu NỘI BỘ của dự án — KHÔNG vào kiến thức của AI.
        *
@@ -847,14 +855,16 @@ function readKnowledgeSSOT() {
       if (boQuaTaiLieu().some(m => m.test(rel))) continue;
       let content = "";
       try { content = fs.readFileSync(fp, "utf-8").trim(); } catch { continue; }
+      // Nhật ký thread: gột tên/email/SĐT người viết; tên tài liệu = tên thread
+      if (laNhatKy) content = lamSachNhatKy(content);
       if (!content) continue;
-      const titleMatch = content.match(/^#\s+(.+)/m);
+      const titleMatch = laNhatKy ? null : content.match(/^#\s+(.+)/m);
       // Gom theo thư mục cấp 1 của SSOT để giao diện biết tài liệu thuộc mảng nào
       const key = `ssot-kb/${nhanh || "chung"}`;
       const list = knowledgeBase[key] || (knowledgeBase[key] = []);
       list.push({
         file: e.name,
-        title: titleMatch ? titleMatch[1].trim() : e.name.replace(/\.md$/i, ""),
+        title: titleMatch ? titleMatch[1].trim() : laNhatKy ? path.basename(dir) : e.name.replace(/\.md$/i, ""),
         content,
         at: new Date().toISOString(),
       });
@@ -1657,8 +1667,9 @@ function napTrang(): void {
    * nói "mở CAG gạch ngang 3D HTML v2". Bản mang tên tệp thì gỡ đi, kẻo hai thẻ.
    */
   const m3 = duAn().moHinh3D;
-  if (m3 && SSOT_DIR) {
-    const tep = path.join(SSOT_DIR, m3.tep);
+  const goc3D = m3?.ssot ? timTheoLoiTat(m3.ssot, `mô hình 3D của ${duAn().ten}`, `du-an/${duAn().ma}/du-an.json (moHinh3D.ssot)`) : SSOT_DIR;
+  if (m3 && goc3D) {
+    const tep = path.join(goc3D, m3.tep);
     if (fs.existsSync(tep)) {
       khoTrang = khoTrang.filter(t => path.resolve(t.tep) !== path.resolve(tep));
       khoTrang.push({ ten: m3.tenGoi, nguon: "ssot", tep, duong: `/trang/ssot/${encodeURIComponent(path.basename(tep))}` });
@@ -3057,7 +3068,11 @@ function nauAnhDuAn(): void {
 function thongTinDuAn() {
   const d = duAn();
   return {
-    hienTai: { ma: d.ma, ten: d.ten, coBanDo: coBanDo(), anhMoDau: d.anhMoDau ?? [], coSSOT: !!SSOT_DIR },
+    hienTai: {
+      ma: d.ma, ten: d.ten, coBanDo: coBanDo(), anhMoDau: d.anhMoDau ?? [], coSSOT: !!SSOT_DIR,
+      // Thẻ vị trí đứng đầu lưới lúc mở app — du-an.json moDauViTri
+      theMoDau: d.moDauViTri && coBanDo() ? theViTriDuAn(diaChiDuAn()) : null,
+    },
     ds: dsDuAn().map(x => ({ ma: x.ma, ten: x.ten })),
   };
 }
@@ -3420,7 +3435,8 @@ async function startServer() {
       // lại. Người soạn tài liệu bỏ ảnh mới vào Drive rồi đứng chờ mãi.
       if (IMG_EXTS.has(ext) || VIDEO_EXTS.has(ext) || !ext) return doiAnh(fp);
       if (!isMd && !isPdf) return;
-      if (isMd && BO_QUA_MD.test(path.basename(fp))) return; // thread_history.md là log chat
+      // thread_history.md là log chat — chỉ dự án bật docNhatKy mới theo dõi
+      if (isMd && BO_QUA_MD.test(path.basename(fp)) && !duAn().docNhatKy) return;
 
       const segments = rel.split("/");
       let topicPath = segments[0];
@@ -4068,9 +4084,18 @@ async function startServer() {
            * trúc câu ("từ X đến đây"), là việc của luật chữ, không phải của AI.
            */
           const noiTuCau = diaDiemTuCau(questionText);
+          /**
+           * Hỏi DỰ ÁN Ở ĐÂU mà câu khách không nêu nơi nào → KHÔNG tin nơi AI điền.
+           *
+           * Bắt ngày 22/12/2026 ở Villa Ny'ah: kiến thức dự án kể "từ Chợ Lớn về
+           * nhà 35 phút", thế là AI điền diaDiemNgoai = Chợ Lớn và TV vẽ một tuyến
+           * 21,5 km thay cho cái ghim khách hỏi. Câu khách không có nơi chốn nào
+           * thì nơi đó là AI tự nghĩ ra.
+           */
+          const aiDien = hoiViTriDuAn(questionText) && !noiTuCau ? undefined : smart.diaDiemNgoai;
           const tenNoi = /gần (?:nhất|đây)/i.test(questionText)
-            ? (noiTuCau?.ten || smart.diaDiemNgoai)
-            : (smart.diaDiemNgoai || noiTuCau?.ten);
+            ? (noiTuCau?.ten || aiDien)
+            : (aiDien || noiTuCau?.ten);
           /**
            * Không tra ra nơi chốn nào mà khách hỏi DỰ ÁN Ở ĐÂU → mở bản đồ chỉ
            * luôn vị trí, không tuyến đường.
@@ -4485,6 +4510,23 @@ async function startServer() {
   // ── Upload & auto-classify images ──
   // /api/upload đã xoá: giao diện không gọi, và nó ghi ảnh vào thư mục không
   // ai đọc. Lấy lại bằng: git show d073cbf:server.ts
+
+  /**
+   * Logo GHIM DỰ ÁN trên bản đồ — mỗi dự án một logo.
+   *
+   * ban-do.html luôn hỏi đúng một đường /thuong-hieu/logo-du-an.png. Dự án nào
+   * có du-an/<mã>/logo-du-an.png thì trả tệp đó; không có thì trả
+   * public/thuong-hieu/logo-du-an.png (logo Ny'ah Phú Định). Không để trình
+   * duyệt giữ: cùng một đường mà chuyển dự án là đổi logo.
+   */
+  app.get("/thuong-hieu/logo-du-an.png", (_req, res, next) => {
+    const rieng = tepDuAn("logo-du-an.png");
+    const chung = path.resolve("public/thuong-hieu/logo-du-an.png");
+    const tep = fs.existsSync(rieng) ? rieng : chung;
+    if (!fs.existsSync(tep)) return next();
+    res.setHeader("Cache-Control", "no-cache");
+    res.sendFile(path.resolve(tep));
+  });
 
   // KHÔNG phục vụ thư mục OneDrive qua HTTP nữa. Trước đây express.static trỏ vào
   // cả 01_NyAh-PhuDinh, nghĩa là bất kỳ máy nào trong mạng showroom cũng tải được

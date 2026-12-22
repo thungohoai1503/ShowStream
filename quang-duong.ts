@@ -114,6 +114,27 @@ export function chotQuangDuong(
   if (!coSo && !coPhut && !the) return { cau };
 
   if (the) {
+    /**
+     * Câu "X GẦN NHẤT / gần đây có X không": TÊN chỗ phải theo thẻ, không theo AI.
+     *
+     * Bắt ngày 22/12/2026 ở Villa Ny'ah: thẻ chỉ "Chợ Long Thượng" 1,3 km, mà
+     * máy nói "Có chợ Phước Lý gần dự án" — một cái chợ không có trong danh
+     * sách. AI không có danh sách tiện ích, nó đoán theo tên xã. Sales đọc tên
+     * đó cho khách trong khi TV ghi tên khác là hỏng cả hai. Câu AI không nhắc
+     * đúng tên chỗ trên thẻ thì thay bằng câu dựng từ thẻ.
+     */
+    const ten = tenGonNoiDen(the.ten);
+    // Câu ĐỌC cho khách dùng tên ĐỦ — tên cắt 28 ký tự chỉ hợp ô số liệu nhỏ
+    // ("Trường Trung học cơ sở Tân" là cụt mất tên trường).
+    const tenDu = the.ten.split(",")[0].replace(/\s*\([^)]*\)?\s*$/, "").trim();
+    const thuong = (s: string) => s.normalize("NFC").toLowerCase();
+    if (/gần (?:nhất|đây|dự án)/i.test(cauHoi) && !thuong(cau).includes(thuong(tenDu))) {
+      console.warn(`[Quãng đường] câu máy không nhắc "${tenDu}" như thẻ — dựng lại từ thẻ`);
+      return {
+        cau: `${tenDu} cách dự án ${kmRaChu(the.km)}.`,
+        soLieu: [{ nhan: "Khoảng cách", giaTri: kmRaChu(the.km), phu: ten }],
+      };
+    }
     // Đo được: giữ nguyên câu chữ, chỉ thay con số và cắt mệnh đề phút.
     let ra = cau.replace(MENH_DE_PHUT, "").replace(SO_QUANG_DUONG, kmRaChu(the.km));
     ra = ra.replace(/\s+([,.;])/g, "$1").replace(/[,;]\s*$/, "").trim();

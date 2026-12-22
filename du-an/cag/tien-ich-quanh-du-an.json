@@ -1,0 +1,154 @@
+{
+ "tam": [
+  10.6346088,
+  106.6033924
+ ],
+ "banKinh": 5000,
+ "luc": "2026-12-22T07:18:07.451Z",
+ "ds": [
+  {
+   "ten": "Chợ Long Thượng",
+   "loai": "chợ",
+   "lat": 10.6364523,
+   "lon": 106.6099197,
+   "xa": 1.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ Hưng Long",
+   "loai": "chợ",
+   "lat": 10.6579338,
+   "lon": 106.6081548,
+   "xa": 3.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Tân Quý Tây",
+   "loai": "trường học",
+   "lat": 10.6591628,
+   "lon": 106.6051034,
+   "xa": 3.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ Cầu Tràm",
+   "loai": "chợ",
+   "lat": 10.6326923,
+   "lon": 106.5878096,
+   "xa": 3.8,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Tân Quý Tây",
+   "loai": "trường học",
+   "lat": 10.6574353,
+   "lon": 106.5875438,
+   "xa": 4.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Rạch Già",
+   "loai": "trường học",
+   "lat": 10.6604892,
+   "lon": 106.6149172,
+   "xa": 4.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Phòng chẩn trị YHCT Minh Quân",
+   "loai": "phòng khám",
+   "lat": 10.6600743,
+   "lon": 106.5869643,
+   "xa": 4.3,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu Học Hưng Long",
+   "loai": "trường học",
+   "lat": 10.6497985,
+   "lon": 106.6243456,
+   "xa": 4.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Ủy ban nhân dân xã Hưng Long",
+   "loai": "uỷ ban",
+   "lat": 10.6504429,
+   "lon": 106.624697,
+   "xa": 4.7,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Hưng Long",
+   "loai": "trường học",
+   "lat": 10.6512938,
+   "lon": 106.6262842,
+   "xa": 4.9,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học phổ thông Bình Chánh",
+   "loai": "trường học",
+   "lat": 10.6623478,
+   "lon": 106.5773633,
+   "xa": 5.2,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Mầm non Hoa Hồng",
+   "loai": "mầm non",
+   "lat": 10.6672518,
+   "lon": 106.5916226,
+   "xa": 5.4,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Tân Quý Tây 3",
+   "loai": "trường học",
+   "lat": 10.6684049,
+   "lon": 106.5893219,
+   "xa": 5.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Chợ Bình Chánh",
+   "loai": "chợ",
+   "lat": 10.665692,
+   "lon": 106.5717637,
+   "xa": 6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Tiểu học Bình Chánh",
+   "loai": "trường học",
+   "lat": 10.6616639,
+   "lon": 106.5671247,
+   "xa": 6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Ủy ban nhân dân xã Bình Chánh",
+   "loai": "uỷ ban",
+   "lat": 10.6614392,
+   "lon": 106.5666268,
+   "xa": 6.1,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trường Trung học cơ sở Long Trạch",
+   "loai": "trường học",
+   "lat": 10.5994668,
+   "lon": 106.5895629,
+   "xa": 7.6,
+   "theoDuong": true
+  },
+  {
+   "ten": "Trạm xăng dầu Vạn Lợi",
+   "loai": "cây xăng",
+   "lat": 10.5980115,
+   "lon": 106.5885518,
+   "xa": 7.6,
+   "theoDuong": true
+  }
+ ]
+}

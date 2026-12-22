@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { TheBanDo } from "../types";
 
 /**
  * DỰ ÁN ĐANG CHẠY — ShowStream chạy nhiều dự án, mỗi lúc một (xem du-an.ts).
@@ -10,7 +11,11 @@ import { useCallback, useEffect, useState } from "react";
  * useDeepgram nhận tin WS rồi phát thành sự kiện cửa sổ "showstream:du-an".
  */
 export interface ThongTinDuAn {
-  hienTai: { ma: string; ten: string; coBanDo: boolean; anhMoDau: string[]; coSSOT: boolean };
+  hienTai: {
+    ma: string; ten: string; coBanDo: boolean; anhMoDau: string[]; coSSOT: boolean;
+    /** Thẻ vị trí dự án đứng đầu lưới lúc mở app (du-an.json moDauViTri) */
+    theMoDau?: TheBanDo | null;
+  };
   ds: { ma: string; ten: string }[];
 }
 

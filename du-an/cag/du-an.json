@@ -1,12 +1,16 @@
 {
   "ma": "cag",
-  "ten": "CAG",
-  "moTa": "dự án CAG",
-  "goiTen": ["\\bcag\\b", "c a g", "urban walk"],
-  "ssot": { "maLoiTat": "13rbeIoaYNr1W2yS8cLkBSwQT5qofmXIH", "tenThuMuc": "Urban Walk app" },
-  "boQuaTaiLieu": ["urban-walk-yeu-cau\\.md$", "(^|[\\\\/])_thread\\.md$"],
-  "toaDo": null,
+  "ten": "Villa Ny'ah",
+  "moTa": "dự án Villa Ny'ah tại xã Phước Lý, cửa ngõ Tây Nam TP.HCM",
+  "goiTen": ["villa ny'?ah", "villa nyah", "\\bcag\\b", "c a g", "phuoc ly", "phước lý"],
+  "ssot": { "maLoiTat": "1FP7jl2ILjlXyOVCLpfuPfEgOhJn5OJLj", "tenThuMuc": "Villa Ny’ah SSOT" },
+  "boQuaTaiLieu": ["(^|[\\\\/])_thread\\.md$", "Lộ trình NMG", "cơ chế độc quyền"],
+  "docNhatKy": true,
+  "toaDo": [10.6346088, 106.6033924],
+  "moDauViTri": true,
+  "khungViTri": [[10.6687799, 106.5747784]],
   "moHinh3D": {
+    "ssot": { "maLoiTat": "13rbeIoaYNr1W2yS8cLkBSwQT5qofmXIH", "tenThuMuc": "Urban Walk app" },
     "tep": "Xuất HTML thô từ ChatGPT v2/v2 mã nguồn 3D HTML thô xuất từ ChatGPT/CAG- 3D HTML v2.html",
     "tenGoi": "Mô hình 3D"
   }
