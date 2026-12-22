@@ -20,6 +20,48 @@ interface Ca {
 
 const CA: Ca[] = [
   {
+    ten: "Thẻ VỊ TRÍ dự án (0 km) → giữ câu AI, không dựng \"0 m\"",
+    cau: "Villa Ny'ah tại xã Phước Lý, cửa ngõ Tây Nam TP.HCM, kế cận Bình Chánh.",
+    hoi: "dự án nằm ở đâu",
+    the: { ten: "Villa Ny'ah", km: 0 },
+    mongDoi: { cau: "Villa Ny'ah tại xã Phước Lý, cửa ngõ Tây Nam TP.HCM, kế cận Bình Chánh." },
+  },
+  {
+    ten: "Không số mà sai (\"ngay cạnh\" khi đo 12,4 km) → dựng từ thẻ",
+    cau: "Chợ Bình Điền cách Villa Ny'ah ngay cạnh, kết nối thuận tiện qua Bình Chánh.",
+    hoi: "từ chợ bình điền về dự án bao xa",
+    the: { ten: "Chợ Bình Điền, Quản Trọng Linh, Khu phố 28", km: 12.4 },
+    mongDoi: { cau: "Từ Chợ Bình Điền về dự án khoảng 12,4 km.", so: "12,4 km" },
+  },
+  {
+    ten: "Hỏi đi đường nào, AI kể cầu sai hướng → số km + mời xem bản đồ",
+    cau: "Từ Quận 7 qua cầu Phú Mỹ, Bình Chánh rồi vào Phước Lý.",
+    hoi: "từ quận 7 về dự án đi đường nào",
+    the: { ten: "Quận 7, Thành phố Hồ Chí Minh", km: 26.4 },
+    mongDoi: { cau: "Từ Quận 7 về dự án khoảng 26,4 km, đường đi đang hiện trên bản đồ.", so: "26,4 km" },
+  },
+  {
+    ten: "Lộ trình AI tự thêm (cầu Rạch Chiếc) → bỏ mệnh đề, giữ số",
+    cau: "Chợ Bình Điền cách dự án khoảng 12,4 km, đi qua cầu Rạch Chiếc.",
+    hoi: "từ chợ bình điền về dự án bao xa",
+    the: { ten: "Chợ Bình Điền, Quản Trọng Linh, Khu phố 28", km: 12.4 },
+    mongDoi: { cau: "Chợ Bình Điền cách dự án khoảng 12,4 km.", so: "12,4 km" },
+  },
+  {
+    ten: "Lộ trình theo quốc lộ + phút → bỏ cả hai",
+    cau: "Từ quận 8 về dự án khoảng 15 km, chủ yếu theo QL50, mất 30 phút.",
+    hoi: "từ quận 8 về dự án bao xa",
+    the: { ten: "Quận 8, Thành phố Hồ Chí Minh", km: 14.2 },
+    mongDoi: { cau: "Từ quận 8 về dự án khoảng 14,2 km.", so: "14,2 km" },
+  },
+  {
+    ten: "Lộ trình giữa câu, trước con số → dựng từ thẻ, không cuốn mất km",
+    cau: "Qua cầu Kênh Tẻ về dự án khoảng 9 km.",
+    hoi: "từ quận 7 về dự án bao xa",
+    the: { ten: "Quận 7, Thành phố Hồ Chí Minh", km: 9.8 },
+    mongDoi: { cau: "Từ Quận 7 về dự án khoảng 9,8 km.", so: "9,8 km" },
+  },
+  {
     ten: "Số bịa + phút, đo được → thay số, cắt phút",
     cau: "Aeon Bình Tân cách dự án khoảng 3 km, mất 8 phút.",
     hoi: "từ đây tới aeon bình tân thì không xa",

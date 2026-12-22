@@ -35,8 +35,14 @@ let TOA_DO_DU_AN: { lat: number; lon: number } = { lat: 0, lon: 0 };
 let CO_TOA_DO = false;
 let TEN_DU_AN = "";
 
-/** Nominatim yêu cầu khai báo danh tính và tối đa 1 lượt/giây. */
-const DANH_TINH = "ShowStream/1.0 (showroom kiosk; explore@nhadat.company)";
+/**
+ * Nominatim yêu cầu khai báo danh tính và tối đa 1 lượt/giây.
+ *
+ * Tên CHUNG, không kèm email: mỗi câu hỏi đường của khách đều gửi dòng này ra
+ * ngoài, và bộ cài còn được chia cho máy khác. Dùng chung cho mọi dự án.
+ * Đổi ngày 22/12/2026 theo yêu cầu chủ dự án.
+ */
+const DANH_TINH = "ShowStream/1.0 (showroom kiosk)";
 const CACH_NHAU = 1200;
 let lanTraCuoi = 0;
 

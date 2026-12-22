@@ -46,6 +46,20 @@ const CO_PHUT = /\d+\s*phút/i;
 
 const MENH_DE_PHUT = /\s*[,;–-]?\s*(?:và\s+)?(?:(?:mất|đi(?:\s+bộ)?|chạy xe|chừng|khoảng|tầm|độ)\s*)*\d+\s*phút(?:\s*(?:đi bộ|chạy xe|xe máy|ô tô))?/gi;
 
+/**
+ * Mệnh đề KỂ LỘ TRÌNH: "đi qua cầu Rạch Chiếc", "theo đường Nguyễn Văn Linh",
+ * "qua QL1A"… — cắt tới dấu câu kế tiếp.
+ *
+ * Bắt ngày 22/12/2026: "Chợ Bình Điền cách dự án khoảng 12,4 km, đi qua cầu
+ * Rạch Chiếc." Số km đúng (đo OSRM), mà cầu Rạch Chiếc nằm tận Thủ Đức. Tuyến
+ * đo được chỉ là dãy toạ độ, không có tên cầu tên đường nào, nên mọi tên kiểu
+ * này trong câu đều là AI đoán — sales đọc lên là khách bắt lỗi ngay.
+ */
+const MENH_DE_LO_TRINH = /\s*[,;–]\s*(?:và\s+)?(?:(?:chủ yếu|đi|chạy|men|đi thẳng)\s+)?(?:qua|theo|dọc(?:\s+theo)?|xuôi|ngang qua|băng qua|vượt)\s+(?:cầu|đường|quốc lộ|ql\.?\s*\d|tỉnh lộ|đại lộ|cao tốc|hầm|vòng xoay|nút giao|ngã (?:ba|tư|sáu)|phà|trục|dt\.?\s*\d|đt\.?\s*\d)[^,.;!?]*/gi;
+
+/** Còn KỂ LỘ TRÌNH ở bất kỳ đâu trong câu (sau khi đã cắt mệnh đề đuôi) */
+const KE_LO_TRINH = new RegExp(MENH_DE_LO_TRINH.source.replace(String.raw`\s*[,;–]\s*`, String.raw`(?:^|\s)`), "i");
+
 /** Đổi km đo được ra chữ người đọc: dưới 1 km thì nói mét cho khỏi "0,6 km". */
 export function kmRaChu(km: number): string {
   return km < 1 ? `${Math.round(km * 1000)} m` : `${String(km).replace(".", ",")} km`;
@@ -135,8 +149,31 @@ export function chotQuangDuong(
         soLieu: [{ nhan: "Khoảng cách", giaTri: kmRaChu(the.km), phu: ten }],
       };
     }
+    /**
+     * Đo được mà câu AI KHÔNG có con số nào → dựng câu từ thẻ.
+     *
+     * Bắt ngày 22/12/2026 ở Villa Ny'ah, hai câu không số mà sai trắng:
+     * "Chợ Bình Điền cách Villa Ny'ah ngay cạnh" (đo được 12,4 km), và hỏi
+     * "từ quận 7 đi đường nào" thì "qua cầu Phú Mỹ…" — cầu đó dẫn sang Thủ Đức.
+     * Không có số để thay, lọc mệnh đề cũng không cứu được câu. Đường đi thật
+     * đã vẽ trên TV, nên câu chỉ cần nói số km và mời nhìn bản đồ.
+     */
+    // Câu không số, hoặc cắt mệnh đề đuôi rồi mà VẪN còn kể cầu/đường giữa câu
+    // ("Qua cầu Kênh Tẻ về dự án 9 km") → câu đó không cứu được, dựng từ thẻ.
+    // the.km > 0: thẻ VỊ TRÍ dự án (0 km, không phải tuyến) thì để câu AI yên.
+    if (the.km > 0 && ((!coSo && !coPhut) || KE_LO_TRINH.test(cau.replace(MENH_DE_LO_TRINH, "")))) {
+      const hoiDuong = /đường nào|đi (?:sao|thế nào|như thế nào|ra sao)|lộ trình|chỉ đường|hướng dẫn đường/i.test(cauHoi);
+      console.warn(`[Quãng đường] câu máy không có số đo — dựng lại từ thẻ: "${cau}"`);
+      return {
+        cau: `Từ ${tenDu} về dự án khoảng ${kmRaChu(the.km)}${hoiDuong ? ", đường đi đang hiện trên bản đồ" : ""}.`,
+        soLieu: [{ nhan: "Khoảng cách", giaTri: kmRaChu(the.km), phu: ten }],
+      };
+    }
     // Đo được: giữ nguyên câu chữ, chỉ thay con số và cắt mệnh đề phút.
-    let ra = cau.replace(MENH_DE_PHUT, "").replace(SO_QUANG_DUONG, kmRaChu(the.km));
+    // Kèm cắt mệnh đề kể lộ trình — tên cầu/đường không có trong dữ liệu tuyến.
+    const boLoTrinh = cau.replace(MENH_DE_LO_TRINH, "");
+    if (boLoTrinh !== cau) console.warn(`[Quãng đường] bỏ mệnh đề kể lộ trình AI tự thêm: "${cau}"`);
+    let ra = boLoTrinh.replace(MENH_DE_PHUT, "").replace(SO_QUANG_DUONG, kmRaChu(the.km));
     ra = ra.replace(/\s+([,.;])/g, "$1").replace(/[,;]\s*$/, "").trim();
     /**
      * Câu chỉ nói THỜI GIAN, không nói km → cắt mệnh đề phút xong là câu CỤT.

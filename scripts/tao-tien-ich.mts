@@ -29,7 +29,8 @@ const TOA_DO = duAn().toaDo!;
 const BAN_KINH = Number(process.argv[2]) || 3000;
 const TOI_DA = Number(process.argv[3]) || 200;
 const TEP = tepDuAn("tien-ich-quanh-du-an.json");
-const DANH_TINH = "ShowStream/1.0 (showroom kiosk; explore@nhadat.company)";
+// Tên chung, không kèm email — cùng dòng với ban-do.ts
+const DANH_TINH = "ShowStream/1.0 (showroom kiosk)";
 
 /**
  * Máy chủ Overpass — thử lần lượt.
