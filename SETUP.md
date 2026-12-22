@@ -533,6 +533,25 @@ Các script tạo dữ liệu (`tao:tien-ich`, `tao:tuyen-san`, `tao:slogan`…)
 dự án đang chạy; muốn chạy cho dự án khác thì đặt `DU_AN=<mã>`. Ghi đè chỗ tìm
 SSOT bằng `SSOT_DIR_<MÃ>` trong `.env` (ví dụ `SSOT_DIR_CAG`).
 
+### Video trong chủ đề — tự phát có tiếng
+
+Thả tệp video vào thư mục chủ đề trong SSOT, cạnh ảnh: máy tự nhận, video thành
+**một ô trong hàng** của chủ đề đó, có dấu ▶. Dùng **.mp4 (H.264)** — trình duyệt
+nào cũng phát. `.mov` quay từ iPhone hay là mã HEVC, Chrome trên Windows không
+phát được.
+
+- Video **luôn có mặt** trong ba ô đầu của hàng, và nằm **cuối hàng**: chủ đề mở
+  lên bằng ảnh, băng chạy **tới** ô video thì video tự phát.
+- Băng **chờ video phát hết** rồi mới sang ô kế. Bấm phím của ô video thì băng
+  dừng ở đó, video phát hết rồi đứng ở khung cuối.
+
+**Tiếng.** Trình duyệt chặn tự phát CÓ TIẾNG khi chưa ai bấm vào trang. Mở TV bằng
+`ShowStream-TV.cmd` thì không bị chặn: lối tắt mở TV bằng một hồ sơ Chrome riêng
+kèm cờ cho phép tự phát có tiếng (hồ sơ riêng vì Chrome đang mở sẵn sẽ bỏ qua
+cờ). Mở TV kiểu khác — gõ địa chỉ, hay TV ở máy khác — thì video vẫn phát nhưng
+**không tiếng**, TV hiện *"chạm vào màn hình để bật tiếng"*, và màn sale hiện dải
+báo màu cam cho tới khi TV có tiếng lại. Chạm vào TV một lần là có tiếng cả buổi.
+
 ### Thẻ TRANG — chiếu một trang HTML tự dựng lên TV
 
 Thả file `.html` vào `public/trang/` (đi theo gói cài đặt) hoặc vào SSOT trên

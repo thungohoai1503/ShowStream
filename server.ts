@@ -370,6 +370,17 @@ function getLotInfo(): string {
 const CACHE_FILE = () => tepDuAn("topics-cache.json");
 const KNOWLEDGE_FILE = () => tepDuAn("knowledge-base.json");
 const IMG_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg"]);
+/**
+ * VIDEO trong thư mục chủ đề — thả .mp4 cạnh ảnh là thành một ô trong hàng.
+ *
+ * Chủ dự án yêu cầu ngày 22/12/2026: thẻ nào có video thì thêm video vào và tự
+ * phát lên màn khách, CÓ TIẾNG, khi băng chạy tới ô đó.
+ *
+ * Nên dùng .mp4 (H.264): trình duyệt nào cũng phát. .mov quay từ iPhone hay là
+ * mã HEVC, Chrome trên Windows không phát được — nhận vào nhưng dễ ra màn đen.
+ */
+const VIDEO_EXTS = new Set([".mp4", ".webm", ".m4v", ".mov"]);
+const laVideo = (p: string) => VIDEO_EXTS.has(path.extname(p).toLowerCase());
 const VISION_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
 
 // ─── Types ───
@@ -1005,7 +1016,7 @@ function collectImgs(dir: string, base: string): string[] {
   const r: string[] = [];
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const rel = base ? `${base}/${e.name}` : e.name;
-    if (e.isFile() && IMG_EXTS.has(path.extname(e.name).toLowerCase())) r.push(rel);
+    if (e.isFile() && (IMG_EXTS.has(path.extname(e.name).toLowerCase()) || laVideo(e.name))) r.push(rel);
     else if (e.isDirectory()) r.push(...collectImgs(path.join(dir, e.name), rel));
   }
   return r;
@@ -1229,9 +1240,23 @@ async function chonAnhChoMoiChuDe() {
   const bangTay = docChonTay(tepDuAn(TEP_CHON));
   let tay = 0, may = 0;
   for (const t of topicsData.topics) {
-    if (t.images.length <= 3) { t.anhChon = t.images; continue; }
+    /**
+     * VIDEO luôn có mặt trong hàng, và nằm CUỐI hàng.
+     *
+     * Luôn có mặt: người thả video vào thư mục là muốn khách xem nó; để nó rơi
+     * ra ngoài ba ô đầu thì chỉ ai bấm + mới thấy. Nằm cuối: chủ dự án chọn
+     * "tự phát khi băng chạy TỚI ô video", không phải "ngay khi mở chủ đề" — để
+     * video ô đầu là mở chủ đề phát luôn, sales chưa kịp mở lời.
+     *
+     * Ảnh vẫn qua bộ chọn như cũ. Bộ chọn đọc điểm ảnh bằng thư viện ảnh — đưa
+     * video vào đó là nó hỏng.
+     */
+    const video = t.images.filter(laVideo).slice(0, 3);
+    const anh = t.images.filter(a => !laVideo(a));
+    const choAnh = 3 - video.length;
+    if (anh.length <= choAnh) { t.anhChon = [...anh, ...video]; continue; }
     const daChon = bangTay.get(t.name) || [];
-    t.anhChon = await chonAnh(t.images, daChon, rel => path.join(SSOT_DIR, rel));
+    t.anhChon = [...(await chonAnh(anh, daChon, rel => path.join(SSOT_DIR, rel))).slice(0, choAnh), ...video];
     if (daChon.length) tay++; else may++;
   }
   console.log(`[Chọn ảnh] ${tay} chủ đề do người chọn, ${may} chủ đề máy tự chọn`);
@@ -3393,7 +3418,7 @@ async function startServer() {
       // Ảnh và thư mục đi đường riêng bên trên. Trước đây nhánh này thoát sớm ở
       // đây, nên THÊM ảnh hay THÊM thư mục không làm gì cả — chỉ XOÁ mới quét
       // lại. Người soạn tài liệu bỏ ảnh mới vào Drive rồi đứng chờ mãi.
-      if (IMG_EXTS.has(ext) || !ext) return doiAnh(fp);
+      if (IMG_EXTS.has(ext) || VIDEO_EXTS.has(ext) || !ext) return doiAnh(fp);
       if (!isMd && !isPdf) return;
       if (isMd && BO_QUA_MD.test(path.basename(fp))) return; // thread_history.md là log chat
 
@@ -3452,7 +3477,7 @@ async function startServer() {
      */
     const vanTaySSOT = (): string => {
       const phan: string[] = [];
-      const QUAN_TAM = new Set([...IMG_EXTS, ".md", ".pdf"]);
+      const QUAN_TAM = new Set([...IMG_EXTS, ...VIDEO_EXTS, ".md", ".pdf"]);
       const di = (d: string, rel: string, sau: number) => {
         if (sau > 10) return;
         let ds: fs.Dirent[];
@@ -4479,13 +4504,23 @@ async function startServer() {
       if (!SSOT_DIR) return res.sendStatus(404);
       const gocAnh = path.resolve(SSOT_DIR);
       const tuongDoi = decodeURIComponent(String((req.params as Record<string, string>)[0] || ""));
-      if (!DUOI_ANH.has(path.extname(tuongDoi).toLowerCase())) return res.sendStatus(404);
+      const duoi = path.extname(tuongDoi).toLowerCase();
+      if (!DUOI_ANH.has(duoi) && !VIDEO_EXTS.has(duoi)) return res.sendStatus(404);
 
       // Chặn ../ leo ra ngoài thư viện ảnh
       const tuyetDoi = path.resolve(gocAnh, tuongDoi);
       if (tuyetDoi !== gocAnh && !tuyetDoi.startsWith(gocAnh + path.sep)) return res.sendStatus(403);
       if (!fs.existsSync(tuyetDoi)) return res.sendStatus(404);
 
+      /**
+       * VIDEO: gửi THẲNG tệp gốc — không thu nhỏ, không qua bộ đệm ảnh. sendFile
+       * tự trả lời yêu cầu "Range", nên TV tua được và phát ngay khi mới tải một
+       * khúc đầu, không phải chờ cả tệp vài trăm MB.
+       */
+      if (VIDEO_EXTS.has(duoi)) {
+        res.setHeader("Cache-Control", "public, max-age=3600");
+        return res.sendFile(tuyetDoi);
+      }
       // ?nen=1 → bản tí hon cho lớp nền mờ phía sau
       const guiDi = await layAnhVua(tuyetDoi, req.query.nen === "1");
       // Bản thu nhỏ khoá theo mtime nên đổi ảnh là đổi luôn tên file → giữ lâu được

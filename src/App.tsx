@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useDeepgram } from "./hooks/useDeepgram";
 import { useTopics } from "./hooks/useTopics";
 import { useDuAn } from "./hooks/useDuAn";
+import { TvVideo } from "./TvVideo";
 import type { Topic, Analysis, SoLieu, TheBanDo, TheChu, TheLuoi, TheTrang, TheLienKet, TheLoAnh } from "./types";
 import { MAX_DISPLAY_IMAGES, NHIP_DOI_ANH, CAC_NHIP_DOI_ANH, KHOA_NHIP } from "../shared-config";
 import { LogoShowStream } from "./LogoShowStream";
@@ -128,6 +129,9 @@ const NHIP_DO_IM_LANG = 250;
 const TIEN_TO_THE = "the:";
 
 const laThe = (s: string) => s.startsWith(TIEN_TO_THE);
+
+/** Ô VIDEO — tệp .mp4 trong thư mục chủ đề. Khớp VIDEO_EXTS bên server.ts. */
+const laVideo = (s: string | null | undefined) => !!s && /\.(mp4|webm|m4v|mov)$/i.test(s);
 
 /** Tối đa ba gạch đầu dòng trên màn chữ — quá ba là khách không đọc hết. */
 const TOI_DA_DONG_TV = 3;
@@ -333,6 +337,19 @@ export default function App() {
    * render thì nét đúng độ phân giải của nó.
    */
   const kenhRef = useRef<KenhMan | null>(null);
+  /**
+   * Băng tự chạy đang CHỜ video nào phát xong, và việc phải làm khi xong.
+   * Video phát ở màn TV (cửa sổ khác, có khi máy khác) nên màn sale không tự
+   * biết lúc nào hết — TV báo "video-xong" qua kênh, hoặc hết thời lượng.
+   */
+  const videoDangChoRef = useRef<string | null>(null);
+  /**
+   * TV đang phát video KHÔNG TIẾNG vì trình duyệt chặn. Giữ thành trạng thái
+   * để màn sale hiện DẢI BÁO ĐỨNG YÊN, không phải thông báo 1,2 giây: sales
+   * đang nhìn khách, chớp một cái là lỡ, rồi cả buổi video chạy câm.
+   */
+  const [tvTatTieng, setTvTatTieng] = useState(false);
+  const videoXongRef = useRef<(() => void) | null>(null);
   if (!kenhRef.current) kenhRef.current = kenhMan();
   /** Kết quả phân tích do bảng điều khiển đẩy sang — chỉ dùng ở màn chiếu */
   const [phanTichNhan, setPhanTichNhan] = useState<Analysis | null>(null);
@@ -853,6 +870,7 @@ export default function App() {
       for (const o of oAnh) {
         if (huy) return;
         if (laThe(o.anh)) continue;    // ô thẻ không có ảnh để nạp
+        if (laVideo(o.anh)) continue;  // video không giải nén như ảnh được — TV tự tải khi phát
         const src = `/images/${encodeURI(o.anh)}`;
         if (kho.has(src)) continue;
         const im = new Image();
@@ -1177,6 +1195,10 @@ export default function App() {
       }
       // Bảng điều khiển nghe tiếng "xin" của màn chiếu mới mở → đẩy lại ngay
       if (!khongLai && m?.loai === "xin") setBang(b => [...b]);
+      // TV phát xong video → băng sang ô kế (nếu vẫn đang chờ đúng video đó)
+      if (!khongLai && m?.loai === "video-xong" && m.anh === videoDangChoRef.current) videoXongRef.current?.();
+      // TV bị trình duyệt chặn tiếng → báo sales, vì sales không nhìn màn TV
+      if (!khongLai && m?.loai === "video-tieng") setTvTatTieng(m.co === false);
 
       /**
        * Bảng điều khiển mà NHẬN được tin "man" nghĩa là có bảng điều khiển THỨ HAI.
@@ -1248,10 +1270,40 @@ export default function App() {
     const nhomDangXem = oAnh[slideIdx]?.nhomIdx;
     const oCungNhom = oAnh.reduce<number[]>((ds, o, i) => (o.nhomIdx === nhomDangXem ? [...ds, i] : ds), []);
     if (!autoSlide || oCungNhom.length < 2) return;
-    timerRef.current = setInterval(() => {
+    const sangTiep = () => {
       const vt = oCungNhom.indexOf(slideIdx);
       goToSlide(oCungNhom[(vt + 1) % oCungNhom.length]);
-    }, slideInterval * 1000);
+    };
+    /**
+     * Ô VIDEO: chờ video PHÁT HẾT rồi mới sang ô kế, không theo nhịp ảnh.
+     *
+     * Hai cách biết hết, cái nào tới trước thì dùng: TV báo "video-xong", hoặc
+     * hết thời lượng (đọc từ tệp) cộng vài giây dư cho TV tải. Có cách thứ hai
+     * vì TV có thể chưa mở, hoặc mất kết nối — đừng để băng kẹt mãi ở một ô.
+     */
+    const oDang = oAnh[slideIdx]?.anh;
+    if (laVideo(oDang)) {
+      let xong = false;
+      const motLan = () => { if (!xong) { xong = true; sangTiep(); } };
+      videoDangChoRef.current = oDang!;
+      videoXongRef.current = motLan;
+      let henThoiLuong: ReturnType<typeof setTimeout> | undefined;
+      const do_ = document.createElement("video");
+      do_.preload = "metadata";
+      do_.muted = true;
+      do_.onloadedmetadata = () => {
+        if (Number.isFinite(do_.duration) && do_.duration > 0) henThoiLuong = setTimeout(motLan, (do_.duration + 4) * 1000);
+      };
+      do_.src = `/images/${encodeURI(oDang!)}`;
+      // Không đọc được thời lượng thì vẫn có trần — 10 phút
+      const henTran = setTimeout(motLan, 10 * 60 * 1000);
+      return () => {
+        clearTimeout(henThoiLuong); clearTimeout(henTran);
+        do_.removeAttribute("src"); do_.load();
+        if (videoDangChoRef.current === oDang) { videoDangChoRef.current = null; videoXongRef.current = null; }
+      };
+    }
+    timerRef.current = setInterval(sangTiep, slideInterval * 1000);
     return () => clearInterval(timerRef.current);
   }, [autoSlide, activeTopic, slideIdx, slideInterval, goToSlide, oAnh]);
 
@@ -1303,6 +1355,19 @@ export default function App() {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     toastTimerRef.current = setTimeout(() => setKeyToast(null), 1200);
   }, []);
+
+  /**
+   * TV báo về màn sale. Ở màn chiếu riêng thì gửi qua kênh; ở cửa sổ vừa lái
+   * vừa chiếu (TV Mode trên màn sale, một màn trên điện thoại) thì xử lý luôn.
+   */
+  const baoVideoXong = useCallback((anh: string) => {
+    if (khongLai) { kenhRef.current?.gui({ loai: "video-xong", anh }); return; }
+    if (videoDangChoRef.current === anh) videoXongRef.current?.();
+  }, [khongLai]);
+  const baoTiengVideo = useCallback((co: boolean) => {
+    if (khongLai) { kenhRef.current?.gui({ loai: "video-tieng", co }); return; }
+    setTvTatTieng(!co);
+  }, [khongLai]);
 
   /**
    * Đưa một thẻ lên TV. Dùng chung cho bấm chuột và bấm phím số, nên hai đường
@@ -1908,8 +1973,8 @@ export default function App() {
             20px rồi thì rộng 240 hay 2160 điểm ảnh cũng như nhau, nhưng làm mờ
             tấm 4K thì tốn gấp bội và cái giá đó rơi đúng lúc chuyển slide.
             Hai lớp chồng nhau để nền cũng mờ chuyển cùng ảnh, không cắt phựt. */}
-        {prevSrc && <div className="tv-bg" key={`bg-prev-${prevSlideIdx}`} style={{ backgroundImage: `url(${prevSrc}?nen=1)` }} />}
-        {imgSrc && (
+        {prevSrc && !laVideo(prevImage) && <div className="tv-bg" key={`bg-prev-${prevSlideIdx}`} style={{ backgroundImage: `url(${prevSrc}?nen=1)` }} />}
+        {imgSrc && !laVideo(currentImage) && (
           <div
             className={`tv-bg ${prevSrc ? "tv-bg-enter" : ""}`}
             key={`bg-${slideIdx}`}
@@ -2043,7 +2108,7 @@ export default function App() {
 
         {/* Ảnh đang thoát — chốt hình dạng cũ để nó không nhảy khi ảnh mới tải
             xong và bố cục được tính lại (hai tấm vốn dùng chung biến CSS). */}
-        {prevSrc && (
+        {prevSrc && !laVideo(prevImage) && (
           <img
             key={`prev-${prevSlideIdx}`}
             src={prevSrc}
@@ -2053,7 +2118,15 @@ export default function App() {
           />
         )}
         {/* Current image (fading in) */}
-        {imgSrc ? (
+        {imgSrc && laVideo(currentImage) ? (
+          /* Ô VIDEO: tự phát có tiếng, hết thì báo màn sale sang ô kế — TvVideo.tsx */
+          <TvVideo
+            key={`video-${slideIdx}-${currentImage}`}
+            src={imgSrc}
+            onXong={() => baoVideoXong(currentImage!)}
+            onTieng={baoTiengVideo}
+          />
+        ) : imgSrc ? (
           <img
             key={`curr-${slideIdx}`}
             src={imgSrc}
@@ -2442,12 +2515,22 @@ export default function App() {
                   {/* Ảnh CŨ của đúng ô này, giữ lại để mờ dần đi trước khi ảnh
                       mới hiện lên. Không giữ thì đổi chủ đề là ảnh thay ngay
                       lập tức, mắt chỉ thấy một cái giật. */}
+                  {laVideo(o.anh) ? (
+                    /* Ô VIDEO: hiện khung hình đầu (không phát ở màn sale), dấu ▶ để
+                       sales nhận ra ô này là video — bấm phím là TV phát từ đầu. */
+                    <>
+                      <video key={`video-${o.anh}`} src={`/images/${encodeURI(o.anh)}#t=0.5`}
+                             muted playsInline preload="metadata" className="bc3-video" />
+                      <span className="bc3-video-dau" aria-label="video">▶</span>
+                    </>
+                  ) : <>
                   {anhCu[phim] && anhCu[phim] !== o.anh && (
                     <img key={`cu-${anhCu[phim]}`} src={`/images/${encodeURI(anhCu[phim])}`}
                          alt="" className="bc3-anh-cu" />
                   )}
                   <img key={`moi-${o.anh}`} src={`/images/${encodeURI(o.anh)}`} alt="" loading="lazy"
                        className={anhCu[phim] && anhCu[phim] !== o.anh ? "bc3-anh-moi" : ""} />
+                  </>}
                   </>
                   )}
                   <span className="bc3-so">{phim}</span>
@@ -2510,6 +2593,16 @@ export default function App() {
                     : "trang không cho chiếu, mở bằng điện thoại — bấm "}
                   <b>.</b> hoặc <b>Esc</b> để gỡ xuống
                   <div className="bc3-lk-url">{manLienKet.goc}</div>
+                </div>
+              </div>
+            )}
+
+            {tvTatTieng && (
+              <div className="bc3-dai-bao bc3-dai-bao-tieng" role="alert">
+                <b>🔇 TV đang phát video KHÔNG TIẾNG</b>
+                <div className="bc3-dai-bao-kq">
+                  trình duyệt chặn tiếng — chạm vào màn TV một lần là có tiếng cả buổi.
+                  Mở TV bằng ShowStream-TV.cmd thì không bị chặn.
                 </div>
               </div>
             )}

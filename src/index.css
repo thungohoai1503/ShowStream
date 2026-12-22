@@ -1515,3 +1515,54 @@ body:has(.tv-xoay-90), body:has(.tv-xoay-270) { overflow: hidden; }
 .chon-du-an .chon-du-an-nut:not(.dang-chay):hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); color: #fff; }
 .chon-du-an .chon-du-an-nut:disabled:not(.dang-chay) { opacity: 0.5; cursor: wait; }
 .chon-du-an .chon-du-an-nut:focus-visible { outline: 2px solid #4ade80; outline-offset: -2px; }
+
+/* ── VIDEO (TvVideo.tsx) ─────────────────────────────────────────────────────
+   Ô video trong lưới: khung hình đầu, phủ kín ô như ảnh, dấu ▶ ở giữa. */
+.bc3-o .bc3-video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.bc3-video-dau {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 4.2cqw;
+  height: 4.2cqw;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 1.9cqw;
+  padding-left: 0.25cqw;   /* tam giác ▶ lệch trái về mặt thị giác */
+  pointer-events: none;
+}
+
+/* TV: video đầy khung trên nền đen, không méo, không cắt. */
+.tv-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  z-index: 1;
+}
+/* Lời nhắc khi trình duyệt chặn tiếng — nhỏ, ở đáy, khách cũng chạm được. */
+.tv-video-cham {
+  position: absolute;
+  left: 50%;
+  bottom: 6cqh;
+  transform: translateX(-50%);
+  z-index: 9;
+  padding: 1.2cqh 3.6cqw;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-family: "Inter", system-ui, sans-serif;
+  font-size: 2.6cqw;
+  white-space: nowrap;
+  animation: tvVideoNhac 1.6s ease-in-out infinite;
+}
+@keyframes tvVideoNhac { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .tv-video-cham { animation: none; } }
+/* Dải báo TV tắt tiếng: màu cam để nổi hơn các dải báo "đang chiếu" thường. */
+.bc3-dai-bao.bc3-dai-bao-tieng { border-color: #f59e0b; background: rgba(245, 158, 11, 0.14); }

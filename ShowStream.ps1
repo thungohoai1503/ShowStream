@@ -88,6 +88,18 @@ Write-Host "[2/2] Mở $($m.ten)..."
 if ($trinhDuyet) {
   $thamSo = @("--app=$diaChi")
   if ($m.toanManHinh) { $thamSo += "--start-fullscreen" }
+  # MÀN TV: cho video TỰ PHÁT CÓ TIẾNG (chủ dự án chốt 22/12/2026).
+  # Trình duyệt mặc định chặn tự phát có tiếng khi chưa ai bấm vào trang.
+  # Cờ này chỉ ăn khi trình duyệt KHỞI ĐỘNG với nó — Chrome đang mở sẵn bằng
+  # hồ sơ thường thì cửa sổ mới nhập vào tiến trình cũ và bỏ qua cờ. Nên TV
+  # chạy HỒ SƠ RIÊNG. Ghi chú ở trên dặn đừng tách hồ sơ là vì MICRO của màn
+  # sale; màn TV không dùng micro nên tách được.
+  if ($man -eq "tv") {
+    $hoSoTV = Join-Path $env:LOCALAPPDATA "ShowStream\ho-so-tv"
+    $thamSo += "--autoplay-policy=no-user-gesture-required"
+    $thamSo += "--user-data-dir=$hoSoTV"
+    $thamSo += "--no-first-run"
+  }
   Start-Process -FilePath $trinhDuyet -ArgumentList $thamSo
 } else {
   Write-Host "      Không thấy Chrome hay Edge — mở bằng trình duyệt mặc định."
